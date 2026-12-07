@@ -4,7 +4,7 @@
 
 A friendly puzzle game that helps people get to know **Microsoft Copilot**, one clue at a time. Every Copilot feature can be learned three ways, one for each game mode: **Feature Hunt** (five deliberately sneaky but accurate hints: *Know it*), **Scenario Match** (a real work scenario: *Use it*) and **Prompt Pick** (four prompts: *Prompt it*). Every feature also sits on a **learning pathway**, from *Copilot Foundations* up to *Copilot Studio & Extensibility* (plus an optional *Governance & Security* pathway for people whose work includes managing and securing technology), and every game opens on the player's own. The **Feature Library** brings all three layers together for every feature, with prompts to try and a link to Microsoft's own documentation.
 
-### ▶ Play it: **https://liame2.github.io/copilot-feature-dle/** *(the address still uses the game's original name, copilot-feature-dle, until the repository is renamed)*
+### ▶ Play it: **https://liame2.github.io/plaiground/** *(the repository was renamed from copilot-feature-dle, so the old address no longer works)*
 
 Works on phones and desktops, and a browser can install it like an app with its own *Install* option.
 
@@ -26,7 +26,7 @@ It is a plain HTML/CSS/JS web app: no build step, no framework, no backend. It r
 
 | I want to… | Do this |
 |---|---|
-| **Just play** | Open **https://liame2.github.io/copilot-feature-dle/**. Your browser's own *Install* option (where it has one) adds it to your device like an app; it opens the game from its web address, so it needs a connection. |
+| **Just play** | Open **https://liame2.github.io/plaiground/**. Your browser's own *Install* option (where it has one) adds it to your device like an app; it opens the game from its web address, so it needs a connection. |
 | **Play offline or send it to someone** | Use **`PLAIGROUND.html`** (open it on GitHub and click *Download raw file*, or share the file from this folder) and double-click it. Everything is inside that one file and it never contacts a server. |
 | **Run the full app locally** | `powershell -ExecutionPolicy Bypass -File tools\serve.ps1 -Open` then browse to `http://localhost:8080` (no Node or Python needed). |
 | **Host it for an event or the whole company** | Copy this folder to any static host (GitHub Pages, Azure Static Web Apps, an Azure Storage static website, SharePoint-hosted site, IIS…). Serve it over **https** for the PWA and offline features. See [Publishing](#publishing-to-github-pages). |
@@ -788,7 +788,7 @@ Players can **sign in with their Microsoft account** (work, school or personal, 
 
 **Switching it on (about five minutes)**
 1. In the [Microsoft Entra admin centre](https://entra.microsoft.com), go to **App registrations → New registration** ([how to register an app](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)). Name it, for example, *PLAIGROUND*, and choose who may sign in: *this organisation only* (use your tenant id as `tenant`), *any organisation* (`tenant: 'organizations'`, the default) or *any organisation and personal Microsoft accounts* (`tenant: 'common'`).
-2. Under **Authentication**, add a **Single-page application** redirect URI (not *Web*; the SPA type is what lets the browser redeem the code) with the address of your game **exactly** as the game reports it: it is the game's own address without index.html or anything after it (run FD.auth.redirectUri() in the browser console to see exactly what the game will send). For the public game that is `https://liame2.github.io/copilot-feature-dle/` (note the trailing slash); for local testing add `http://localhost:8080/` too. Redirect URIs must be `https` (except `localhost`) and are matched exactly.
+2. Under **Authentication**, add a **Single-page application** redirect URI (not *Web*; the SPA type is what lets the browser redeem the code) with the address of your game **exactly** as the game reports it: it is the game's own address without index.html or anything after it (run FD.auth.redirectUri() in the browser console to see exactly what the game will send). For the public game that is `https://liame2.github.io/plaiground/` (note the trailing slash); for local testing add `http://localhost:8080/` too. Redirect URIs must be `https` (except `localhost`) and are matched exactly.
 3. Copy the app's **Application (client) ID** into `js/05-config.js`, under `auth`, and set `tenant` to match step 1. There is **no client secret**, no certificate and no extra API permission: the game only asks for `openid profile`, so people can normally sign in without an administrator approving anything (if your organisation blocks user consent, an admin can grant it once in the app's *API permissions*).
 4. Run `tools\build.ps1` (so the offline cache list refreshes), publish, and open **Settings**: the **Sign in with Microsoft** button is there (and in the profile menu and Pip's welcome too).
 
@@ -853,7 +853,7 @@ This repo is published from the `main` branch (root). To publish your own copy:
 
 1. Fork or copy the repo, then go to **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
 2. Wait about a minute, then open `https://<your-account>.github.io/<repo-name>/`.
-3. If you host somewhere other than `liame2.github.io/copilot-feature-dle`, update the address in the `og:image` tag in `index.html` (it's what link previews in Teams and chat apps show).
+3. If you host somewhere other than `liame2.github.io/plaiground`, update the address in the `og:image` tag in `index.html` (it's what link previews in Teams and chat apps show).
 
 **To update the live game:** edit `data/features.json`, `data/scenarios.json`, `data/prompts.json`, `data/changelog.json` and/or `data/daily.json` → run `tools\build.ps1` (it checks the data first and tells you about any problem; add `-Single` to refresh the single file) → commit → push. Pages redeploys in about a minute. Installed copies pick up the new version when they're next opened online (the shell updates straight away; styles and scripts refresh in the background, so occasionally it takes a second visit).
 
