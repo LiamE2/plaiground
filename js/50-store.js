@@ -7,17 +7,19 @@
   /* every project on a github.io address shares one storage area, so the key is specific to this game.
      ?ns=name gives tests and demos their own save slot, so they can never touch a real player's progress. */
   const ns = (new URLSearchParams(location.search).get('ns') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
-  /* the storage key and the backup id keep the game's original id (before it was called PLAIGROUND), so every saved game and every backup still loads */
-  const KEY = 'copilot-feature-dle.v1' + (ns ? '.' + ns : '');
+  /* the storage key and the backup id are the game's name. A game saved before the game was renamed sits under its first id, and it is carried over (and left where it was) the first time the game opens. */
+  const KEY = 'plaiground.v1' + (ns ? '.' + ns : '');
+  const OLD_KEY = 'copilot-feature-dle.v1' + (ns ? '.' + ns : '');
+  const APP_ID = 'plaiground', OLD_APP_ID = 'copilot-feature-dle';
   const bus = FD.u.emitter();
 
-  const defaultSettings = () => ({ sound: true, motion: 'system', contrast: false, textScale: 1, showOnBoard: true, confetti: true, haptics: true, colourShift: true });
+  const defaultSettings = () => ({ sound: true, motion: 'system', contrast: false, textScale: 1, showOnBoard: true, confetti: true, haptics: true, colourShift: true, theme: 'system' });
   const COLORS = ['blue', 'red', 'purple', 'orange', 'green', 'pink', 'yellow', 'navy'];
   /* what each question-and-answer game mode (Prompt Pick, Scenario Match) remembers: rounds answered, first-pick answers, points, games and best game, and which scenarios have been met.
-     A scenario that has been met is { n: times played, firstTry, last: when, won: times solved, miss: 1 while the latest try was a miss (it is in Needs Another Look) }. */
+     A scenario that has been met is { n: times played, firstTry, last: when, won: times solved, miss: 1 while the latest try was a miss (it is in Brush Up) }. */
   const newQuizStats = () => ({ questions: 0, firstTry: 0, correct: 0, points: 0, runs: 0, bestRun: 0, perfectRuns: 0, seen: {} });
   const newProfile = (name, color) => ({
-    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, assessment: null, assessXpMonth: '', checkin: dateKey().slice(0, 7),
+    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, work: [], seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', checkin: dateKey().slice(0, 7),
     stats: { played: 0, won: 0, lost: 0, totalScore: 0, bestScore: 0, hist: [0, 0, 0, 0, 0], fails: 0, totalTimeMs: 0, fastestMs: null },
     daily: { streak: 0, max: 0, last: null, results: {} },
     collection: {}, badges: {}, active: {}, counters: {}, packs: {}, history: [], roundsBest: 0, prompts: newQuizStats(), match: newQuizStats()
@@ -46,45 +48,62 @@
     }
     return out;
   }
-  /* What "Test my knowledge" learned about the player (see js/67-assess.js): their work, what they have tried (or what has kept them from Copilot), what they want from it, how they see
-     their own use, a maturity from 0 to 4, how they did with each skill the scenarios measure, which questions were asked (so a retake leans towards different ones), which features
-     the scenarios showed worth exploring, and where the check-in before this one put them (just that one, for the marker on the maturity bar).
-     It is read back from storage or a backup, so only what is expected survives. A record from the first version of the check-in (which was about the games) is let go, and one from
-     before the question about how often you use Copilot was dropped is read as it is (someone who never used Copilot is the one who ticked "I haven't used Copilot yet"). */
+  /* the kinds of work, each once and in the order of the list; the single job an earlier version asked for becomes the nearest kind of work */
+  const WORK_OF_OLD_ROLE = { everyday: 'write', lead: 'lead', customer: 'present', data: 'data', education: 'support', health: 'support', legal: 'research', hr: 'support', frontline: 'field', it: 'it', maker: 'build', champion: 'champion' };
+  const cleanWork = (ids) => { const set = new Set(Array.isArray(ids) ? ids : []); return (cfg.work || []).filter((w) => set.has(w.id)).map((w) => w.id); };
+  const oldRole = (r) => (typeof r === 'string' && WORK_OF_OLD_ROLE[r] ? [WORK_OF_OLD_ROLE[r]] : []);
+  /* What the Knowledge Check-in learned about the player (see js/67-assess.js): the stage of their Learning Pathway (0 to 4: the five pathways in order, see FD.lib.stages), the kinds of work it was
+     made for, the Copilot experiences they have used (and the new ones the last check-in added), how they use Copilot, what they want from it (only what they chose in that check-in: earlier goals do not
+     carry over, and `focus` is kept only as an empty list), how each question went, why they were placed where they are (what the Feature Library shows), which questions were asked (so a later check-in
+     leans towards new ones), how the IT questions went, and where the check-in before this one put them.
+     It is read back from storage or a backup, so only what is expected survives, and nothing it does not understand can stop a save from loading. A record from an earlier version (v 2 or 3:
+     a maturity from 0 to 4, categories, skills) is moved over rather than let go: its maturity becomes the stage, and what still means something (what they had tried, wanted and chose,
+     the questions asked, the date) is kept. An experience that an earlier version listed and the short list no longer has is moved to the one that replaced it (`moved` in js/05-config.js), so an old tick is not lost. */
+  const stageMax = () => (FD.lib && FD.lib.stages && FD.lib.stages.length ? FD.lib.stages.length - 1 : 4);
+  const OLD_EXP = { chat: 'chat', teams: 'teams-meet', outlook: 'word', word: 'word', ppt: 'powerpoint', excel: 'excel', onenote: 'word', agents: 'researcher', research: 'researcher', pages: 'chat', build: 'agent-builder', auto: 'agent-builder' };
+  const oldStage = (theta) => [0.7, 1.5, 2.3, 3.1].filter((t) => (Number(theta) || 0) >= t).length;
+  const stageOf = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Math.max(0, Math.min(stageMax(), Math.round(Number(x)))));
   function cleanAssessment(v) {
-    if (!v || typeof v !== 'object' || Array.isArray(v) || (v.v !== 2 && v.v !== 3)) return null;
-    const A = cfg.assessment, ids = (list) => list.map((x) => x.id);
-    if (!ids(A.roles).includes(v.role)) return null;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const A = cfg.assessment, old = v.v === 2 || v.v === 3;
+    if (!old && v.v !== 4 && v.v != null) return null;
+    const stage = stageOf(old ? oldStage(v.theta) : v.stage);
+    if (stage == null) return null;
+    const ids = (list) => list.map((x) => x.id);
     const pickIds = (src, valid, max) => (Array.isArray(src) ? src : []).filter((x, i, a) => typeof x === 'string' && valid.includes(x) && a.indexOf(x) === i).slice(0, max);
-    const comps = {};
-    if (v.comps && typeof v.comps === 'object' && !Array.isArray(v.comps)) {
-      ids(A.comps).forEach((k) => {
-        const e = v.comps[k];
-        if (e && typeof e === 'object' && !Array.isArray(e)) { const n = Math.min(12, whole(e.n)); if (n) comps[k] = { n, s: Math.round(Math.min(n, Math.max(0, Number(e.s) || 0)) * 100) / 100 }; }
-      });
-    }
-    const theta = (x) => Math.max(0, Math.min(4, Math.round((Number(x) || 0) * 100) / 100));
-    let exp = pickIds(v.exp, ids(A.exp), 14);
-    if (v.v === 2 && v.freq === 'never') exp = ['none'];
-    const prev = v.prev && typeof v.prev === 'object' && !Array.isArray(v.prev) && whole(v.prev.at) ? { theta: theta(v.prev.theta), at: whole(v.prev.at) } : null;
+    const pv = v.prev && typeof v.prev === 'object' && !Array.isArray(v.prev) ? v.prev : null, prevStage = pv ? stageOf(old ? oldStage(pv.theta) : pv.stage) : null;
+    const it = v.it && typeof v.it === 'object' && !Array.isArray(v.it) && whole(v.it.n) ? { n: Math.min(12, whole(v.it.n)), s: Math.min(12, Math.max(0, Math.round((Number(v.it.s) || 0) * 100) / 100)), pass: v.it.pass === true } : null;
+    const why = (Array.isArray(v.why) ? v.why : typeof v.why === 'string' ? [v.why] : []).filter((x) => typeof x === 'string').map((x) => clean(x, 240)).filter(Boolean).slice(0, 12);
+    const res = old ? [] : (Array.isArray(v.res) ? v.res : []).filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && /^[a-z0-9-]{1,40}$/.test(x.id)).slice(0, 40)
+      .map((x) => ({ id: x.id, s: Math.round(Math.max(0, Math.min(1, Number(x.s) || 0)) * 100) / 100, u: x.u ? 1 : 0 }));
+    const cap = stageOf(v.cap);
+    /* an experience the short list no longer has is moved to the one that replaced it (each once, in the order they were ticked); one that is not anywhere in the list is let go */
+    const expIds = (src) => pickIds((Array.isArray(src) ? src : []).map((x) => (typeof x === 'string' && A.moved && Object.prototype.hasOwnProperty.call(A.moved, x) ? A.moved[x] : x)), ids(A.exp), 60);
     return {
-      v: 3, role: v.role, exp,
-      barriers: pickIds(v.barriers, ids(A.barriers), 7), goals: pickIds(v.goals, ids(A.goals), A.maxGoals),
-      self: ids(A.self).includes(v.self) ? v.self : '',
-      theta: theta(v.theta), comps,
-      asked: (Array.isArray(v.asked) ? v.asked : []).filter((x) => typeof x === 'string' && /^[a-z0-9-]{3,40}$/.test(x)).slice(0, 40),
-      feats: (Array.isArray(v.feats) ? v.feats : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{2,60}$/.test(x) && a.indexOf(x) === i).slice(0, 8),
-      prev, at: whole(v.at)
+      v: 4, at: whole(v.at), stage, cap: cap == null ? stage : cap, work: cleanWork(Array.isArray(v.work) ? v.work : oldRole(v.role)),
+      exp: expIds(old ? (Array.isArray(v.exp) && v.freq !== 'never' ? v.exp : []).map((x) => OLD_EXP[x]) : v.exp), newExp: old ? [] : expIds(v.newExp),
+      self: ids(A.self).includes(v.self) ? v.self : '', goals: pickIds(v.goals, ids(A.goals), 12), focus: [],
+      res, asked: (Array.isArray(v.asked) ? v.asked : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x) && a.indexOf(x) === i).slice(0, 60),
+      why, it, prev: pv && prevStage != null && whole(pv.at) ? { stage: prevStage, at: whole(pv.at) } : null
     };
   }
-  const monthOk = (m) => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m);  function ensureProfile(p) {
+  /* where each check-in put the player, oldest first (the timeline on the Feature Library): the last 24 */
+  const cleanHistory = (list) => (Array.isArray(list) ? list : []).filter((x) => x && typeof x === 'object' && whole(x.at) && stageOf(x.stage) != null).map((x) => ({ at: whole(x.at), stage: stageOf(x.stage) })).slice(-24);
+  const monthOk = (m) => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m);
+  function ensureProfile(p) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) p = {};
     const d = newProfile(p.name, p.color);
     p.id = typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) && p.id !== '__proto__' ? p.id : d.id;
     p.name = String(p.name == null ? '' : p.name).trim().slice(0, 24) || 'Player';
     p.color = COLORS.includes(p.color) ? p.color : 'blue';
     p.avatar = FD.cleanPic(p.avatar); /* a ready-made avatar or a small photo of the player's own, or nothing (the initials) */
-    p.assessment = cleanAssessment(p.assessment); /* what the knowledge check learned, or nothing if it has not been taken */
+    p.work = cleanWork(Array.isArray(p.work) ? p.work : oldRole(p.role)); /* the kinds of work the player does, as many as fit (see `work` in js/05-config.js) */
+    delete p.role; /* the one job an earlier version asked for: it is moved to the nearest kind of work above */
+    p.seenHowTo = p.seenHowTo && typeof p.seenHowTo === 'object' ? Object.fromEntries(Object.keys(p.seenHowTo).filter((k) => p.seenHowTo[k] === true).slice(0, 12).map((k) => [String(k).slice(0, 24), true])) : {}; /* the game modes whose how-to has been shown */
+    p.assessment = cleanAssessment(p.assessment); /* what the Knowledge Check-in learned, or nothing if it has not been taken */
+    p.assessHistory = cleanHistory(p.assessHistory); /* where each check-in put the player, oldest first (the timeline on the Feature Library) */
+    if (p.assessment && !p.assessHistory.length) p.assessHistory = [{ at: p.assessment.at || Number(p.created) || Date.now(), stage: p.assessment.stage }]; /* a check-in made before the timeline existed is its first point */
+    if (p.assessment && !p.assessment.work.length) p.assessment.work = p.work.slice(); /* a record moved over from an earlier version has no work of its own: it takes the one on the profile */
     p.assessXpMonth = monthOk(p.assessXpMonth) ? p.assessXpMonth : ''; /* the month its XP was last given: it is given once a month, however often it is taken */
     delete p.assessXp; /* the first versions gave their XP once, ever */
     p.checkin = monthOk(p.checkin) ? p.checkin : ''; /* the month the monthly check-in popup was last dealt with (taken, started or put off) */
@@ -131,7 +150,7 @@
     return { v: 2, activeProfile: p.id, profiles: { [p.id]: p }, settings: defaultSettings(), meta: { created: Date.now(), onboarded: false } };
   }
   function load() {
-    try { const raw = storage.get(KEY); state = raw ? JSON.parse(raw) : fresh(); } catch (e) { state = fresh(); }
+    try { const raw = storage.get(KEY) || storage.get(OLD_KEY); state = raw ? JSON.parse(raw) : fresh(); } catch (e) { state = fresh(); }
     if (!state || typeof state !== 'object') state = fresh();
     const saved = state.settings && typeof state.settings === 'object' && !Array.isArray(state.settings) ? state.settings : {};
     state.settings = Object.assign(defaultSettings(), saved);
@@ -149,7 +168,8 @@
     state.v = 2;
     return state;
   }
-  const saveNow = () => { try { storage.set(KEY, JSON.stringify(state)); } catch (e) { /* quota */ } };
+  /* nothing is written until the save has been read: a page that only loads this file (a script check, a test page) must never replace a player's progress with an empty save */
+  const saveNow = () => { if (!state || typeof state !== 'object') return; try { storage.set(KEY, JSON.stringify(state)); } catch (e) { /* quota */ } };
   const save = debounce(saveNow, 200);
   window.addEventListener('pagehide', saveNow);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
@@ -165,9 +185,14 @@
     root.dataset.motion = s.motion === 'reduce' || (s.motion === 'system' && sys) ? 'reduce' : 'full';
     root.dataset.contrast = s.contrast ? 'high' : 'normal';
     root.dataset.shift = s.colourShift === false ? 'off' : 'on';
+    const dark = s.theme === 'dark' || (s.theme !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+    root.dataset.theme = dark ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#0F1330' : '#165AF1');
     root.style.fontSize = Math.round(100 * Math.min(2, Math.max(0.8, Number(s.textScale) || 1))) + '%';
   }
   function setSetting(k, v) { state.settings[k] = v; applySettings(); changed(); }
+  /* a device that switches between light and dark by itself is followed while the theme is Match my device */
+  if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); const f = () => { if (state && state.settings && (state.settings.theme || 'system') === 'system') applySettings(); }; if (mq.addEventListener) mq.addEventListener('change', f); }
 
   /* ---------- who the player is: their name and picture (a name that comes from a Microsoft account is not changed here) ---------- */
   function updateProfile(o = {}) {
@@ -179,29 +204,33 @@
       const won = !pic || pic.kind !== 'preset' || FD.avatarUnlocked(p).includes(pic.id) || (cur && cur.kind === 'preset' && cur.id === pic.id);
       if (won) p.avatar = pic;
     }
+    if (Object.prototype.hasOwnProperty.call(o, 'work')) p.work = cleanWork(o.work);
     changed();
-    return { name: p.name, avatar: p.avatar };
+    return { name: p.name, avatar: p.avatar, work: p.work.slice() };
   }
 
-  /* ---------- Test my knowledge: finishing it saves what it learned and gives its XP, once a month (a retake in the same month gives none). It adds no Feature Book cards, stats, history or badges.
-     The packs made for the player are made from what it saved, so a retake starts them over. ---------- */
+  /* ---------- Knowledge Check-in: finishing it saves what it learned and gives its XP, once a month (a retake in the same month gives none). It adds no Feature Library cards, stats or history,
+     only a point on the timeline of where each check-in put the player. The packs made for the player are made from what it saved, so a later check-in starts them over. ---------- */
   function recordAssessment(result, today = dateKey()) {
     const p = profile(), month = String(today).slice(0, 7), rankBefore = FD.scoring.rank(p.xp).index;
     const a = cleanAssessment(result);
     if (!a) return null;
     const old = p.assessment;
-    a.prev = old ? { theta: old.theta, at: old.at } : null; /* the check-in before this one, for the marker on the maturity bar */
+    a.at = a.at || Date.now();
+    a.prev = old ? { stage: old.stage, at: old.at } : null; /* the check-in before this one: what moved, for the result and the timeline */
     p.assessment = a; p.checkin = month;
+    p.assessHistory = cleanHistory(p.assessHistory).concat([{ at: a.at, stage: a.stage }]).slice(-24);
     Object.keys(p.packs).filter((k) => k.startsWith('mfy-')).forEach((k) => { delete p.packs[k]; delete p.active['pack:' + k]; });
     delete p.active.assess;
     let xp = 0, levelUp = null;
     if (p.assessXpMonth !== month) { xp = cfg.assessment.xp; p.xp += xp; p.assessXpMonth = month; const after = FD.scoring.rank(p.xp); if (after.index > rankBefore) levelUp = after.rank; }
-    /* the badges for it: finishing a check-in, and reaching a higher level than the check-in before */
+    /* the badges for it: finishing a check-in, and being placed on a higher stage than the check-in before */
+    const up = !!old && a.stage > old.stage;
     p.counters.checkIns = (p.counters.checkIns || 0) + 1;
-    if (old && FD.assess && FD.assess.levelOf(a.theta) > FD.assess.levelOf(old.theta)) p.counters.checkInUps = (p.counters.checkInUps || 0) + 1;
+    if (up) p.counters.checkInUps = (p.counters.checkInUps || 0) + 1;
     const newBadges = FD.badges.evaluate(p, { event: 'assessment' }, FD.lib);
     changed();
-    return { xp, levelUp, first: !old, month, newBadges };
+    return { xp, levelUp, first: !old, month, newBadges, stage: a.stage, up };
   }
   /* the monthly check-in popup: asked once a month, on the first weekday the game is opened in it (a brand-new player is not asked until the month after they start) */
   const checkinDue = (today = dateKey()) => state.meta.onboarded === true && !isWeekend(today) && String(today).slice(0, 7) > (profile().checkin || '');
@@ -247,7 +276,7 @@
       s.lost++; s.fails++; entry.seen++;
     }
 
-    /* Needs Another Look follows the latest try: a miss puts the feature on the list, getting it right (in any number of hints) takes it off */
+    /* Brush Up follows the latest try: a miss puts the feature on the list, getting it right (in any number of hints) takes it off */
     entry.last = { won: !!r.won, hints: r.hintsUsed, t: Date.now() };
     const lookAfter = FD.scoring.needsLook(entry);
     out.review = lookAfter ? (lookBefore ? 'stays' : 'added') : (lookBefore ? 'cleared' : null);
@@ -268,7 +297,6 @@
     /* XP: a correct answer earns its score plus bonuses; a live Daily streak lifts every correct answer */
     let xp = r.won ? out.breakdown.total : cfg.lossXp;
     if (r.won) {
-      if (cfg.difficultyXp[f.difficulty]) { xp += cfg.difficultyXp[f.difficulty]; out.bonusXp.push([`${f.difficulty} difficulty`, cfg.difficultyXp[f.difficulty]]); }
       if (out.firstTime) { xp += cfg.newFeatureXp; out.bonusXp.push(['New feature collected', cfg.newFeatureXp]); }
       if (r.mode === 'daily') { xp += cfg.dailyBonusXp; out.bonusXp.push(['Daily Challenge bonus', cfg.dailyBonusXp]); }
       const days = r.mode === 'daily' ? p.daily.streak : dailyStreak(p);
@@ -285,7 +313,7 @@
     p.history.unshift({ t: Date.now(), mode: r.mode, kind: 'hunt', id: f.id, name: f.name, won: !!r.won, hints: r.hintsUsed, score: out.breakdown ? out.breakdown.total : 0, timeMs: r.timeMs });
     if (p.history.length > 60) p.history.length = 60;
 
-    out.newBadges = FD.badges.evaluate(p, { won: !!r.won, hintsUsed: r.hintsUsed, timeMs: r.timeMs, typo: !!r.typo, mode: r.mode, feature: f }, FD.lib);
+    out.newBadges = FD.badges.evaluate(p, { won: !!r.won, hintsUsed: r.hintsUsed, timeMs: r.timeMs, mode: r.mode, feature: f }, FD.lib);
     changed();
     if (FD.board && FD.board.submit) FD.board.submit(r, out);
     return out;
@@ -334,10 +362,18 @@
     return c && c.solved > 0 ? Math.max(1, (c.last && c.last.won ? c.last.t : c.first) || 0) : 0;
   }
   /* A pack's progress is every puzzle in it that is done: played in the pack, or got right anywhere else since the pack was last started again (Free Play, a game mode of its own,
-     another pack, the Daily). Needs Another Look is the exception: it is only what it is playing right now.
+     another pack, the Daily). Brush Up is the exception: it is only what it is playing right now.
      A pack counts as started once a puzzle is done, or while one is left half-played (that game waits for you, paused). */
+  /* When a pack came to be, so a pack that has only just been added does not start part-finished: a pack made for you counts what is done after its Knowledge Check-in made it, and a monthly spotlight counts from the
+     first day of its month. (Starting a pack again moves this on to that moment.) */
+  function packBorn(p, id) {
+    if (id.startsWith('mfy-')) return (p.assessment && Number(p.assessment.at)) || 0;
+    if (id.startsWith('spot-')) { const th = (FD.lib.themes || []).find((x) => 'spot-' + x.id === id); return th ? new Date(th.year, th.month - 1, 1).getTime() : 0; }
+    return 0;
+  }
   function packProgress(id, ids) {
-    const p = profile(), e = p.packs[id], since = (e && e.since) || 0, review = id === 'review';
+    const p = profile(), e = p.packs[id], review = id === 'review';
+    const since = (e && e.since) || packBorn(p, id);
     const done = ids.filter((x) => (e && e.done.includes(x)) || (!review && doneAt(p, x) > since));
     return { done, count: done.length, total: ids.length, pct: ids.length ? Math.round((done.length / ids.length) * 100) : 0, started: done.length > 0 || !!(ids.length && p.active['pack:' + id]), complete: ids.length > 0 && done.length >= ids.length };
   }
@@ -355,7 +391,7 @@
     delete p.active['pack:' + id]; /* a half-played feature is let go too: the pack starts from the beginning */
     changed();
   }
-  /* Needs Another Look is a pack that is made for you: each run plays what needs another look at that moment (its queue).
+  /* Brush Up is a pack that is made for you: each run plays what needs a brush up at that moment (its queue).
      The queue holds keys: a Feature Hunt puzzle is its feature's id, a question is 'match:<scenario id>' or 'prompt:<scenario id>'. */
   function reviewStart(keys) {
     const p = profile(), e = p.packs.review || (p.packs.review = { done: [], runs: 0, finished: null });
@@ -367,12 +403,12 @@
   /* ---------- Scenario Match and Prompt Pick: every round you answer is recorded straight away. Its points are XP one for one (like every other mode),
      it is added to your play history, and a finished game adds a bonus when every pick was right first time.
      A question is solved when its best option is picked within the allowed picks (it.solved is true). Miss them all (it.solved is false) and it earns nothing and goes to
-     Needs Another Look, until it is solved.
+     Brush Up, until it is solved.
      ctx.mode says which way it was played: 'free', 'pack', 'daily' (see recordDailyQuiz), or the game mode's own name when it is played on its own page. ---------- */
   const statsFor = (p, kind) => (kind === 'match' ? p.match : p.prompts);
   const qcfg = (kind) => (kind === 'match' ? cfg.scenarioMatch : cfg.promptPick);
   const KIND_NAME = { hunt: 'Feature Hunt', match: 'Scenario Match', prompt: 'Prompt Pick' };
-  /* note a question as played in its stats: met once more, solved or missed. Returns 'added', 'stays', 'cleared' or null (the Needs Another Look change). */
+  /* note a question as played in its stats: met once more, solved or missed. Returns 'added', 'stays', 'cleared' or null (the Brush Up change). */
   function markSeen(p, s, id, solved, first) {
     const e = s.seen[id] || (s.seen[id] = { n: 0, firstTry: 0, last: 0, won: 0 });
     const missBefore = !!e.miss;
@@ -435,7 +471,7 @@
   }
 
   /* The Daily Challenge can be a Scenario Match or Prompt Pick question. It scores the points for the pick it was found on (50, 30 or 10) plus the Speed Bonus, keeps the Daily
-     streak, and adds the same Daily bonuses. Miss all the picks (or let the day end) and it is a missed day that ends the streak, and goes to Needs Another Look.
+     streak, and adds the same Daily bonuses. Miss all the picks (or let the day end) and it is a missed day that ends the streak, and goes to Brush Up.
      r = { scn, feature, tries, timeMs, dateKey, won, expired } */
   function recordDailyQuiz(kind, r) {
     const p = profile(), f = r.feature, s = statsFor(p, kind), d = p.daily;
@@ -457,7 +493,6 @@
     delete p.active['daily:' + r.dateKey];
     let xp = won ? out.breakdown.total : cfg.lossXp;
     if (won) {
-      if (cfg.difficultyXp[f.difficulty]) { xp += cfg.difficultyXp[f.difficulty]; out.bonusXp.push([`${f.difficulty} difficulty`, cfg.difficultyXp[f.difficulty]]); }
       xp += cfg.dailyBonusXp; out.bonusXp.push(['Daily Challenge bonus', cfg.dailyBonusXp]);
       const pct = FD.scoring.streakXpPct(d.streak);
       if (pct > 0) { const extra = Math.max(1, Math.round(xp * pct)); xp += extra; out.bonusXp.push([`${d.streak}-day Daily streak +${Math.round(pct * 100)}%`, extra]); }
@@ -507,12 +542,12 @@
   function exportJSON() {
     const p = JSON.parse(JSON.stringify(profile()));
     delete p.account; /* a backup file never carries a Microsoft identity */
-    return JSON.stringify({ app: 'copilot-feature-dle', version: 2, exported: new Date().toISOString(), data: { activeProfile: state.activeProfile, profiles: { [state.activeProfile]: p }, settings: state.settings } }, null, 1);
+    return JSON.stringify({ app: APP_ID, version: 2, exported: new Date().toISOString(), data: { activeProfile: state.activeProfile, profiles: { [state.activeProfile]: p }, settings: state.settings } }, null, 1);
   }
   function importJSON(text) {
     let j;
     try { j = JSON.parse(text); } catch (e) { return { ok: false, error: 'That does not look like a PLAIGROUND backup (not valid JSON).' }; }
-    if (!j || j.app !== 'copilot-feature-dle' || !j.data || !j.data.profiles || typeof j.data.profiles !== 'object') return { ok: false, error: 'That file is not a PLAIGROUND backup.' };
+    if (!j || (j.app !== APP_ID && j.app !== OLD_APP_ID) || !j.data || !j.data.profiles || typeof j.data.profiles !== 'object') return { ok: false, error: 'That file is not a PLAIGROUND backup.' };
     const id = j.data.activeProfile && j.data.profiles[j.data.activeProfile] ? j.data.activeProfile : Object.keys(j.data.profiles).find((k) => j.data.profiles[k] && typeof j.data.profiles[k] === 'object');
     if (!id) return { ok: false, error: 'That backup does not contain a player.' };
     const mine = state.activeProfile, cur = state.profiles[mine];
@@ -526,6 +561,9 @@
   function resetAll() { state = fresh(); applySettings(); saveNow(); bus.emit('change'); }
 
   /* ---------- first run + changelog ---------- */
+  /* the first-time how-to of each game mode is shown once */
+  const howtoSeen = (kind) => profile().seenHowTo[kind] === true;
+  function setHowtoSeen(kind) { profile().seenHowTo[String(kind).slice(0, 24)] = true; changed(); }
   function onboarded() { return !!state.meta.onboarded; }
   function setOnboarded() { state.meta.onboarded = true; changed(); }
   const changelogSeen = () => state.meta.changelogSeen || '';
@@ -540,6 +578,6 @@
     getActive, setActive, clearActive, dailyStreak, dailyResult, recordGame, expireDailies, bump,
     packProgress, packMarkDone, packRestart, reviewStart, recordQuizRound, recordQuizGame, recordRoundsGame, recordDailyQuiz,
     account: () => profile().account || null, signIn, signOut, hasProgress, guestProfile,
-    exportJSON, importJSON, onboarded, setOnboarded, changelogSeen, setChangelogSeen, COLORS
+    exportJSON, importJSON, onboarded, setOnboarded, howtoSeen, setHowtoSeen, changelogSeen, setChangelogSeen, COLORS
   };
 })();

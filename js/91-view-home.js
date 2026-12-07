@@ -38,13 +38,6 @@
       const rk = FD.scoring.rank(p.xp);
       const have = lib.features.filter((f) => FD.scoring.collected(p, f)).length;
       const badgeDefs = FD.badges.all(lib), earned = badgeDefs.filter((b) => p.badges[b.id]).length;
-      const nowYear = new Date().getFullYear(), nowMonth = new Date().getMonth() + 1;
-      const themes = lib.themes || [];
-      /* this month's spotlight: this year's if there is one, otherwise the most recent year that has this month */
-      const theme = themes.find((t) => t.month === nowMonth && t.year === nowYear) || themes.filter((t) => t.month === nowMonth).sort((a, b) => b.year - a.year)[0];
-      /* what the spotlight holds: its Feature Hunt puzzles, Scenario Match and Prompt Pick questions (see FD.packs in the Packs view) */
-      const themeIds = theme ? ((FD.packs.find('spot-' + theme.id) || { ids: [] }).ids) : [];
-      const themeProg = theme ? FD.store.packProgress('spot-' + theme.id, themeIds) : null;
       const tot = FD.scoring.totals(p);
 
       const kind = info.kind || 'hunt';
@@ -89,10 +82,8 @@
               </div>
             </div>
             <div class="hero-art">
-              <span class="float-tile ft1" aria-hidden="true">C</span><span class="float-tile ft2" aria-hidden="true">?</span><span class="float-tile ft3" aria-hidden="true">P</span><span class="float-tile ft4" aria-hidden="true">!</span>
               ${ui.pipButton()}
             </div>
-            <div class="hero-tab">${FD.logo({ width: 160 })}</div>
           </section>
 
           <section class="daily-card card" aria-labelledby="daily-h">
@@ -116,9 +107,6 @@
               <a class="mode-card c-blue" href="#/hunt"><span class="mode-ic">${FD.icon('search', { size: 30 })}</span><h3>Feature Hunt</h3><p>${ui.MODE_TEXT.hunt}</p></a>
               <a class="mode-card c-purple" href="#/match"><span class="mode-ic">${FD.icon('puzzle', { size: 30 })}</span><h3>Scenario Match</h3><p>${ui.MODE_TEXT.match}</p></a>
               <a class="mode-card c-blue-50" href="#/prompts"><span class="mode-ic">${FD.icon('flask', { size: 30 })}</span><h3>Prompt Pick</h3><p>${ui.MODE_TEXT.prompts}</p></a>
-              <a class="mode-card c-orange" href="#/free"><span class="mode-ic">${FD.icon('shuffle', { size: 30 })}</span><h3>Free Play</h3><p>${ui.MODE_TEXT.free}</p></a>
-              <a class="mode-card c-red" href="#/packs"><span class="mode-ic">${FD.icon('package', { size: 30 })}</span><h3>Packs</h3><p>${ui.MODE_TEXT.packs}</p></a>
-              <a class="mode-card c-green" href="#/book"><span class="mode-ic">${FD.icon('book', { size: 30 })}</span><h3>Feature Book</h3><p>${ui.MODE_TEXT.book}</p></a>
             </div>
           </section>
 
@@ -126,26 +114,10 @@
             <div class="section-head"><h2 id="peek-h">Your journey</h2><a class="btn btn-link" href="#/profile">Your profile ${FD.icon('right', { size: 18 })}</a></div>
             <div class="peek-grid">
               <div class="card peek-card"><p class="peek-label">Rank</p><p class="peek-big">${rk.rank.name}</p>${ui.rankBar(rk, 'Progress to next rank')}<p class="muted small">${p.xp} XP${rk.next ? html` \u00B7 ${rk.toNext} to ${rk.next.name}` : ' \u00B7 top rank!'}</p></div>
-              <div class="card peek-card peek-ring">${ui.ring(lib.features.length ? (have / lib.features.length) * 100 : 0, { color: 'green', label: `${have}`, sub: `of ${lib.features.length}` })}<div><p class="peek-label">Collection</p><p class="muted small">Features in your Feature Book</p></div></div>
+              <div class="card peek-card peek-ring">${ui.ring(lib.features.length ? (have / lib.features.length) * 100 : 0, { color: 'green', label: `${have}`, sub: `of ${lib.features.length}` })}<div><p class="peek-label">Collection</p><p class="muted small">Features in your Feature Library</p></div></div>
               <div class="card peek-card"><p class="peek-label">Puzzles solved</p><p class="peek-big">${tot.solved}</p><p class="muted small">Across Feature Hunt, Scenario Match and Prompt Pick</p></div>
               <div class="card peek-card"><p class="peek-label">Badges</p><p class="peek-big">${earned}<small> / ${badgeDefs.length}</small></p><p class="muted small">Unlock more by exploring every corner</p></div>
             </div>
-          </section>
-
-          ${theme ? html`<section class="spotlight c-${theme.color || 'purple'}" aria-labelledby="spot-h">
-            <div class="spot-text"><p class="eyebrow">${new Date().toLocaleDateString('en-AU', { month: 'long' })} spotlight</p><h2 id="spot-h">${theme.title}</h2><p>${theme.blurb}</p>
-              ${themeIds.length ? html`<a class="btn btn-dark" href="#/pack/spot-${theme.id}">${FD.icon('play', { size: 20 })}${themeProg.complete ? 'View Pack' : themeProg.started ? `Play remaining (${themeProg.count} of ${themeProg.total} completed)` : `Play all ${themeIds.length} ${themeIds.length === 1 ? 'puzzle' : 'puzzles'}`}</a>` : ''}</div>
-            <div class="spot-art" aria-hidden="true">${FD.pip('think', { size: 130 })}</div>
-          </section>` : ''}
-
-          <section class="section how" aria-labelledby="how-h">
-            <div class="section-head"><h2 id="how-h">How it works</h2></div>
-            <ol class="steps">
-              <li class="c-blue"><span class="step-n">1</span><h3>Know it</h3><p>Feature Hunt: sneaky hints help you work out what a Copilot feature is.</p></li>
-              <li class="c-purple"><span class="step-n">2</span><h3>Use it</h3><p>Scenario Match: read a real work scenario and pick the feature that fits.</p></li>
-              <li class="c-blue-50"><span class="step-n">3</span><h3>Prompt it</h3><p>Prompt Pick: pick the prompt that gets the best result from Copilot.</p></li>
-              <li class="c-green"><span class="step-n">4</span><h3>Collect it</h3><p>The Feature Book keeps all three together for every feature you meet.</p></li>
-            </ol>
           </section>
         </div>`);
     }
@@ -225,6 +197,26 @@
     return () => { clearInterval(timer); expire(); ctl.destroy(); if (peek) peek(); };
   }
 
+  /* the ready step: opening the Daily Challenge never starts it. Its clock (and its Speed Bonus) begins when Start is pressed, so a player can read what is coming first.
+     A challenge that is already started, or finished, opens straight away. */
+  let readyFor = '';
+  function dailyReady(main, today, info) {
+    const kind = info.kind || 'hunt', M = FD.puzzles.META[kind], cfg = FD.config, mins = Math.round(FD.scoring.speedWindowMs / 60000);
+    const guesses = kind === 'hunt' ? `${cfg.maxAttempts} guesses` : `${(kind === 'match' ? cfg.scenarioMatch : cfg.promptPick).maxTries} picks`;
+    main.innerHTML = flat(html`<div class="container hub"><section class="card daily-ready" aria-labelledby="dr-h">
+      <div class="ss-top">${FD.pip('hello', { size: 130, plain: true })}<div><p class="eyebrow">${dailyTitle(today)}</p><h1 id="dr-h">Ready for today\u2019s challenge?</h1>
+        <p class="lede">Today it\u2019s a <strong>${M.name}</strong> puzzle. You have <strong>${guesses}</strong>, and the clock only starts when you press Start.</p></div></div>
+      <ul class="plain dr-facts">
+        <li>${FD.icon('timer', { size: 18 })}<span>Answer quickly for up to <strong>+${cfg.speedBonus.max} bonus points</strong>. The bonus runs out after ${mins} minutes, and the clock keeps running if you leave.</span></li>
+        <li>${FD.icon('flame', { size: 18 })}<span>Finish it to keep your Daily streak growing. The challenge closes at midnight.</span></li>
+      </ul>
+      ${FD.howto && FD.howto.has(kind === 'prompt' ? 'prompts' : kind) ? FD.howto.card(kind === 'prompt' ? 'prompts' : kind) : ''}
+      <div class="btn-row"><button class="btn btn-primary btn-lg" type="button" data-action="daily-start">${FD.icon('play', { size: 22 })}Start today\u2019s challenge</button><a class="btn btn-ghost" href="#/">Not yet</a></div>
+    </section></div>`);
+    const h = main.querySelector('#dr-h'); if (h) h.setAttribute('tabindex', '-1');
+  }
+  ui.actions['daily-start'] = () => { readyFor = FD.u.dateKey(); ui.render(); };
+
   FD.views.daily = {
     title: 'Daily Challenge',
     render(main) {
@@ -236,11 +228,12 @@
             <p class="lede">The Daily Challenge takes a break on Saturdays and Sundays. See you on Monday!</p></div></div>
           ${weekendNote(streak, today)}
           <p class="next-daily">${FD.icon('calendar', { size: 18 })} Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong></p>
-          <div class="btn-row"><a class="btn btn-primary" href="#/free">${FD.icon('shuffle', { size: 20 })}Free Play</a><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Try a pack</a><a class="btn btn-ghost" href="#/book">${FD.icon('book', { size: 20 })}Feature Book</a></div>
+          <div class="btn-row"><a class="btn btn-primary" href="#/free">${FD.icon('shuffle', { size: 20 })}Free Play</a><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Try a pack</a><a class="btn btn-ghost" href="#/library">${FD.icon('book', { size: 20 })}Feature Library</a></div>
         </section></div>`);
         return;
       }
       if (!info.feature) { main.innerHTML = flat(html`<div class="container section"><div class="card"><h1>No challenge today</h1><p>The feature library is empty.</p></div></div>`); return; }
+      if (!FD.store.dailyResult(today) && !FD.store.getActive('daily:' + today) && readyFor !== today) { dailyReady(main, today, info); return; }
       if (info.kind !== 'hunt' && info.scenario) return dailyQuestion(main, today, info);
 
       const res = FD.store.dailyResult(today);

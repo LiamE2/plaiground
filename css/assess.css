@@ -1,0 +1,16 @@
+/* PLAIGROUND - assess styles (light and dark; dark rules are scoped to html[data-theme="dark"]) */
+
+/* the Copilot experiences question: one short list, and the choice that stands for none of them set a little apart from the rest */
+.kt-opts .kt-opt.is-none { margin-top: .4rem; border-style: dashed; }
+.kt-opts .kt-opt.is-none.is-on { border-style: solid; }
+
+/* the result: how the player did on the Governance & Security questions (only when their work switches that pathway on), a name, a small label for how it went and one plain sentence */
+.lp-it .lp-it-text { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; min-width: 0; }
+.lp-it .lp-it-text strong { font: 700 1rem/1.3 var(--font-head); color: var(--navy); }
+.lp-it-level { display: inline-block; padding: .1rem .75rem; border: 2px solid var(--c); border-radius: var(--r-pill); background: var(--d-well, #fff); font: 700 .8rem/1.5 var(--font-head); color: var(--navy); white-space: nowrap; }
+.lp-it-level.is-l1 { border-style: dashed; }
+.lp-it-level.is-l3 { background: var(--c); color: var(--c-ink); }
+.lp-it-say { flex: 1 1 100%; font-size: .92rem; line-height: 1.45; color: var(--navy); }
+.lp-cta { margin-bottom: 1.5rem; }
+html[data-theme="dark"] .lp-it-level { background: var(--d-well); color: var(--navy); }
+html[data-theme="dark"] .lp-it-level.is-l3 { background: var(--c); color: var(--c-ink); }

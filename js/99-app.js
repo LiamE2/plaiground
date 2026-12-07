@@ -20,7 +20,8 @@
     ui.route('/team', { title: 'Free Play', render() { ui.go('/free'); } }); /* Team Battle is retired: its old link lands on Free Play */
     ui.route('/play/:id', FD.views.play);
     ui.route('/c/:code', FD.views.challenge);
-    ui.route('/book/:id?', FD.views.book);
+    ui.route('/library/:id?', FD.views.book);
+    ui.route('/book/:id?', FD.views.book); /* the old name of the Feature Library: its links still land there */
     ui.route('/stats', { title: 'Your profile', render() { ui.go('/profile'); } }); /* the Stats page is part of Your profile now: its old link lands there */
     ui.route('/leaderboard', FD.views.leaderboard);
     ui.route('/about', FD.views.about);

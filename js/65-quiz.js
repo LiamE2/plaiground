@@ -2,9 +2,9 @@
    - Prompt Pick (FD.prompts, data/prompts.json): a workplace scenario and four prompts, one of them best. It trains Prompt it: how to prompt a feature.
      The four ingredients come from Microsoft's own guidance on writing Copilot prompts: a goal, context, a source and expectations.
    - Scenario Match (FD.scenarios, data/scenarios.json): a first-person need ("I want to ...") and four Copilot features, one of them the best fit.
-     It trains Use it: when to use a feature. Each scenario also shows up as an "Example scenario" in the Feature Book.
+     It trains Use it: when to use a feature. Each scenario also shows up as an "Example scenario" in the Feature Library.
    Both are a handful of rounds (the player picks how many). Picking a weaker option explains why and lets you try again for fewer points, up to three picks:
-   after that the answer is shown, no points are earned and the puzzle goes to Needs Another Look. */
+   after that the answer is shown, no points are earned and the puzzle goes to Brush Up. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -102,7 +102,7 @@
       if (problems.length && typeof console !== 'undefined') console.warn(`${prompt ? 'Prompt Pick (data/prompts.json)' : 'Scenario Match (data/scenarios.json)'}: ${problems.join(' | ')}`);
       return q;
     };
-    /* the Feature Book and the answer screen show a feature's scenarios as its "Example scenarios"
+    /* the Feature Library and the answer screen show a feature's scenarios as its "Example scenarios"
        (a feature from a community pack that has no scenarios of its own keeps the example scenarios written in its pack) */
     function attachExamples() {
       if (!FD.lib || !FD.lib.features || !q.scenarios.length) return;
@@ -125,6 +125,16 @@
     q.pointsFor = (tries) => cfg().points[Math.min(cfg().points.length, Math.max(1, tries)) - 1] || 0;
     /* how many picks a question allows before the answer is shown (a miss) */
     q.maxTries = () => Math.min(OPTIONS - 1, Math.max(1, cfg().maxTries || OPTIONS - 1));
+    /* the picks a round was answered with, in the order made, checked against a scenario and how the round ended (solved: true, false, or undefined when that is not known; tries: how many picks it took, or null).
+       A round that was found ends on the best option and every pick before it was a weaker one, none repeated; a round that was missed used every try on weaker ones. Anything else is not trusted. */
+    q.picksFit = function (scn, picks, solved, tries) {
+      if (!scn || !Array.isArray(picks) || !picks.length || picks.length > q.maxTries()) return false;
+      if (!picks.every((oi, k) => ALL.includes(oi) && picks.indexOf(oi) === k)) return false;
+      const last = picks.length - 1, endsBest = picks[last] === scn.bestIndex;
+      if (!picks.slice(0, endsBest ? last : picks.length).every((oi) => oi !== scn.bestIndex)) return false;
+      if (endsBest) return solved !== false && (tries == null || picks.length === tries);
+      return solved !== true && picks.length === q.maxTries();
+    };
     /* a game plays between 1 and 10 rounds. With a filter (see q.pool) it can never be longer than the number of scenarios that match it. */
     q.maxRounds = (filter) => (filter ? Math.max(cfg().rounds.min, Math.min(cfg().rounds.max, q.pool(filter).length)) : cfg().rounds.max);
     q.clampRounds = (n, filter) => { const r = cfg().rounds; return Math.min(q.maxRounds(filter), Math.max(r.min, Math.round(+n || r.defaultRounds))); };
@@ -132,43 +142,41 @@
     /* 1st pick right = 50, 2nd = 30, 3rd = 10; three weaker picks and the answer is shown for no points (see FD.config) */
 
     /* ---------- what a game can draw from ----------
-       A filter is { category, feature } for Prompt Pick and { category, difficulty } for Scenario Match. A category (or a feature) is a list of the ones allowed;
-       an empty list, 'all' or nothing means no limit (the difficulty is a list of the levels allowed too). A scenario belongs to the category and difficulty of the Copilot feature it is about. */
+       A filter is { pathway, feature } for Prompt Pick and { pathway } for Scenario Match. A pathway (or a feature) is a list of the ones allowed;
+       an empty list, 'all' or nothing means no limit. A scenario belongs to the learning pathway of the Copilot feature it is about. */
     q.pool = function (filter) {
-      const f = filter || {}, cats = selList(f.category), feats = selList(f.feature);
+      const f = filter || {}, paths = selList(f.pathway), feats = selList(f.feature);
       return q.scenarios.filter((s) => {
         const ft = FD.lib.byId[s.feature];
-        if (!ft) return !feats.length && !cats.length && !selList(f.difficulty).length;
+        if (!ft) return !feats.length && !paths.length;
         if (feats.length && !feats.includes(s.feature)) return false;
-        if (cats.length && !cats.includes(ft.category)) return false;
-        if (!selHas(f.difficulty, ft.difficulty)) return false;
+        if (paths.length && !paths.includes(ft.pathway)) return false;
         return true;
       });
     };
-    /* what the setup dropdowns offer: only categories and features that have at least one scenario, in the library's own order */
-    q.categories = () => FD.lib.categories.map((c) => c.name).filter((name) => q.pool({ category: [name] }).length);
-    /* the features inside the given categories (one or several) that have scenarios */
-    q.features = (category) => { const cats = selList(category); return FD.lib.features.filter((ft) => cats.includes(ft.category) && q.scenarios.some((s) => s.feature === ft.id)); };
-    q.difficulties = () => FD.config.difficulties.filter((d) => q.pool({ difficulty: d }).length);
-    /* a filter that can be trusted (it may come from a saved game or from this device's saved choices, or from an earlier version that saved one category as text):
-       anything unknown is let go, and a feature only counts inside a category that is chosen */
+    /* what the setup dropdowns offer: only pathways and features that have at least one scenario, in the library's own order */
+    q.pathways = () => FD.lib.pathways.map((p) => p.id).filter((id) => q.pool({ pathway: [id] }).length);
+    /* the features inside the given pathways (one or several) that have scenarios */
+    q.features = (pathway) => { const ps = selList(pathway); return FD.lib.features.filter((ft) => ps.includes(ft.pathway) && q.scenarios.some((s) => s.feature === ft.id)); };
+    /* a filter that can be trusted (it may come from a saved game or from this device's saved choices, or from an earlier version that saved categories):
+       anything unknown is let go, every pathway ticked is the same as none, and a feature only counts inside a pathway that is chosen */
     q.cleanFilter = function (v) {
       const o = v && typeof v === 'object' ? v : {};
-      const have = q.categories(), category = selList(o.category).filter((c) => have.includes(c)).sort((a, b) => have.indexOf(a) - have.indexOf(b));
-      if (!prompt) return { category, difficulty: FD.data.cleanDifficulties(selList(o.difficulty).filter((d) => q.difficulties().includes(d))) };
-      const allowed = category.length ? q.features(category).map((ft) => ft.id) : [];
-      return { category, feature: selList(o.feature).filter((id) => allowed.includes(id)) };
+      const have = q.pathways(), picked = selList(o.pathway).filter((c) => have.includes(c)).sort((a, b) => have.indexOf(a) - have.indexOf(b));
+      const pathway = picked.length >= have.length ? [] : picked;
+      if (!prompt) return { pathway };
+      const allowed = pathway.length ? q.features(pathway).map((ft) => ft.id) : [];
+      return { pathway, feature: selList(o.feature).filter((id) => allowed.includes(id)) };
     };
-    q.isFiltered = (filter) => { const f = q.cleanFilter(filter); return f.category.length > 0 || (prompt ? f.feature.length > 0 : f.difficulty.length > 0); };
-    /* what to call a filter on screen: Prompt Pick names the feature(s) (or the categories), Scenario Match the categories. One or two are named; more are counted ("3 categories").
-       The difficulty is never named (no game mode names it in its heading, and the setup screen already showed it). */
+    q.isFiltered = (filter) => { const f = q.cleanFilter(filter); return f.pathway.length > 0 || (prompt ? f.feature.length > 0 : false); };
+    /* what to call a filter on screen: Prompt Pick names the feature(s) (or the pathways), Scenario Match the pathways. One or two are named; more are counted ("3 pathways"). */
     q.focusName = function (filter) {
       const f = q.cleanFilter(filter);
       const some = (list, noun, name) => (list.length <= 2 ? list.map(name).join(', ') : `${list.length} ${noun}`);
-      if (prompt) return f.feature.length ? some(f.feature, 'features', (id) => FD.lib.byId[id].name) : f.category.length ? some(f.category, 'categories', (c) => c) : '';
-      return f.category.length ? some(f.category, 'categories', (c) => c) : '';
+      const pname = (id) => FD.data.pathMeta(id).name;
+      if (prompt) return f.feature.length ? some(f.feature, 'features', (id) => FD.lib.byId[id].name) : f.pathway.length ? some(f.pathway, 'pathways', pname) : '';
+      return f.pathway.length ? some(f.pathway, 'pathways', pname) : '';
     };
-
     /* ---------- choosing a round: what you haven't met first, then what you met least and longest ago, a mix of apps (or of features) ---------- */
     q.pickIds = function (p, n = cfg().rounds.defaultRounds, rng = Math.random, filter) {
       let pool = q.pool(filter);
@@ -189,11 +197,11 @@
     };
 
     /* ---------- a game in progress (kept in the player's saved game, so it can be picked up again) ---------- */
-    /* a game remembers the category, feature or level it was set to ("focus"), so Resume and the results can say what it was about */
+    /* a game remembers the learning pathway or feature it was set to ("focus"), so Resume and the results can say what it was about */
     q.newRun = function (p, rounds, filter) {
       const focus = q.cleanFilter(filter);
       const ids = q.pickIds(p, rounds, undefined, Object.assign({}, focus, filter && filter.prioritise === false ? { prioritise: false } : {})), id = uid('r_');
-      const run = { v: 1, id, startedAt: Date.now(), savedAt: Date.now(), ids, orders: ids.map((sid) => shuffle(ALL, seeded(id + ':' + sid))), i: 0, wrong: [], done: false, items: [], points: 0 };
+      const run = { v: 1, id, startedAt: Date.now(), savedAt: Date.now(), ids, orders: ids.map((sid) => shuffle(ALL, seeded(id + ':' + sid))), i: 0, wrong: [], done: false, items: [], points: 0, picks: [] };
       if (q.isFiltered(focus)) run.focus = focus;
       return run;
     };
@@ -213,7 +221,9 @@
       if (items.length !== i + (done ? 1 : 0)) return drop(); /* a round that has been answered counts once it is done, and Next moves on */
       const wrong = (Array.isArray(d.wrong) ? d.wrong : []).filter((x, k, a) => ALL.includes(x) && a.indexOf(x) === k && x !== q.byId[d.ids[i]].bestIndex).slice(0, q.maxTries());
       const focus = q.cleanFilter(d.focus);
-      const run = { v: 1, id: String(d.id || 'r_x').slice(0, 20), startedAt: +d.startedAt || Date.now(), savedAt: +d.savedAt || Date.now(), ids: d.ids.slice(), orders: d.orders.map((o) => o.slice()), i, wrong, done, items, points: items.reduce((a, it) => a + it.points, 0) };
+      /* what each answered round was picked with, kept for the answer review at the end of the game (a game saved without it, or with picks that don't fit the round, just has none for that round) */
+      const picks = items.map((it, k) => { const a = Array.isArray(d.picks) ? d.picks[k] : null; return q.picksFit(q.byId[d.ids[k]], a, it.solved, it.tries) ? a.slice() : null; });
+      const run = { v: 1, id: String(d.id || 'r_x').slice(0, 20), startedAt: +d.startedAt || Date.now(), savedAt: +d.savedAt || Date.now(), ids: d.ids.slice(), orders: d.orders.map((o) => o.slice()), i, wrong, done, items, points: items.reduce((a, it) => a + it.points, 0), picks };
       if (q.isFiltered(focus)) run.focus = focus;
       return run;
     };

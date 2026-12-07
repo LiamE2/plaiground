@@ -1,6 +1,6 @@
 /* PLAIGROUND · your own profile, a page (#/profile) that opens from the profile menu in the top bar. It is the stats page and the profile in one: a blue bar with your icon (click it to
    change your picture: your initials, a ready-made avatar you have won, or a photo of your own), your name (click the pen to change it), your rank and XP, and a See public profile button;
-   then your key numbers, the Daily Challenge calendar and the road to Copilot Champion (js/96-view-stats.js), your Copilot learning profile from Test my knowledge (js/98-view-assess.js) and
+   then your key numbers, the Daily Challenge calendar and the road to Copilot Champion (js/96-view-stats.js), which best describes your work (it picks the examples and can switch on the IT pathway) and
    your achievement badges. A photo is cropped to a small square and kept on this device only (it is never sent to a shared leaderboard). */(function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -34,6 +34,13 @@
   ui.readPhoto = readPhoto;
   const PHOTO_WORDS = { type: 'That file isn\u2019t a picture I can use. Try a PNG, JPEG or WebP.', big: 'That picture is too big. Try a smaller one.', read: 'I couldn\u2019t read that picture. Try another one.' };
 
+  /* "Which best describes your work?": the question the welcome asks, to change if the work changes. It is the kind of work (never the industry), and any number of choices can be ticked. */
+  const workCard = (p) => html`<section class="card pf-work" aria-labelledby="pf-work-h">
+      <div class="pf-work-q"><h2 id="pf-work-h">Which best describes your work?</h2><p class="muted small">Choose all that apply.</p></div>
+      <div class="pf-work-a"><fieldset class="pf-work-set"><legend class="sr-only">Which best describes your work? Choose all that apply.</legend>
+        <div class="pill-radios">${(FD.config.work || []).map((w) => html`<label class="pill-radio"><input type="checkbox" name="pf-work" value="${w.id}"${attrs({ checked: (p.work || []).includes(w.id) })}><span>${w.name}</span></label>`)}</div></fieldset>
+        <p class="field-hint" id="pf-work-msg" role="status" aria-live="polite"></p></div></section>`;
+
   const badgeName = (id) => { const b = FD.badges.all(FD.lib).find((x) => x.id === id); return b ? b.name : ''; };
 
   FD.views.profile = {
@@ -41,7 +48,6 @@
     render(main) {
       const me = FD.board.me(); if (!me) { ui.go('/'); return; }
       const S = FD.store, signedIn = !!S.profile().account, p = S.profile();
-      const done = FD.assessUI ? FD.assessUI.takeDone() : null;
       FD.statsUI.reset();
 
       /* the blue bar: your icon (a button that opens the picture chooser), your name (with a pen to change it), your rank, and a way to see how others see you */
@@ -62,8 +68,8 @@
         <header class="stats-head card c-blue pf-banner" id="pf-banner" aria-label="You">${bar(false)}</header>
         ${FD.account.note('You\u2019re playing as a guest. Sign in to put your name on the leaderboard.')}
         ${FD.statsUI.numbers(p)}
+        ${workCard(p)}
         ${FD.statsUI.columns(p)}
-        ${FD.assessUI ? FD.assessUI.learner(done) : ''}
         ${FD.statsUI.badges(p)}
       </div>`);
       FD.statsUI.wire(main);
@@ -149,8 +155,14 @@
         else if (t.id === 'pf-avatar-btn') pickPicture();
         else if (t.id === 'pf-public') ui.profileDialog(FD.board.me());
       });
-      /* just after the router has put the page at the top and focused its heading: a finished check-in lands on its thank you */
-      if (done) setTimeout(() => { const h = q('#lp-h'); if (h && h.isConnected) { h.scrollIntoView({ block: 'start', behavior: 'auto' }); h.focus({ preventScroll: true }); } }, 0);
+      /* the work you do: saved as soon as it is changed. Work in IT, security or admin switches on its own learning pathway. */
+      const workSet = q('.pf-work-set'), workMsg = q('#pf-work-msg');
+      if (workSet) workSet.addEventListener('change', () => {
+        S.updateProfile({ work: Array.from(workSet.querySelectorAll('input[name="pf-work"]:checked')).map((x) => x.value) }); S.saveNow();
+        const it = FD.pathway.itOn() ? FD.lib.pathById.it : null;
+        workMsg.textContent = it ? `Saved. The ${it.name} learning pathway is switched on.` : 'Saved.';
+        announce(workMsg.textContent);
+      });
     }
   };
 })();

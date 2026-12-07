@@ -63,7 +63,14 @@
   const BADGE_VIEWS = [['all', 'All'], ['earned', 'Earned'], ['todo', 'Not earned yet']];
 
   /* ---------- the badge list ---------- */
-  const badgeLi = (p, b) => { const got = p.badges[b.id]; return html`<li class="badge ${got ? 'is-earned' : ''}">${ui.badge(b, !!got)}<div><strong>${b.name}</strong><p>${b.desc}</p>${got ? html`<small>Earned ${FD.u.fmtDateShort(FD.u.dateKey(new Date(got)))}</small>` : html`<small class="muted">Locked</small>`}</div></li>`; };
+  /* a badge that counts something up shows how far along it is (a small bar and "3 / 5"); one that is earned in a single go just says Locked */
+  const badgeLi = (p, b) => {
+    const got = p.badges[b.id], pr = got ? null : FD.badges.progress(b, p, FD.lib), pct = pr && pr.goal ? Math.round((pr.now / pr.goal) * 100) : 0;
+    const status = got ? html`<small>Earned ${FD.u.fmtDateShort(FD.u.dateKey(new Date(got)))}</small>`
+      : pr ? html`<span class="bdg-prog"><span class="bdg-track" aria-hidden="true"><i style="--p:${pct}%"></i></span><small><span class="sr-only">Progress: </span>${pr.now} / ${pr.goal}</small></span>`
+        : html`<small class="muted">Locked</small>`;
+    return html`<li class="badge ${got ? 'is-earned' : ''}">${ui.badge(b, !!got)}<div><strong>${b.name}</strong><p>${b.desc}</p>${status}</div></li>`;
+  };
   const badgeList = (p, v) => {
     const list = FD.badges.all(FD.lib).filter((b) => v === 'all' || (v === 'earned') === !!p.badges[b.id]);
     if (list.length) return html`${list.map((b) => badgeLi(p, b))}`;

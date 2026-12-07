@@ -32,26 +32,12 @@
     return html`<div class="mh${on ? ' is-on' : ''}"${attrs({ 'aria-hidden': on ? null : 'true' })}><p class="eyebrow">${eyebrow}</p>${on ? html`<h1>${title}</h1>` : html`<p class="mh-title">${title}</p>`}<p class="lede">${lede}</p></div>`;
   })}</header>`;
 
-  /* a game mode as a small chip: its icon and name in its own colour (the results of a game of rounds, the Daily result, Feature Book) */
+  /* a game mode as a small chip: its icon and name in its own colour (the results of a game of rounds, the Daily result, Feature Library) */
   ui.kindChip = (kind) => { const m = FD.puzzles.META[kind]; return m ? html`<span class="chip c-${m.color}">${FD.icon(m.icon, { size: 14 })}${m.name}</span>` : ''; };
 
   /* a new puzzle always starts with the question in view */
   ui.scrollTop = () => window.scrollTo({ top: 0, behavior: FD.u.reduceMotion() ? 'auto' : 'smooth' });
 
-  /* difficulty pills: Any, then the four levels, ticked like the game modes (tick as many as you like). Nothing ticked means Any: ticking Any clears the levels, ticking a level
-     clears Any, and ticking the last level off brings Any back (the change listener below keeps them in step). Every level is open from the start, in every game mode. */
-  function diffPills(name, selected) {
-    const on = FD.data.cleanDifficulties(selected);
-    return html`<div class="pill-radios pill-multi"><label class="pill-radio"><input type="checkbox" name="${name}" value="all" data-all${attrs({ checked: !on.length })}><span>Any</span></label>${cfg.difficulties.map((d) => html`<label class="pill-radio"><input type="checkbox" name="${name}" value="${d}"${attrs({ checked: on.includes(d) })}><span>${d}</span></label>`)}</div>`;
-  }
-  const readDifficulties = (form, name = 'difficulty') => FD.data.cleanDifficulties(Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map((b) => b.value));
-  document.addEventListener('change', (e) => {
-    const box = e.target, group = box && box.closest ? box.closest('.pill-multi') : null;
-    if (!group || box.type !== 'checkbox') return;
-    const all = group.querySelector('input[data-all]'), levels = Array.from(group.querySelectorAll('input[type="checkbox"]')).filter((b) => b !== all);
-    if (box === all) { if (all.checked) levels.forEach((b) => { b.checked = false; }); else if (!levels.some((b) => b.checked)) all.checked = true; }
-    else all.checked = !levels.some((b) => b.checked);
-  }, true);
   /* which game modes a Free Play can pull puzzles from: three tick-pills, and at least one stays ticked */
   function kindPills(name, selected) {
     const on = FD.puzzles.kindsOf({ kinds: selected });
@@ -66,15 +52,10 @@
     });
   }
   const readKinds = (form, name) => Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map((b) => b.value);
-  /* the Category dropdown (it ticks any number of categories): every category that has a feature */
-  const libCategories = () => FD.lib.categories.filter((c) => FD.lib.features.some((f) => f.category === c.name)).map((c) => c.name);
-  const catSpec = (id, selected) => ({ id, label: 'Category', options: libCategories().map((name) => ({ value: name, label: name })), selected, allLabel: 'All categories', noun: 'categories' });
-  ui.diffPills = diffPills; ui.readDifficulties = readDifficulties; ui.kindPills = kindPills; ui.keepOneKind = keepOneKind; ui.readKinds = readKinds; ui.catSpec = catSpec;
+  /* the Learning pathway dropdown (it ticks any number of pathways): a game opens on the player's own pathway */
+  const pathSpec = (id, selected) => FD.pathway.spec(id, selected);
+  ui.kindPills = kindPills; ui.keepOneKind = keepOneKind; ui.readKinds = readKinds; ui.pathSpec = pathSpec;
   const plural = FD.u.plural;
-
-  /* a saved difficulty or category that no longer makes sense is let go */
-  const cleanDifficulty = (d) => FD.data.cleanDifficulties(d);
-  const cleanCategories = (v) => { const have = libCategories(); return FD.u.selList(v).filter((c) => have.includes(c)); };
 
   /* ---------- the setup screens of the two games of rounds ---------- */
   const roundsText = (n) => plural(n, 'round');
@@ -116,38 +97,38 @@
   const askNewGame = () => ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game');
 
   /* ======================================================================== FEATURE HUNT
-     Five sneaky hints about one Copilot feature. Choose your difficulties and categories (or let Pip surprise you) and how many rounds, guess, learn. */
+     Five sneaky hints about one Copilot feature. Choose your learning pathways (or let Pip surprise you) and how many rounds, guess, learn. */
   const hunt = { filters: null, ctl: null, main: null };
 
   function loadHuntFilters() {
     const saved = (FD.store.state.meta && FD.store.state.meta.hunt) || {};
-    return { difficulty: cleanDifficulty(saved.difficulty), category: cleanCategories(saved.category), prioritise: saved.prioritise !== false, rounds: FD.rounds.clamp('hunt', saved.rounds) };
+    return { pathway: FD.pathway.start(saved.pathway), prioritise: saved.prioritise !== false, rounds: FD.rounds.clamp('hunt', saved.rounds) };
   }
-  function saveHuntFilters(f) { FD.store.state.meta.hunt = { difficulty: f.difficulty, category: f.category, prioritise: f.prioritise, rounds: f.rounds }; FD.store.save(); }
+  function saveHuntFilters(f) { FD.store.state.meta.hunt = { pathway: f.pathway, prioritise: f.prioritise, rounds: f.rounds }; FD.store.save(); }
   const featuresText = (n) => `${n} ${n === 1 ? 'feature matches' : 'features match'} right now.`;
-  const huntChoices = (f) => ({ difficulty: f.difficulty, category: f.category, prioritise: f.prioritise });
+  const huntChoices = (f) => ({ pathway: f.pathway, prioritise: f.prioritise });
 
   function huntSetup(main) {
     const f = hunt.filters, waiting = FD.rounds.read('hunt');
+    FD.howto.first('hunt');
     const count = FD.freeplay.pool(f).length, top0 = FD.rounds.maxRounds('hunt', f), rounds0 = Math.min(f.rounds, top0);
     main.innerHTML = flat(html`<div class="container hub">
       ${ui.modeHead('hunt')}
       ${seg('hunt')}
       ${waiting ? waitingCard('hunt', waiting) : ''}
       <form class="card setup" id="hunt-form">
-        <fieldset class="field"><legend>Difficulty</legend>${diffPills('difficulty', f.difficulty)}</fieldset>
-        ${ui.msel.html(catSpec('h-cat', f.category))}
+        ${ui.msel.html(pathSpec('h-path', f.pathway))}
         ${roundsField('h', 'hunt', top0, rounds0)}
         <label class="check"><input type="checkbox" id="h-pri"${attrs({ checked: f.prioritise })}><span>Prioritise features I haven\u2019t solved yet</span></label>
         <p class="muted" id="h-count" aria-live="polite">${featuresText(count)}</p>
-        <div class="btn-row"><button class="btn btn-primary btn-lg" type="submit">${FD.icon('search', { size: 22 })}Start Feature Hunt</button></div>
+        <div class="btn-row"><button class="btn btn-primary" type="submit">${FD.icon('search', { size: 20 })}Start Feature Hunt</button>${FD.howto.button('hunt')}</div>
       </form>
     </div>`);
     const form = $('#hunt-form', main), range = $('#h-rounds', main);
     let want = f.rounds; /* the number of rounds asked for: a narrow choice can hold the game below it without forgetting it */
     ui.rangeFill(range);
     const read = () => {
-      hunt.filters = { difficulty: readDifficulties(form), category: ui.msel.values($('#h-cat', form)), prioritise: $('#h-pri', form).checked, rounds: want };
+      hunt.filters = { pathway: ui.msel.values($('#h-path', form)), prioritise: $('#h-pri', form).checked, rounds: want };
       syncRounds(main, 'h', 'hunt', hunt.filters, want);
       $('#h-count', main).textContent = featuresText(FD.freeplay.pool(hunt.filters).length);
       saveHuntFilters(hunt.filters);
@@ -191,7 +172,7 @@
         if (!f) { ui.toast('Hmm, I couldn\u2019t find that feature. Try Free Play instead!', { icon: 'x' }); ui.go('/free'); return; }
         const actions = kind === 'challenge'
           ? [{ label: 'Play today\u2019s challenge', href: '#/daily', icon: 'calendar', cls: 'btn-primary' }, { label: 'Free Play', href: '#/free', icon: 'shuffle' }]
-          : [{ label: 'Free Play', href: '#/free', icon: 'shuffle', cls: 'btn-primary' }, { label: 'Feature Book', href: '#/book', icon: 'book' }];
+          : [{ label: 'Free Play', href: '#/free', icon: 'shuffle', cls: 'btn-primary' }, { label: 'Feature Library', href: '#/library', icon: 'book' }];
         huntPlay(new FD.Game(f, { mode: 'hunt' }), { title: kind === 'challenge' ? 'A friend challenged you!' : 'Practice round', actions });
         return () => { if (hunt.ctl) hunt.ctl.destroy(); hunt.ctl = null; };
       }
@@ -207,14 +188,15 @@
 
   function loadFreeFilters() {
     const saved = (FD.store.state.meta && FD.store.state.meta.free) || {};
-    return { kinds: FD.puzzles.kindsOf({ kinds: saved.kinds }), difficulty: cleanDifficulty(saved.difficulty), category: cleanCategories(saved.category), prioritise: saved.prioritise !== false, rounds: FD.rounds.clamp('free', saved.rounds) };
+    return { kinds: FD.puzzles.kindsOf({ kinds: saved.kinds }), pathway: FD.pathway.start(saved.pathway), prioritise: saved.prioritise !== false, rounds: FD.rounds.clamp('free', saved.rounds) };
   }
-  function saveFreeFilters(f) { FD.store.state.meta.free = { kinds: f.kinds, difficulty: f.difficulty, category: f.category, prioritise: f.prioritise, rounds: f.rounds }; FD.store.save(); }
+  function saveFreeFilters(f) { FD.store.state.meta.free = { kinds: f.kinds, pathway: f.pathway, prioritise: f.prioritise, rounds: f.rounds }; FD.store.save(); }
   const matchesText = (n) => `${n} ${n === 1 ? 'puzzle matches' : 'puzzles match'} right now.`;
-  const freeChoices = (f) => ({ kinds: f.kinds, difficulty: f.difficulty, category: f.category, prioritise: f.prioritise });
+  const freeChoices = (f) => ({ kinds: f.kinds, pathway: f.pathway, prioritise: f.prioritise });
 
   function freeSetup(main) {
     const f = free.filters, waiting = FD.rounds.read('free');
+    FD.howto.first('free');
     const count = FD.puzzles.count(f), top0 = FD.rounds.maxRounds('free', f), rounds0 = Math.min(f.rounds, top0);
     main.innerHTML = flat(html`<div class="container hub">
       ${ui.modeHead('free')}
@@ -222,12 +204,11 @@
       ${waiting ? waitingCard('free', waiting) : ''}
       <form class="card setup" id="free-form">
         <fieldset class="field"><legend>Game modes</legend>${kindPills('kinds', f.kinds)}</fieldset>
-        <fieldset class="field"><legend>Difficulty</legend>${diffPills('difficulty', f.difficulty)}</fieldset>
-        ${ui.msel.html(catSpec('f-cat', f.category))}
+        ${ui.msel.html(pathSpec('f-path', f.pathway))}
         ${roundsField('f', 'free', top0, rounds0)}
         <label class="check"><input type="checkbox" id="f-pri"${attrs({ checked: f.prioritise })}><span>Prioritise puzzles I haven\u2019t tried yet</span></label>
         <p class="muted" id="f-count" aria-live="polite">${matchesText(count)}</p>
-        <div class="btn-row"><button class="btn btn-primary btn-lg" type="submit" id="f-go">${FD.icon('shuffle', { size: 22 })}Surprise me</button></div>
+        <div class="btn-row"><button class="btn btn-primary" type="submit" id="f-go">${FD.icon('shuffle', { size: 20 })}Surprise me</button>${FD.howto.button('free')}</div>
       </form>
     </div>`);
     const form = $('#free-form', main), range = $('#f-rounds', main);
@@ -235,7 +216,7 @@
     keepOneKind(form, 'kinds');
     ui.rangeFill(range);
     const read = () => {
-      free.filters = { kinds: readKinds(form, 'kinds'), difficulty: readDifficulties(form), category: ui.msel.values($('#f-cat', form)), prioritise: $('#f-pri', form).checked, rounds: want };
+      free.filters = { kinds: readKinds(form, 'kinds'), pathway: ui.msel.values($('#f-path', form)), prioritise: $('#f-pri', form).checked, rounds: want };
       syncRounds(main, 'f', 'free', free.filters, want);
       $('#f-count', main).textContent = matchesText(FD.puzzles.count(free.filters));
       saveFreeFilters(free.filters);
@@ -244,7 +225,7 @@
     form.addEventListener('change', (e) => { if (e.target !== range) read(); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); read();
-      if (!FD.puzzles.count(free.filters)) { ui.toast('Nothing matches those choices. Try another difficulty, category or more game modes.', { icon: 'x' }); return; }
+      if (!FD.puzzles.count(free.filters)) { ui.toast('Nothing matches those choices. Try another learning pathway or more game modes.', { icon: 'x' }); return; }
       if (FD.rounds.read('free') && !(await askNewGame())) return;
       FD.rounds.start('free', FD.rounds.clamp('free', want, free.filters), freeChoices(free.filters));
     });

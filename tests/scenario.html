@@ -8,7 +8,10 @@
 <body>
 <iframe id="app" title="app"></iframe>
 <script>
-/* Drives the app into a known state for screenshots:  scenario.html?w=390&h=2000&do=win&hash=/daily  (add &today=2026-11-14 to pretend it is another day; the default is a Tuesday) */
+/* Drives the app into a known state for screenshots:  scenario.html?w=390&h=2000&do=win&hash=/daily  (add &today=2026-11-14 to pretend it is another day; the default is a Tuesday, and Monday 16 November for the Feature Hunt scenes do=mid|win|lose|nudge, because the Daily Challenge plan has a Scenario Match on that Tuesday).
+   The locks (Play until the first Daily Challenge, the Feature Library and the Leaderboard until 5 puzzles) are open, as they are in the tests; &gates=on closes them (do=locked shows a new player with them closed)
+   and &welcome=1 lets Pip's popups open (the welcome, "How ... works": do=howto).
+   &theme=dark (or light, system) chooses the Appearance for any scene, so every screen can be shot in dark mode. */
 (async () => {
  try {
   const p = new URLSearchParams(location.search);
@@ -17,7 +20,8 @@
   f.style.height = (p.get('h') || 1000) + 'px';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const what = p.get('do') || 'none';
-  await new Promise((res) => { f.onload = res; f.src = '../index.html?nowelcome&ns=test&today=' + (p.get('today') || '2026-11-17') + (p.get('hash') ? '#' + p.get('hash') : '#/'); });
+  const gatesOn = p.get('gates') === 'on' || what === 'locked'; /* &gates=off (the test hatch) only works in a ?ns= slot, as here */
+  await new Promise((res) => { f.onload = res; f.src = '../index.html?' + (p.get('welcome') ? '' : 'nowelcome&') + 'ns=test' + (gatesOn ? '' : '&gates=off') + '&today=' + (p.get('today') || (['mid', 'win', 'lose', 'nudge'].includes(what) ? '2026-11-16' : '2026-11-17')) + (p.get('hash') ? '#' + p.get('hash') : '#/'); });
   const W = f.contentWindow, D = () => f.contentDocument, q = (s) => D().querySelector(s);
   const waitFor = async (fn, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch (e) {} await sleep(50); } return false; };
   const appReady = (w) => w.FD && w.FD.lib && w.FD.lib.ready && w.FD.scenarios && w.FD.scenarios.ready && w.FD.prompts && w.FD.prompts.ready; /* the library and both question banks have loaded */
@@ -26,33 +30,53 @@
   const typeInto = (v) => { const i = q('#guess-input'); i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
   const submit = () => q('#guess-form').requestSubmit();
   const seed = (n, extra) => {
-    // fill the Feature Book with some history
+    // fill the Feature Library with some history
     const feats = FD.lib.features;
-    feats.slice(0, n).forEach((ft, i) => FD.store.recordGame({ mode: i % 3 === 0 ? 'daily' : 'free', dateKey: FD.u.addDays(FD.u.dateKey(), -(n - i)), feature: ft, won: i % 5 !== 4, hintsUsed: 1 + (i % 4), timeMs: 15000 + i * 7000, grid: ['cold', 'warm', 'correct'], guesses: [], typo: false }));
+    feats.slice(0, n).forEach((ft, i) => FD.store.recordGame({ mode: i % 3 === 0 ? 'daily' : 'free', dateKey: FD.u.addDays(FD.u.dateKey(), -(n - i)), feature: ft, won: i % 5 !== 4, hintsUsed: 1 + (i % 4), timeMs: 15000 + i * 7000, grid: ['cold', 'warm', 'correct'], guesses: [] }));
   };
 
   /* giving up is only offered on the last hint, so take the nudges first */
   const giveUpNow = async () => { for (let i = 0; i < 5 && !q('[data-act="giveup"]') && q('[data-act="nudge"]'); i++) { q('[data-act="nudge"]').click(); await sleep(150); } q('[data-act="giveup"]').click(); };
-  /* Pip's welcome (the first-run one, asking for a name; &name=Sam answers it, to show what comes next) */
-  if (what === 'welcome') { FD.store.resetAll(); FD.ui.welcome(); await sleep(400); if (p.get('name')) { q('#wn-input').value = p.get('name'); q('#welcome-name').requestSubmit(); await sleep(400); } }
+  /* Pip's welcome (the first-run one, asking for a name; &name=Sam answers it, to show the question about your work, and &work=lead,it (a comma list of kinds of work, or &work=skip) answers that too, to show "Here's what you can do") */
+  if (what === 'welcome') {
+    FD.store.resetAll(); FD.ui.welcome(); await sleep(400);
+    if (p.get('name')) {
+      q('#wn-input').value = p.get('name'); q('#welcome-name').requestSubmit(); await sleep(400);
+      if (p.get('work') === 'skip') { q('[data-skip-role]').click(); await sleep(400); }
+      else if (p.get('work')) { p.get('work').split(',').filter(Boolean).forEach((w) => q('input[name="work"][value="' + w + '"]').click()); q('#welcome-role').requestSubmit(); await sleep(400); }
+    }
+  }
   if (what === 'mid' || what === 'win' || what === 'lose' || what === 'nudge') {
     FD.store.resetAll(); FD.store.setOnboarded(); if (what === 'win') seed(6);
     await go('#/daily'); await sleep(500);
+    const ready = q('[data-action="daily-start"]'); if (ready) { ready.click(); await sleep(500); } /* on a weekday the Daily Challenge opens on "Ready for today's challenge?" */
+    if (!q('#guess-input')) throw new Error('the Daily Challenge on ' + FD.u.dateKey() + ' is not a Feature Hunt: pick another day with &today=');
     const dailyF = FD.daily.pick(FD.u.dateKey());
     const others = FD.lib.features.filter((x) => x.id !== dailyF.id);
-    const sameCat = others.find((x) => x.category === dailyF.category), diffCat = others.find((x) => x.category !== dailyF.category);
+    const samePath = others.find((x) => x.pathway === dailyF.pathway), diffPath = others.find((x) => x.pathway !== dailyF.pathway);
     if (what === 'mid' || what === 'win' || what === 'lose') {
-      typeInto(diffCat.name); submit(); await sleep(250);
-      typeInto(sameCat ? sameCat.name : others[1].name); submit(); await sleep(250);
+      typeInto(diffPath.name); submit(); await sleep(250);
+      typeInto(samePath ? samePath.name : others[1].name); submit(); await sleep(250);
     }
     if (what === 'mid') { typeInto(p.get('type') || 'cop'); await sleep(200); }
     if (what === 'win') { typeInto(dailyF.name); submit(); await sleep(1500); }
     if (what === 'lose') { await giveUpNow(); await sleep(300); D().querySelector('dialog [data-dlg="yes"]').click(); await sleep(1500); }
   }
-  if (what === 'book') { FD.store.resetAll(); FD.store.setOnboarded(); seed(10); await go('#/book'); await sleep(400); }
-  if (what === 'bookdetail') { FD.store.resetAll(); FD.store.setOnboarded(); seed(10); await go('#/book'); await sleep(400); q('.fcard.is-collected').click(); await sleep(400); }
-  /* the Feature Tracker with its first category open */
-  if (what === 'tracker') { FD.store.resetAll(); FD.store.setOnboarded(); seed(14); await go('#/book'); await sleep(400); q('.mtile').click(); await sleep(400); }
+  /* the Feature Library, with a feature card opened (do=bookdetail), and with its first learning pathway open (do=tracker) */
+  if (what === 'book') { FD.store.resetAll(); FD.store.setOnboarded(); seed(10); await go('#/library'); await sleep(400); }
+  if (what === 'bookdetail') { FD.store.resetAll(); FD.store.setOnboarded(); seed(10); await go('#/library'); await sleep(400); q('.fcard.is-collected').click(); await sleep(400); }
+  if (what === 'tracker') { FD.store.resetAll(); FD.store.setOnboarded(); seed(14); await go('#/library'); await sleep(400); q('.mtile').click(); await sleep(400); }
+  /* the Feature Library's learning pathway (do=journey): &n=1..5 check-ins so far (a stage each: 0, 1, 1, 2, 3), &work=it,lead the player's kinds of work (the default has the Governance & Security one on), &open=1 shows the timeline */
+  if (what === 'journey') {
+    FD.store.resetAll(); FD.store.setOnboarded(); seed(+(p.get('feats') || 14));
+    const work = (p.get('work') != null ? p.get('work') : 'it,lead').split(',').filter(Boolean);
+    FD.store.updateProfile({ name: 'Sam', work });
+    const days = ['2026-08-03', '2026-09-07', '2026-10-05', '2026-11-02', '2026-12-01'], stages = [0, 1, 1, 2, 3], n = Math.max(0, Math.min(5, +(p.get('n') != null ? p.get('n') : 4)));
+    for (let i = 0; i < n; i++) FD.store.recordAssessment({ v: 4, at: Date.parse(days[i] + 'T09:30:00'), stage: stages[i], cap: 4, work, exp: [], goals: [], res: [], asked: [], why: [], it: work.includes('it') && i === n - 1 ? { n: 3, s: p.get('it') ? +p.get('it') : 1.8, pass: false } : null }, days[i]);
+    await go('#/library'); await sleep(500);
+    if (p.get('open')) { q('#jr-tl-btn').click(); await sleep(400); }
+    if (p.get('page')) { const b = q('.pg-btn[data-page="' + p.get('page') + '"]'); if (b) { b.click(); await sleep(400); } }
+  }
   if (what === 'stats') { FD.store.resetAll(); FD.store.setOnboarded(); seed(14); await go('#/stats'); await sleep(400); }
   if (what === 'board') { FD.store.resetAll(); FD.store.setOnboarded(); seed(5); await go('#/leaderboard'); await sleep(400); }
   /* a game of rounds in Free Play (or Feature Hunt with &mode=hunt): &n=3 sets the rounds. It stops on the first round, or with &play=1 answers everything (every question right, every hunt given up) and waits on the results page */
@@ -84,9 +108,32 @@
       else await sleep(300);
     }
   }
+  /* the Daily Challenge's "Ready for today's challenge?" screen (a weekday: nothing is started until the button is pressed) */
+  if (what === 'ready') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/daily'); await sleep(500); }
+  /* a new player with the locks closed (do=locked turns &gates=on): the lock icons in the menu; &hash=/leaderboard (or /free, /library) lands on the page it sends you to, with its note */
+  if (what === 'locked') { FD.store.resetAll(); FD.store.setOnboarded(); await go(p.get('hash') ? '#' + p.get('hash') : '#/'); await sleep(500); }
+  /* the "How ... works" popup the first time a setup screen opens (needs &welcome=1): scenario.html?do=howto&welcome=1&hash=/hunt  (/match, /prompts or /free too) */
+  if (what === 'howto') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token());
+    D().querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch (e) { /* already closed */ } });
+    const h = p.get('hash') ? '#' + p.get('hash') : '#/hunt';
+    if (W.location.hash === h) FD.ui.render(); else await go(h);
+    await sleep(1100);
+  }
   if (what === 'more') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); q('[data-action="more"]').click(); await sleep(300); }
-  if (what === 'profile') { FD.store.resetAll(); FD.store.setOnboarded(); seed(4); await go('#/leaderboard'); await sleep(400); q('.lb-row').click(); await sleep(400); }
-  if (what === 'packs') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/pack/wave-3'); await sleep(400); await giveUpNow(); await sleep(250); D().querySelector('dialog [data-dlg="yes"]').click(); await sleep(700); await go('#/packs'); await sleep(400); }
+  /* another player's profile, opened from the leaderboard (only the real players of the save slot are listed, so one is made up) */
+  if (what === 'profile') {
+    FD.store.resetAll(); FD.store.setOnboarded(); seed(4);
+    const B = FD.board, base = B.local().players;
+    B.local = () => B.rank(base.concat([{ id: 'crowd-0', you: false, name: 'Aiko B.', fullName: 'Aiko Brown', color: 'purple', played: 24, maxStreak: 9, bestScore: 130, totalScore: 2200, xp: 3400, collected: 31, collectedTotal: FD.lib.features.length, mastered: 6, achievements: 14, achievementsTotal: 50, today: null }]));
+    await go('#/leaderboard'); await sleep(400); q('#tab-score').click(); await sleep(300); q('.lb-row').click(); await sleep(400);
+  }
+  /* the Packs page after one puzzle of a monthly spotlight (the first one with Feature Hunt puzzles) was given up */
+  if (what === 'packs') {
+    FD.store.resetAll(); FD.store.setOnboarded();
+    const spot = FD.packs.all().spots.find((s) => s.nFeatures > 0);
+    await go('#/pack/' + spot.id); await sleep(400); await giveUpNow(); await sleep(250); D().querySelector('dialog [data-dlg="yes"]').click(); await sleep(700); await go('#/packs'); await sleep(400);
+  }
   /* the rank-up scene: &rank=3 is the rank reached; it is shown finished, or at &at=1790 milliseconds into the scene (the throw is at about 1000, the landing at 1700) */
   if (what === 'rankup') {
     const rk = FD.config.ranks[+(p.get('rank') || 7)];
@@ -105,71 +152,123 @@
     const act = FD.quizUI.active, weak = act.scn.options.findIndex((o, i) => i !== act.scn.bestIndex);
     q('.pl-opt[data-oi="' + weak + '"]').click(); await sleep(600);
   }
-  /* Test my knowledge: &step=intro | work | tried | more | goals | scenario | multi | feature | self | done (done lands on the Your profile page, and &packs=1 goes on to Packs).
-     &role=lead &tried=chat,teams,outlook,word &more=pages &goals=meetings,time &self=c choose the answers (&never=1: someone who hasn't used Copilot, with &barriers=where,use),
-     &how=mixed gets every other scenario wrong (the default gets them all right), &run=docs1 fixes the check-in's id (so the same scenarios come up each time),
-     &second=1 records an earlier check-in first (so there is a marker for where it put you), &open=kt-why,kt-grow opens those sections of the learning profile, &miss=1 adds two missed puzzles (a Needs Another Look row in Packs), &tick=chat,word ticks those choices and &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one). */
+  /* Knowledge Check-in: &step=intro | exp | self | goals | scenario | multi | feature | resume | done  (the screen to stop on: the intro, the experiences question, "How do you use Copilot at the moment?", what you want most
+     (a later check-in asks about anything new instead), the first knowledge question of that kind (scenario, multi = choose all that apply, feature = which feature; for the last two a check-in that asks one is picked), "Pick up where you left off?" after &n=2 answers,
+     and the result; &packs=1 goes on from the result to Packs).
+     &stage=0..4 picks the player: the Copilot experiences they have used and how they use it at the moment (0 has never used Copilot, so there are no scenarios; 4 builds agents; the default is 2), or choose the answers yourself with
+     &tried=chat,word &self=c &goals=meetings,time (&never=1: "I haven't used Copilot yet", and just getting started unless &self= says otherwise). &how=best|worst|mixed is how the knowledge questions are answered (the default is best; mixed gets every other one wrong).
+     &work=it,lead (a comma list of kinds of work: write, present, data, research, lead, support, field, build, it, champion) sets the player's work first (it switches the Governance & Security pathway on; the default is lead). &second=1 records an earlier check-in first that put the player on stage 1 (&second=3: stage 3), so this is a later
+     one: its experiences question shows the earlier ticks greyed and labelled "Previously selected".
+     &tick=word,teams-meet ticks those choices, &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
   const ktBank = {}; FD.assessBank.forEach((x) => { ktBank[x.id] = x; });
-  const ktWorst = (id) => { const x = ktBank[id]; if (x.kind === 'multi') return x.o.map((o, i) => (o.ok ? null : 'abcdefghijkl'[i])).filter(Boolean); let w = 0; x.o.forEach((o, i) => { if (o.s < x.o[w].s) w = i; }); return ['abcdefghijkl'[w]]; };
-  const ktRecord = (how, day) => { const E = FD.assess, run = E.start(), given = { role: ['lead'], exp: ['chat', 'teams', 'outlook', 'word'], more: ['pages'], barriers: ['where', 'use'], goals: ['time'], self: ['c'] }; for (let i = 0; i < 14 && !E.finished(run); i++) { const d = E.question(run); E.answer(run, given[d.id] || (how === 'best' ? E.best(d.id) : ktWorst(d.id))); } FD.store.recordAssessment(E.result(run), day); };
-  const ktEarlier = () => ktRecord('worst', '2026-10-05');
+  const KT_LETTERS = 'abcdefghijkl';
+  /* what a believable player at each stage says: the experiences they have used (the highest one is what lets them reach the stage), how they use Copilot at the moment, and what they want most */
+  const KT_AT = [
+    { exp: ['none'], self: 'a', goals: ['basics', 'time'] },
+    { exp: ['chat'], self: 'b', goals: ['basics', 'time'] },
+    { exp: ['chat', 'word', 'teams-meet'], self: 'c', goals: ['time', 'meetings'] },
+    { exp: ['chat', 'word', 'teams-meet', 'researcher'], self: 'd', goals: ['data', 'workflows'] },
+    { exp: ['chat', 'word', 'researcher', 'agent-builder'], self: 'e', goals: ['agents', 'workflows'] }
+  ];
+  const ktWorst = (id) => {
+    const x = ktBank[id]; if (!x) return [];
+    if (x.kind === 'multi') { const bad = x.o.map((o, i) => (o.ok ? null : KT_LETTERS[i])).filter(Boolean); return bad.length ? bad : [KT_LETTERS[0]]; }
+    let w = 0; x.o.forEach((o, i) => { if (o.s < x.o[w].s) w = i; });
+    return [KT_LETTERS[w]];
+  };
+  /* the answer to a question the engine has asked (d is FD.assess.question): what the player at stage `at` would choose (o overrides it), the knowledge questions the best way, the worst, or every other one wrong (nth) */
+  const ktAnswer = (d, how, nth, at, o) => {
+    const mine = (list) => list.filter((id) => d.opts.some((x) => x.id === id && !x.locked));
+    if (d.id === 'exp') { const ids = mine(o.tried || KT_AT[at].exp); return ids.length ? ids : ['none']; }
+    if (d.id === 'self') return [o.self || (o.tried && o.tried[0] === 'none' ? 'a' : KT_AT[at].self)];
+    if (d.id === 'goals') return mine(o.goals || KT_AT[at].goals).slice(0, FD.config.assessment.maxGoals);
+    return how === 'worst' || (how === 'mixed' && nth % 2 === 0) ? ktWorst(d.id) : FD.assess.best(d.id);
+  };
+  /* a believable check-in for a scene: the real engine is asked, question by question, and answered as the player at stage `at` would; its result is kept as the player's check-in on `day` (a later one if there is an earlier one) */
+  const ktRecord = (how, day, at, o) => {
+    const E = FD.assess, st = at == null ? 2 : Math.max(0, Math.min(4, +at || 0)), run = E.start(FD.store.profile().assessment);
+    for (let i = 0; i < 40 && !E.finished(run); i++) { const d = E.question(run); if (!d || E.answer(run, ktAnswer(d, how, i, st, o || {})).error) break; }
+    const r = E.result(run); r.at = Date.parse(day + 'T09:30:00');
+    return FD.store.recordAssessment(r, day);
+  };
+  const ktEarlier = (at) => ktRecord('best', '2026-10-05', at == null ? 1 : at);
   if (what === 'kt') {
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam' });
-    const E = FD.assess, step = p.get('step') || 'intro', never = !!p.get('never'), list = (k, d) => (p.get(k) || d).split(',').filter(Boolean);
-    const click = async (s) => { q(s).click(); await sleep(250); }, val = async (v) => { q('input[name="kt-v"][value="' + v + '"]').click(); await sleep(80); };
-    const next = () => click('#kt-form button[type="submit"]'), cur = () => E.readRun(FD.store.profile()).cur.id;
-    if (p.get('second')) ktEarlier();
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam', work: (p.get('work') != null ? p.get('work') : 'lead').split(',').filter(Boolean) });
+    const E = FD.assess, step = p.get('step') || 'intro', how = p.get('how') || 'best', at = Math.max(0, Math.min(4, +(p.get('stage') || 2))), list = (k, d) => (p.get(k) || d).split(',').filter(Boolean);
+    const opts = { tried: p.get('never') ? ['none'] : p.get('tried') ? list('tried', '') : null, self: p.get('self') || '', goals: p.get('goals') != null ? list('goals', '') : null };
+    const click = async (s) => { q(s).click(); await sleep(250); }, val = async (v) => { const b = q('input[name="kt-v"][value="' + v + '"]'); if (b && !b.disabled) b.click(); await sleep(80); };
+    const run = () => E.readRun(FD.store.profile()), cur = () => { const r = run(); return r && r.cur ? r.cur.id : ''; };
+    if (p.get('second')) ktEarlier(+p.get('second'));
     let nth = 0;
-    const answer = async () => {
-      const id = cur();
-      if (id === 'role') await val(p.get('role') || 'lead');
-      else if (id === 'exp') for (const v of list('tried', never ? 'none' : 'chat,teams,outlook,word')) await val(v);
-      else if (id === 'more') for (const v of list('more', 'pages')) await val(v);
-      else if (id === 'barriers') for (const v of list('barriers', 'where,use')) await val(v);
-      else if (id === 'goals') for (const g of list('goals', 'meetings,time')) await val(g);
-      else if (id === 'self') await val(p.get('self') || 'c');
-      else { const ids = p.get('how') === 'mixed' && nth++ % 2 === 0 ? ktWorst(id) : E.best(id); for (const o of ids) await val(o); }
-      await next();
-    };
-    const shown = () => { const x = ktBank[cur()]; return { scenario: !!x, multi: !!x && x.kind === 'multi', feature: !!x && !!x.feat }; };
-    const reached = { work: () => cur() === 'role', tried: () => cur() === 'exp', more: () => cur() === 'more', goals: () => cur() === 'goals', scenario: () => shown().scenario && !shown().feature, multi: () => shown().multi, feature: () => shown().feature, self: () => cur() === 'self' }[step];
+    const answer = async () => { for (const v of ktAnswer(E.question(run()), how, nth++, at, opts)) await val(v); await click('#kt-next'); };
+    const kind = () => { const x = ktBank[cur()]; return !x ? '' : x.feat ? 'feature' : x.kind === 'multi' ? 'multi' : 'scenario'; };
+    const reached = { exp: () => cur() === 'exp', self: () => cur() === 'self', goals: () => cur() === 'goals' || cur() === 'focus', scenario: () => kind() === 'scenario', multi: () => kind() === 'multi', feature: () => kind() === 'feature' }[step];
+    /* a multiple-choice or "which feature" question only comes up now and then (it depends on the check-in's own seed), so for those the answers so far are given to a seed that leads to one, and kept as a half-done check-in, which the next screen carries on */
+    if (step === 'multi' || step === 'feature') {
+      /* the player's own goals first; if no seed asks that kind, goals that lean towards it (the skill of a "which feature" question is picking the right experience, the one the "on the go" goal asks for) */
+      seek: for (const o of [opts, Object.assign({}, opts, { goals: ['mobile', 'time'] })]) {
+        for (let k = 0; k < 300; k++) {
+          const r = E.start(FD.store.profile().assessment); r.id = 'scn' + k;
+          let hit = false;
+          for (let i = 0; i < 40 && !hit; i++) {
+            const d = E.question(r); if (!d) break;
+            const x = ktBank[d.id];
+            if (x && (x.feat ? 'feature' : x.kind === 'multi' ? 'multi' : 'scenario') === step) hit = true;
+            else if (E.answer(r, ktAnswer(d, how, i, at, o)).error) break;
+          }
+          if (hit) { FD.store.setActive('assess', r); FD.store.saveNow(); break seek; }
+        }
+      }
+    }
     await go('#/knowledge'); await sleep(400);
     if (step !== 'intro') {
-      await click('#kt-go'); if (p.get('run')) FD.store.profile().active.assess.id = p.get('run');
-      for (let i = 0; i < 12 && q('#kt-form'); i++) { let there = false; try { there = !!reached && reached(); } catch (e) { there = true; } if (there) break; await answer(); }
+      await click('#kt-go');
+      const most = step === 'resume' ? Math.max(1, +p.get('n') || 2) : 40;
+      for (let i = 0; i < most && q('#kt-form'); i++) { if (reached && reached()) break; await answer(); }
+      if (step === 'resume') { await go('#/'); await go('#/knowledge'); }
       await sleep(400);
     }
-    if (p.get('open')) { for (const id of list('open', '')) { const s = D().querySelector('#' + id + ' summary'); if (s) { s.click(); await sleep(120); } } }
     if (p.get('tick')) { for (const v of list('tick', '')) await val(v); }
     if (p.get('mark') === 'best') { for (const o of E.best(cur())) await val(o); } else if (p.get('mark')) { q('input[name="kt-v"]').click(); await sleep(150); }
     if (step === 'done') { await sleep(900); D().querySelectorAll('dialog[open] [data-close]').forEach((b) => b.click()); await sleep(300); W.scrollTo(0, 0); }
-    if (p.get('miss')) { const pr = FD.store.profile(), at = Date.now() - 5400000; pr.match.seen[FD.scenarios.scenarios[3].id] = { n: 1, firstTry: 0, last: at, won: 0, miss: 1 }; pr.prompts.seen[FD.prompts.scenarios[5].id] = { n: 1, firstTry: 0, last: at, won: 0, miss: 1 }; FD.store.saveNow(); }
+    if (p.get('miss')) { const pr = FD.store.profile(), at2 = Date.now() - 5400000; pr.match.seen[FD.scenarios.scenarios[3].id] = { n: 1, firstTry: 0, last: at2, won: 0, miss: 1 }; pr.prompts.seen[FD.prompts.scenarios[5].id] = { n: 1, firstTry: 0, last: at2, won: 0, miss: 1 }; FD.store.saveNow(); }
     if (p.get('packs')) { await go('#/packs'); await sleep(500); }
     if (D().activeElement) D().activeElement.blur();
   }
-  /* the monthly check-in popup, over Home */
+  /* Pip's check-in popup, over Home: "Time for your monthly check-in" (an earlier check-in put the player on stage &stage=1, the default), or with &first=1 the first-time "Find your Learning Pathway" */
   if (what === 'monthly') {
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam' }); ktEarlier();
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam' });
+    if (!p.get('first')) ktEarlier(+(p.get('stage') || 1));
     await go('#/'); await sleep(500); FD.assessUI.monthly(); await sleep(500);
   }
-  /* Pip's speech bubble on Home: &kind=news (the default) or &kind=checkin */
+  /* Pip's speech bubble on Home: &kind=news (the default), &kind=checkin (find your learning pathway: the first Knowledge Check-in) or &kind=monthly (the monthly one) */
   if (what === 'pipnote') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600;
     const kind = p.get('kind') || 'news';
-    FD.ui.pipNote = () => (kind === 'checkin' ? { kind: 'checkin', text: 'Monthly check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' } : { kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' });
+    const notes = {
+      news: { kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' },
+      checkin: { kind: 'checkin', text: 'Find your learning pathway! Click me.', label: 'Pip would like you to take your first Knowledge Check-in. Open it' },
+      monthly: { kind: 'checkin', text: 'Monthly Knowledge Check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' }
+    };
+    FD.ui.pipNote = () => notes[kind] || notes.news;
     FD.ui.renderTools(); await go('#/'); FD.ui.render(); await sleep(500);
   }
-  /* the demo ("Take a demo") at stop number &step (1 to 8) */
+  /* Pip's tour ("Take a demo") at stop number &step (1 to 11: Home, Daily Challenge, Play, Feature Library, Leaderboard, Your profile, What's New, then the worked examples Feature Hunt (8), Scenario Match (9) and Prompt Pick (10),
+     and the last stop). A worked example plays by itself; &still=1 chooses reduced motion, so it waits on its first step, and &at=3 moves it on three steps. &demo=hunt (or match, prompts) opens that worked example on its own
+     instead, the way the "Watch a quick demo" button of "How ... works" does (&still and &at work there too). */
   if (what === 'tour') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600; FD.ui.render(); FD.ui.renderTools(); /* the top bar and Home show the new rank */
-    await go('#/'); await sleep(400); FD.tour.start(); await sleep(800);
-    for (let i = 1; i < +(p.get('step') || 1); i++) { q('[data-tour="next"]').click(); await sleep(900); }
+    if (p.get('still')) FD.store.setSetting('motion', 'reduce');
+    await go('#/'); await sleep(400);
+    if (p.get('demo')) { FD.demo.start(p.get('demo')); await sleep(800); }
+    else { FD.tour.start(); await sleep(800); for (let i = 1; i < +(p.get('step') || 1); i++) { q('[data-tour="next"]').click(); await sleep(900); } }
+    for (let i = 0; i < +(p.get('at') || 0); i++) { const b = D().querySelector('[data-demo="next"]'); if (!b) break; b.click(); await sleep(300); }
   }
   if (what === 'changelog') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); FD.ui.changelog(); await sleep(400); }
   /* the "Sam" profile behind the README screenshots: scenario.html?w=1280&h=1100&do=sam&hash=/free  (&meta={"free":{"rounds":3}} presets a screen's remembered choices) */
   if (what === 'sam') {
     const pr = FD.store.profile(), lib = FD.lib, now = Date.now(), byName = (n) => lib.features.find((x) => x.name === n);
-    pr.name = 'Sam'; pr.color = 'blue'; pr.xp = 5600;
+    pr.name = 'Sam'; pr.color = 'blue'; pr.xp = 5600; pr.work = ['lead'];
     const hunt = (x, hints = 2) => { pr.collection[x.id] = { solved: 1, seen: 0, bestHints: hints, first: now, last: { won: true, hints, t: now } }; };
     const scen = (x, n) => FD.scenarios.scenarios.filter((s) => s.feature === x.id).slice(0, n).forEach((s) => { pr.match.seen[s.id] = { n: 1, firstTry: 1, last: now - 3600000, won: 1 }; });
     const prom = (x, n) => FD.prompts.scenarios.filter((s) => s.feature === x.id).slice(0, n).forEach((s) => { pr.prompts.seen[s.id] = { n: 1, firstTry: 1, last: now - 3600000, won: 1 }; });
@@ -190,7 +289,8 @@
     pr.history = [];
     if (p.get('meta')) Object.assign(FD.store.state.meta, JSON.parse(p.get('meta')));
     if (p.get('text')) FD.store.state.settings.textScale = Number(p.get('text')); /* the Text size choice: 1, 1.125, 1.25 ... */
-    if (p.get('assess')) ktRecord(p.get('assess') === 'worst' ? 'worst' : 'best', '2026-11-03');
+    if (p.get('theme')) FD.store.state.settings.theme = p.get('theme'); /* the Appearance: system, light or dark */
+    if (p.get('assess')) { const xp0 = pr.xp, a0 = p.get('assess'); ktRecord(a0 === 'worst' ? 'worst' : 'best', '2026-11-03', /^[0-4]$/.test(a0) ? +a0 : 2); pr.xp = xp0; } /* &assess=best|worst|0..4: Sam has taken the Knowledge Check-in (stage 2 by default; the XP it gave is taken back, so the rank stays the same) */
     FD.store.saveNow();
     // a fresh load shows the seeded profile everywhere, the header included
     await new Promise((res) => { f.onload = res; W.location.reload(); });
@@ -199,7 +299,7 @@
     /* &crowd=35  adds 35 made-up players to the leaderboards (so there are several pages), and &page=2 opens that page (the arrows and numbers in the box do the same) */
     if (p.get('crowd')) {
       const F2 = f.contentWindow.FD, B = F2.board, base = B.local().players, n = Math.max(0, +p.get('crowd') || 0), names = ['Aiko', 'Brett', 'Carla', 'Dev', 'Elif', 'Finn', 'Gia', 'Hugo', 'Ines', 'Jun', 'Kofi', 'Lena'];
-      const extra = Array.from({ length: n }, (_, i) => ({ id: 'crowd-' + i, sample: false, you: false, name: names[i % names.length] + ' ' + String.fromCharCode(65 + (i % 26)) + '.', color: ['blue', 'green', 'orange', 'pink', 'purple', 'red'][i % 6], played: 10 + i * 3, maxStreak: 1 + (i % 17), bestScore: 100, totalScore: 150 + i * 85, xp: i * 90, collected: 4 + i, collectedTotal: F2.lib.features.length, mastered: i % 9, achievements: 3 + (i % 20), achievementsTotal: 53, today: i % 4 === 3 ? null : { score: 40 + ((i * 7) % 90), hints: 1 + (i % 4), timeMs: 12000 + i * 1300, won: true, kind: 'hunt' } }));
+      const extra = Array.from({ length: n }, (_, i) => ({ id: 'crowd-' + i, you: false, name: names[i % names.length] + ' ' + String.fromCharCode(65 + (i % 26)) + '.', color: ['blue', 'green', 'orange', 'pink', 'purple', 'red'][i % 6], played: 10 + i * 3, maxStreak: 1 + (i % 17), bestScore: 100, totalScore: 150 + i * 85, xp: i * 90, collected: 4 + i, collectedTotal: F2.lib.features.length, mastered: i % 9, achievements: 3 + (i % 20), achievementsTotal: 50, today: i % 4 === 3 ? null : { score: 40 + ((i * 7) % 90), hints: 1 + (i % 4), timeMs: 12000 + i * 1300, won: true, kind: 'hunt' } }));
       B.local = () => B.rank(base.concat(extra));
       F2.ui.render(); await sleep(600);
       if (p.get('page')) { const b = q('.lb-pager [data-page="' + (+p.get('page') - 1) + '"]:not(.lb-pg-arrow)'); if (b) { b.click(); await sleep(300); } }
@@ -225,6 +325,7 @@
   }
   /* &text=1.25 picks the Text size (1, 1.125, 1.25 ...); the seeded "Sam" scenario applies it before its fresh load */
   if (what !== 'sam' && p.get('text')) { FD.store.setSetting('textScale', Number(p.get('text'))); await sleep(400); }
+  if (what !== 'sam' && p.get('theme')) { FD.store.setSetting('theme', p.get('theme')); await sleep(400); }
   if (['welcome', 'monthly', 'changelog', 'more'].includes(what)) { await sleep(300); D().getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* an endless one */ } }); await sleep(100); }
   document.title = 'READY ' + what;
   /* &rect=selector writes that element's box (x y width height, in screenshot pixels) into the title, for cropping (read it with shot.ps1 -Dom) */

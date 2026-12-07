@@ -2,9 +2,9 @@
    Prompt Pick:     read a workplace scenario, pick the strongest of four PROMPTS, see why.  (Prompt it)
    Scenario Match: read a first-person need ("I want to ..."), pick the Copilot FEATURE that fits best, see why.  (Use it)
    A weaker pick explains itself and lets you try again for fewer points: up to three picks, worth 50, 30 and 10 points. Miss all three and the answer is shown for no points, and
-   the puzzle goes to Needs Another Look. A game is a few rounds (you choose how many), every round you answer is recorded straight away (its points are XP and it joins your
+   the puzzle goes to Brush Up. A game is a few rounds (you choose how many), every round you answer is recorded straight away (its points are XP and it joins your
    Stats) but the XP is only shown at the end. The game is saved as it goes, so leaving never loses it. A rank-up is held until the game ends or you leave.
-   The question itself (FD.quizUI.mount) is shared: Free Play's rounds, Packs, the Daily Challenge and the Feature Book all ask it the same way. */
+   The question itself (FD.quizUI.mount) is shared: Free Play's rounds, Packs, the Daily Challenge and the Feature Library all ask it the same way. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -30,8 +30,8 @@
   const QUESTIONS = { prompt: KIND.prompt.QUESTION, match: KIND.match.QUESTION };
 
   const featOf = (scn) => (scn && scn.feature ? FD.lib.byId[scn.feature] : null);
-  const catOf = (f) => (f ? FD.data.catMeta(f.category) : { color: 'blue', icon: 'chat' });
-  /* a feature as a pill: its full name with the same coloured icon it has in the Feature Book */
+  const catOf = (f) => (f ? FD.data.pathMeta(f.pathway) : { color: 'blue', icon: 'chat' });
+  /* a feature as a pill: its full name with the same coloured icon it has in the Feature Library */
   const featChip = (f, fallback) => {
     const cat = catOf(f);
     return html`<span class="pl-feat c-${cat.color}"><span class="pl-feat-ic" aria-hidden="true">${FD.icon(cat.icon || 'sparkle', { size: 22 })}</span><span class="pl-feat-name">${f ? f.name : fallback}</span></span>`;
@@ -73,14 +73,14 @@
     fb.hidden = false;
     fb.innerHTML = flat(html`<p class="pl-fb-h">${head}</p><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}${f && !opt.best ? html`<p class="pl-about"><button class="btn btn-link btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></p>` : ''}${nextPoints ? html`<p class="pl-next-hint">${FD.icon('right', { size: 16 })}<span>Pick another ${K.optionWord} for <strong>${nextPoints} points</strong>.</span></p>` : ''}`);
   }
-  /* what happened to Needs Another Look because of this answer (the same wording a Feature Hunt result uses) */
+  /* what happened to Brush Up because of this answer (the same wording a Feature Hunt result uses) */
   const reviewNote = (out) => {
     if (!out || !out.review) return '';
-    const text = { added: html`Added to Needs Another Look. <a href="#/pack/review">Play it from Packs</a> whenever you like.`, stays: html`Still on your Needs Another Look list. Get it right next time and it comes off.`, cleared: html`Off your Needs Another Look list. Nicely done!` }[out.review];
+    const text = { added: html`Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.`, stays: html`Still on your Brush Up list. Get it right next time and it comes off.`, cleared: html`Off your Brush Up list. Nicely done!` }[out.review];
     return html`<p class="note ${out.review === 'cleared' ? 'c-green' : 'c-orange'} pl-note">${FD.icon(out.review === 'cleared' ? 'check' : 'refresh', { size: 18 })}<span>${text}</span></p>`;
   };
   /* the panel shown once a question is answered. o.buttons: the buttons that carry on (Next round, Play again...), o.note: anything to say first,
-     o.out: what recording the answer returned (for the Needs Another Look note) */
+     o.out: what recording the answer returned (for the Brush Up note) */
   const winPanel = (kind, scn, it, o) => {
     const K = KIND[kind], f = featOf(scn), best = scn.options[scn.bestIndex];
     const heading = it.tries === 1 ? K.first : it.tries === 2 ? 'Got it on the second pick.' : 'Got it on the third pick.';
@@ -97,7 +97,7 @@
         </div>
       </section>`;
   };
-  /* ...and when every pick was missed: the answer is shown, nothing is earned, and the puzzle is waiting in Needs Another Look */
+  /* ...and when every pick was missed: the answer is shown, nothing is earned, and the puzzle is waiting in Brush Up */
   const missPanel = (kind, scn, it, o) => {
     const f = featOf(scn), best = scn.options[scn.bestIndex];
     const heading = kind === 'match' ? `Not this time. The best fit was ${f ? f.name : 'the one marked above'}.` : 'Not this time. The best prompt is marked above.';
@@ -134,19 +134,20 @@
     function settle(res, out, fresh) {
       st.done = true;
       const miss = res.solved === false, bestName = FD.lib.byId[scn.feature] ? FD.lib.byId[scn.feature].name : 'the one marked';
+      noteAnswer(kind, scn, res.picks || st.wrong.concat(miss ? [] : [scn.bestIndex])); /* for the answer review at the end of a game: in memory only, never saved */
       scn.options.forEach((o, oi) => { if (!st.wrong.includes(oi)) reveal(host, kind, scn, oi, o.best ? 'best' : 'other', 0); });
       const extra = (spec.finish && spec.finish(res, out)) || {};
       const o = Object.assign({ out }, extra);
       $('#pl-after', host).innerHTML = flat(extra.panel || (miss ? missPanel(kind, scn, res, o) : winPanel(kind, scn, res, o)));
-      const msg = miss ? (kind === 'match' ? `Not this time. The best fit was ${bestName}. No points.` : 'Not this time. The best prompt is marked. No points.') : res.tries === 1 ? `${K.first} +${res.points} points.` : `That's the best one. +${res.points} points.`;
+      const msg = miss ? (kind === 'match' ? `Not this time. The best fit was ${bestName}. No points.` : 'Not this time. The best prompt is marked. No points.') : res.tries === 1 ? `${K.first} +${res.points} points.` : `That\u2019s the best one. +${res.points} points.`;
       $('#pl-status', host).textContent = msg;
       if (fresh) announce(msg); else announce(miss ? 'The answer was shown.' : res.tries === 1 ? K.first : 'The best option was found.');
       const nb = host.querySelector('#pl-next, [data-q-focus]');
       if (nb) { nb.focus({ preventScroll: true }); if (fresh) nb.scrollIntoView({ block: 'nearest', behavior: FD.u.reduceMotion() ? 'auto' : 'smooth' }); }
     }
-    /* every pick allowed was a weaker one: the answer is shown, nothing is earned, and the puzzle goes to Needs Another Look */
+    /* every pick allowed was a weaker one: the answer is shown, nothing is earned, and the puzzle goes to Brush Up */
     function miss(fresh) {
-      const res = { tries: maxTries, points: 0, solved: false };
+      const res = { tries: maxTries, points: 0, solved: false, picks: st.wrong.slice() };
       const out = spec.record ? spec.record(res) : null;
       settle(res, out, fresh);
       if (fresh) { FD.fx.play('lose'); FD.fx.haptic(120); }
@@ -156,7 +157,7 @@
       if (st.done) return;
       const opt = scn.options[oi]; if (!opt || st.wrong.includes(oi)) return;
       if (opt.best) {
-        const tries = st.wrong.length + 1, points = Q.pointsFor(tries), res = { tries, points, solved: true };
+        const tries = st.wrong.length + 1, points = Q.pointsFor(tries), res = { tries, points, solved: true, picks: st.wrong.concat([oi]) };
         /* the question counts the moment it is answered: its points are XP, and it is added to your play history */
         const out = spec.record ? spec.record(res) : null;
         settle(res, out, true);
@@ -189,7 +190,74 @@
   const freshOrder = () => FD.u.shuffle([0, 1, 2, 3]);
   const validOrder = (o) => Array.isArray(o) && o.length === 4 && [0, 1, 2, 3].every((i) => o.includes(i));
 
-  FD.quizUI = { KIND, QUESTIONS, LETTERS, featChip, featTag, ingStrip, scenarioCard, optionList, reveal, winPanel, missPanel, reviewNote, mount, head, freshOrder, validOrder, active: null };
+  /* ======================================================================== the answer review (the end of a game: what you picked, and the best answer) */
+  /* Every question that is answered notes its picks here, in the order they were made (kind:id -> [option, ...]). It lives in memory only: it is never saved, and it never touches the score,
+     XP, badges, streaks or Brush Up. Scenario Match and Prompt Pick keep the picks in the game itself (run.picks) and hand them over; a game of rounds that doesn't (Free Play) is looked up here. */
+  const noted = new Map();
+  const noteAnswer = (kind, scn, picks) => { if (scn && Array.isArray(picks) && picks.length) noted.set(kind + ':' + scn.id, picks.slice()); };
+  const PICK_WORD = ['first', 'second', 'third', 'fourth'];
+
+  /* what happened in one round, from whatever is known: how it ended (solved: true, false, or null when it was not answered), how many picks it took and the picks themselves (or null) */
+  function reviewEntry(Q, scn, it) {
+    let solved = it.solved != null ? it.solved !== false : it.won != null ? !!it.won : null;
+    const tries = Number.isFinite(+it.tries) && +it.tries >= 1 ? Math.min(Q.maxTries(), Math.round(+it.tries)) : null;
+    let picks = it.picks === undefined ? noted.get(it.kind + ':' + scn.id) : it.picks;
+    if (picks && solved == null) solved = picks[picks.length - 1] === scn.bestIndex ? true : picks.length >= Q.maxTries() ? false : null;
+    if (!Q.picksFit(scn, picks, solved == null ? undefined : solved, solved === true ? tries : null)) picks = null; /* never trust picks that don't fit how the round ended */
+    if (solved === true && !picks && tries === 1) picks = [scn.bestIndex];
+    return { solved, tries: solved === true ? (picks ? picks.length : tries) : null, picks };
+  }
+  const reviewOption = (kind, scn, oi) => {
+    const o = scn.options[oi];
+    return kind === 'match' ? html`<div class="ar-opt">${featChip(FD.lib.byId[o.feature], o.feature)}</div>` : html`<p class="ar-prompt">${o.text}</p>`;
+  };
+  /* one round: the scenario, every pick in the order it was made (a weaker one is marked "Not the best"), then the best answer with a tick and why it works */
+  function reviewRound(kind, scn, n, e) {
+    const K = KIND[kind], best = scn.options[scn.bestIndex], f = featOf(scn);
+    const state = e.solved === true ? (e.tries === 1 ? 'first' : 'later') : e.solved === false ? 'miss' : 'none', found = state === 'first' || state === 'later';
+    const word = e.tries ? PICK_WORD[e.tries - 1] : '';
+    const chip = { first: ['check', 'Right first time'], later: ['check', word ? `Right on the ${word} pick` : 'Found the best answer'], miss: ['info', 'Showed the answer'], none: ['minus', 'Not answered'] }[state];
+    const note = { first: 'You picked this first time.', later: word ? `You picked this on your ${word} pick.` : 'You found this one.', miss: 'You didn\u2019t pick this one.', none: 'You didn\u2019t answer this round.' }[state];
+    const weaker = (e.picks || []).map((oi, k) => ({ oi, k })).filter((x) => x.oi !== scn.bestIndex);
+    const lost = !e.picks && (state === 'later' || state === 'miss') ? (state === 'miss' ? 'Your picks were not kept.' : 'Your earlier picks were not kept.') : '';
+    return html`<li class="ar-round is-${state}" data-kind="${kind}" data-id="${scn.id}">
+        <div class="ar-top"><h3 class="ar-rh">Round ${n}</h3><span class="ar-result is-${state}">${FD.icon(chip[0], { size: 16 })}${chip[1]}</span></div>
+        <p class="ar-sit">${kind === 'prompt' ? html`<span class="ar-using">You\u2019re using <strong>${f ? f.name : scn.app}</strong>.</span> ` : ''}${scn.situation}</p>
+        ${lost ? html`<p class="ar-lost">${lost}</p>` : ''}
+        <ol class="ar-cards" aria-label="${weaker.length || found ? 'Your picks in order, and the best answer' : 'The best answer'}">
+          ${weaker.map(({ oi, k }) => html`<li class="ar-card is-wrong"><p class="ar-card-h"><span class="ar-pn">Your pick ${k + 1}</span><span class="ar-tag">${FD.icon('x', { size: 14 })}Not the best</span></p>
+            ${reviewOption(kind, scn, oi)}<p class="ar-why"><span class="ar-why-l">${K.headOther}:</span> ${scn.options[oi].why}</p></li>`)}
+          <li class="ar-card is-best"><p class="ar-card-h">${found && e.tries ? html`<span class="ar-pn">Your pick ${e.tries}</span>` : ''}<span class="ar-tag">${FD.icon('check', { size: 14 })}The best answer</span></p>
+            ${reviewOption(kind, scn, scn.bestIndex)}<p class="ar-why"><span class="ar-why-l">Why it works:</span> ${best.why}</p>
+            <p class="ar-note">${FD.icon(found ? 'check' : 'info', { size: 16 })}<span>${note}</span></p></li>
+        </ol></li>`;
+  }
+  /* The "Review your answers" control and its panel, for the end of a game. items: one per round, in the order played, as { kind, id, tries, solved (or won), picks? } (a round of any other kind, such as
+     a Feature Hunt puzzle, is skipped but still counts as a round). A round with no record of its picks still shows its best answer. Gives '' when there is nothing to review, so a results screen
+     simply has no control, and it never throws. The panel starts closed; the control is a button with aria-expanded (see ui.actions['ar-toggle']). */
+  function reviewSection(items) {
+    try {
+      const rows = [];
+      (Array.isArray(items) ? items : []).forEach((it, i) => {
+        const kind = it && it.kind, Q = kind === 'match' || kind === 'prompt' ? FD.quiz(kind) : null, scn = Q && Q.ready && Q.byId[it.id];
+        if (scn) rows.push(reviewRound(kind, scn, i + 1, reviewEntry(Q, scn, it)));
+      });
+      if (!rows.length) return '';
+      return html`<div class="ar" id="ar">
+        <h2 class="ar-h" id="ar-h"><button class="ar-toggle" type="button" id="ar-toggle" data-action="ar-toggle" aria-expanded="false" aria-controls="ar-panel">
+          <span class="ar-ic" aria-hidden="true">${FD.icon('eye', { size: 20 })}</span>
+          <span class="ar-t"><strong>Review your answers</strong><span class="ar-sub">See what you picked in each round, and the best answer.</span></span>
+          <span class="ar-state" aria-hidden="true"></span><span class="ar-chev" aria-hidden="true">${FD.icon('chevdown', { size: 20 })}</span></button></h2>
+        <div class="ar-panel" id="ar-panel" hidden><ol class="ar-list">${rows}</ol></div></div>`;
+    } catch (err) { if (typeof console !== 'undefined') console.warn('The answer review could not be drawn:', err); return ''; }
+  }
+  ui.actions['ar-toggle'] = (btn) => {
+    const panel = document.getElementById(btn.getAttribute('aria-controls')); if (!panel) return;
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open)); panel.hidden = !open;
+  };
+
+  FD.quizUI = { KIND, QUESTIONS, LETTERS, featChip, featTag, ingStrip, scenarioCard, optionList, reveal, winPanel, missPanel, reviewNote, mount, head, freshOrder, validOrder, active: null, reviewSection, noteAnswer, noted };
 
   /* ======================================================================== the game: setup, rounds, results */
   const lab = { main: null, kind: 'prompt', run: null, scn: null, focus: null, ctl: null, pri: true };
@@ -201,10 +269,11 @@
   /* what a game was last set to on this device (kept like the Feature Hunt and Free Play choices) */
   const prefs = (kind) => FD.store.state.meta[KIND[kind].prefs] || {};
   const prefRounds = (kind) => FD.quiz(kind).clampRounds(prefs(kind).rounds);
-  const prefFilter = (kind) => FD.quiz(kind).cleanFilter(prefs(kind));
+  /* a game opens on the player's own learning pathway until they choose otherwise (a saved choice of none ticked means all of them) */
+  const prefFilter = (kind) => { const s = prefs(kind); return FD.quiz(kind).cleanFilter(s.pathway === undefined ? { pathway: FD.pathway.defaultFilter(), feature: s.feature } : s); };
   const prefPrioritise = (kind) => prefs(kind).prioritise !== false;
   const savePrefs = (kind, rounds, filter, extra) => { FD.store.state.meta[KIND[kind].prefs] = Object.assign({ rounds }, filter, extra || {}); FD.store.save(); };
-  /* the categories, features or level a game was set to, for the heading and the results ('' when it is drawing from everything) */
+  /* the learning pathways or features a game was set to, for the heading and the results ('' when it is drawing from everything) */
   const focusOf = (kind, run) => (run && run.focus ? FD.quiz(kind).focusName(run.focus) : '');
   const persist = () => { lab.run.savedAt = Date.now(); FD.store.setActive(Q().key, lab.run); };
   const focusHead = (root) => { const h = root.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
@@ -220,25 +289,20 @@
       <button class="btn btn-primary ip-go" type="button" data-action="pl-resume">${FD.icon('play', { size: 20 })}Resume game</button></section>`;
   }
 
-  /* the dropdowns (each one can tick several). Prompt Pick: categories, and the features inside them. Scenario Match: categories (and a level, as pills).
-     Only categories and features that have scenarios are offered. */
-  const catSpec = (selected) => ({ id: 'pl-cat', label: 'Category', options: Q().categories().map((name) => ({ value: name, label: name })), selected, allLabel: 'All categories', noun: 'categories' });
-  /* the features on offer inside the chosen categories, in the library's order; with more than one category each sits under its category's heading */
-  function featOptions(cats) {
-    const rank = (c) => FD.lib.categories.findIndex((x) => x.name === c);
-    const list = Q().features(cats).map((ft, i) => ({ ft, i })).sort((a, b) => rank(a.ft.category) - rank(b.ft.category) || a.i - b.i);
-    const heads = new Set(list.map((x) => x.ft.category)).size > 1;
-    return list.map(({ ft }) => ({ value: ft.id, label: ft.name, group: heads ? ft.category : '' }));
+  /* the dropdowns (each one can tick several). Prompt Pick: learning pathways, and the features inside them. Scenario Match: learning pathways.
+     Only pathways and features that have scenarios are offered. */
+  const pathSpec = (selected) => ({ id: 'pl-path', label: 'Learning pathway', options: Q().pathways().map((id) => ({ value: id, label: FD.data.pathMeta(id).name })), selected, allLabel: 'All learning pathways', noun: 'pathways' });
+  /* the features on offer inside the chosen pathways, in the library's order; with more than one pathway each sits under its pathway's heading */
+  function featOptions(paths) {
+    const rank = (id) => FD.lib.pathways.findIndex((x) => x.id === id);
+    const list = Q().features(paths).map((ft, i) => ({ ft, i })).sort((a, b) => rank(a.ft.pathway) - rank(b.ft.pathway) || a.i - b.i);
+    const heads = new Set(list.map((x) => x.ft.pathway)).size > 1;
+    return list.map(({ ft }) => ({ value: ft.id, label: ft.name, group: heads ? FD.data.pathMeta(ft.pathway).name : '' }));
   }
-
-  /* ---------- Prompt Pick's "What makes a good prompt?": a link in a rounded box, in the slot at the top of the setup card where Feature Hunt and Scenario Match have Difficulty,
-     so Category sits at the same height in all three. The box is sized by an invisible copy of the Difficulty row (its label and its pills), so it is exactly as tall as
-     that row at every screen width and Text size, however the pills wrap; the link sits in the middle of it. The link opens a dialog with the whole recipe. ---------- */
+  /* ---------- Prompt Pick's "What makes a good prompt?": a link in a rounded box above the choices. It opens a dialog with the whole recipe. ---------- */
   const recipeBox = () => html`<div class="field pl-recipe-slot"><div class="pl-recipe">
-      <div class="pl-recipe-sizer" aria-hidden="true"><span class="label">Difficulty</span><div class="pill-radios">${['Any'].concat(FD.config.difficulties).map((d) => html`<span class="pill-radio"><span>${d}</span></span>`)}</div></div>
       <button class="pl-recipe-link" type="button" data-action="pl-recipe">${FD.icon('bulb', { size: 20 })}What makes a good prompt?</button>
-    </div></div>`;
-  ui.actions['pl-recipe'] = () => {
+    </div></div>`;  ui.actions['pl-recipe'] = () => {
     const P = FD.prompts, ings = P.ingredients;
     ui.dialog({
       title: 'What makes a good prompt?', cls: 'dlg-wide dlg-recipe',
@@ -255,14 +319,14 @@
     const kind = lab.kind, P = Q(), run = P.ready && P.scenarios.length ? P.readRun(FD.store.profile()) : null;
     const rd = cfg().rounds, filter0 = prefFilter(kind), top0 = P.maxRounds(filter0), rounds0 = Math.min(prefRounds(kind), top0);
     const isPrompt = kind === 'prompt';
-    /* what to play comes first (the level, or the "What makes a good prompt?" box in the same place), then categories and features, then how much (the rounds), then the one setting */
+    FD.howto.first(isPrompt ? 'prompts' : 'match');
+    /* what to play comes first (the "What makes a good prompt?" box, then the learning pathway and features), then how much (the rounds), then the one setting */
     const fields = isPrompt
       ? html`${recipeBox()}<div class="field-row pl-pick-row">
-          ${ui.msel.html(catSpec(filter0.category))}
-          ${ui.msel.html({ id: 'pl-feat', label: 'Feature', hint: 'Choose a category first', options: featOptions(filter0.category), selected: filter0.feature, allLabel: 'All features', noun: 'features', disabled: !filter0.category.length })}
+          ${ui.msel.html(pathSpec(filter0.pathway))}
+          ${ui.msel.html({ id: 'pl-feat', label: 'Feature', hint: 'Choose a learning pathway first', options: featOptions(filter0.pathway), selected: filter0.feature, allLabel: 'All features', noun: 'features', disabled: !filter0.pathway.length })}
         </div>`
-      : html`<fieldset class="field"><legend>Difficulty</legend>${ui.diffPills('difficulty', filter0.difficulty)}</fieldset>
-        ${ui.msel.html(catSpec(filter0.category))}`;
+      : html`${ui.msel.html(pathSpec(filter0.pathway))}`;
     /* like Feature Hunt and Free Play: the choices and the start button come first */
     main.innerHTML = flat(html`<div class="container hub">
       ${ui.modeHead(isPrompt ? 'prompts' : 'match')}
@@ -278,16 +342,15 @@
         </div>
         <label class="check"><input type="checkbox" id="pl-pri"${attrs({ checked: prefPrioritise(kind) })}><span>${K().priText}</span></label>
         <p class="muted" id="pl-count" aria-live="polite">${matchText(P.pool(filter0).length)}</p>
-        <div class="btn-row"><button class="btn btn-primary btn-lg" type="submit">${FD.icon(K().icon, { size: 22 })}Start ${K().name}</button></div>
+        <div class="btn-row"><button class="btn btn-primary" type="submit">${FD.icon(K().icon, { size: 20 })}Start ${K().name}</button>${FD.howto.button(isPrompt ? 'prompts' : 'match')}</div>
       </form>`}
     </div>`);
     const form = $('#pl-form', main);
     if (!form) return;
-    const range = $('#pl-rounds', main), catRoot = $('#pl-cat', main), featRoot = $('#pl-feat', main);
+    const range = $('#pl-rounds', main), pathRoot = $('#pl-path', main), featRoot = $('#pl-feat', main);
     let want = prefRounds(kind); /* the number of rounds you asked for: a narrow choice can hold the game below it without forgetting it */
-    const diff = () => ui.readDifficulties(form);
-    const cats = () => ui.msel.values(catRoot);
-    const filter = () => P.cleanFilter(isPrompt ? { category: cats(), feature: ui.msel.values(featRoot) } : { category: cats(), difficulty: diff() });
+    const paths = () => ui.msel.values(pathRoot);
+    const filter = () => P.cleanFilter(isPrompt ? { pathway: paths(), feature: ui.msel.values(featRoot) } : { pathway: paths() });
     const extra = () => ({ prioritise: $('#pl-pri', form).checked });
     const label = (n) => { const t = roundsText(n); $('#pl-out', main).textContent = t; range.setAttribute('aria-valuetext', t); };
     /* the choices change what is on offer: the slider can't go past the number of matching scenarios, and the count says how many there are */
@@ -302,9 +365,9 @@
     range.addEventListener('input', () => { want = P.clampRounds(range.value, filter()); label(want); savePrefs(kind, want, filter(), extra()); });
     form.addEventListener('change', (e) => {
       const t = e.target;
-      /* the features on offer follow the categories chosen (a feature stays ticked while its category does) and wait until one is */
-      if (isPrompt && catRoot.contains(t)) { const c = cats(); ui.msel.setOptions(featRoot, featOptions(c)); ui.msel.setDisabled(featRoot, !c.length); sync(); }
-      else if (t && (t.closest('.msel') || t.name === 'difficulty' || t.id === 'pl-pri')) sync();
+      /* the features on offer follow the pathways chosen (a feature stays ticked while its pathway does) and wait until one is */
+      if (isPrompt && pathRoot.contains(t)) { const c = paths(); ui.msel.setOptions(featRoot, featOptions(c)); ui.msel.setDisabled(featRoot, !c.length); sync(); }
+      else if (t && (t.closest('.msel') || t.id === 'pl-pri')) sync();
     });
     ui.rangeFill(range);
     form.addEventListener('submit', async (e) => {
@@ -347,12 +410,13 @@
     lab.ctl = mount($('#pl-body', lab.main), {
       kind, scn, order, wrong: run.wrong, solved,
       onWrong: (oi) => { run.wrong.push(oi); persist(); },
-      record: ({ tries, points, solved: ok }) => {
-        /* the round counts the moment it is answered: points, XP and a line in your play history. A missed one earns nothing and goes to Needs Another Look. */
+      record: ({ tries, points, solved: ok, picks }) => {
+        /* the round counts the moment it is answered: points, XP and a line in your play history. A missed one earns nothing and goes to Brush Up. */
         const won = ok !== false, item = { id: scn.id, tries, points: won ? points : 0, solved: won, xp: 0 }; /* the XP is kept for the results, never shown during a round */
         const out = FD.store.recordQuizRound(kind, item, featOf(scn), { mode: kind });
         item.xp = out.xp;
         run.items.push(item); run.points += item.points; run.done = true;
+        (run.picks = run.picks || [])[run.items.length - 1] = Array.isArray(picks) ? picks.slice() : null; /* for the answer review at the end: it is not part of the score, and goes when the game ends */
         persist(); updateMeter(run);
         return out;
       },
@@ -385,7 +449,7 @@
     /* every pick right first time is a perfect run of picks, even in a game too short for the perfect-game bonus */
     const allFirst = out.perfect || (out.missed === 0 && out.firstTry === items.length), firstWords = items.length === 1 ? 'Right on the first try.' : `All ${items.length} on the first try.`;
     const [title, lede] = allFirst ? [isPrompt ? 'Prompt pro!' : 'Perfect match!', isPrompt ? `${firstWords} Copilot would love your prompts.` : `${firstWords} You know exactly when to reach for each feature.`]
-      : out.missed ? ['Good effort!', `${plural(out.missed, 'puzzle')} went to Needs Another Look, so you can try ${out.missed === 1 ? 'it' : 'them'} again from Packs whenever you like.`]
+      : out.missed ? ['Good effort!', `${plural(out.missed, 'puzzle')} went to Brush Up, so you can try ${out.missed === 1 ? 'it' : 'them'} again from Packs whenever you like.`]
         : out.points >= P.maxPoints(items.length) * 0.6 ? ['Nicely done!', isPrompt ? 'Strong prompts. Look at the ingredients you skipped and you\u2019ll be unstoppable.' : 'Great instincts. Check the scenarios you needed a second look at and you\u2019ll be unstoppable.']
           : ['Good start!', isPrompt ? 'You found every best prompt, and now you know what to add next time: a goal, context, a source and expectations.' : 'You found every best fit, and you now know what a few more Copilot features are really for.'];
     const p = FD.store.profile(), rk = FD.scoring.rank(p.xp), st = isPrompt ? p.prompts : p.match;
@@ -406,9 +470,10 @@
       <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.firstTry}/${items.length}</strong><span>first-${isPrompt ? 'try' : 'pick'} ${isPrompt ? 'picks' : 'matches'}</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${st.bestRun}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
       ${out.bonusXp ? html`<div class="xp-row"><span class="chip">Perfect game bonus +${out.bonusXp} XP</span></div>` : ''}
       <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
+      ${reviewSection(items.map((it, i) => ({ kind, id: it.id, tries: it.tries, solved: it.solved, picks: (run.picks && run.picks[i]) || null })))}
       <section class="pl-recap" aria-labelledby="pl-recap-h">
         <h2 id="pl-recap-h">${K().recapTitle}</h2>
-        <p class="met-help">${FD.icon('info', { size: 18 })}${isPrompt ? 'Here\u2019s the strongest prompt from each round. Copy one and try it in Copilot with your own details.' : 'Here\u2019s the feature that best matched each scenario and how it helps. Select About to learn more in the Feature Book.'}</p>
+        <p class="met-help">${FD.icon('info', { size: 18 })}${isPrompt ? 'Here\u2019s the strongest prompt from each round. Copy one and try it in Copilot with your own details.' : 'Here\u2019s the feature that best matched each scenario and how it helps. Select About to learn more in the Feature Library.'}</p>
         <ol class="pl-recap-list">${items.map(recapItem)}</ol>
       </section>
       ${isPrompt && P.learn ? html`<p class="pl-learn"><a class="btn btn-link" href="${P.learn.url}" target="_blank" rel="noopener noreferrer" data-action="doc-open" data-native>${P.learn.label}${FD.icon('external', { size: 16 })}<span class="sr-only"> (opens in a new tab)</span></a></p>` : ''}
@@ -425,12 +490,12 @@
     title,
     render(main, ctx) {
       Object.assign(lab, { main, kind, run: null, scn: null, ctl: null });
-      /* a link from a scenario or the Feature Book ("Practice prompting it") opens Prompt Pick already set to that feature */
+      /* a link from a scenario or the Feature Library ("Practice prompting it") opens Prompt Pick already set to that feature */
       const ft = kind === 'prompt' && ctx && ctx.query && ctx.query.feature ? FD.lib.byId[ctx.query.feature] : null;
-      if (ft && FD.prompts.features([ft.category]).some((x) => x.id === ft.id)) savePrefs('prompt', prefRounds('prompt'), { category: [ft.category], feature: [ft.id] }, { prioritise: prefPrioritise('prompt') });
-      /* ...and a link from the Feature Book opens Scenario Match already set to that feature's category */
-      const cat = kind === 'match' && ctx && ctx.query && ctx.query.category ? ctx.query.category : '';
-      if (cat && FD.scenarios.categories().includes(cat)) savePrefs('match', prefRounds('match'), { category: [cat], difficulty: [] }, { prioritise: prefPrioritise('match') });
+      if (ft && FD.prompts.features([ft.pathway]).some((x) => x.id === ft.id)) savePrefs('prompt', prefRounds('prompt'), { pathway: [ft.pathway], feature: [ft.id] }, { prioritise: prefPrioritise('prompt') });
+      /* ...and a link from the Feature Library opens Scenario Match already set to that feature's learning pathway */
+      const pw = kind === 'match' && ctx && ctx.query && ctx.query.pathway ? ctx.query.pathway : '';
+      if (pw && FD.scenarios.pathways().includes(pw)) savePrefs('match', prefRounds('match'), { pathway: [pw] }, { prioritise: prefPrioritise('match') });
       setup(main);
       /* leaving keeps the game (it is saved after every pick) and lets a waiting rank-up pop up */
       return () => { if (lab.ctl) lab.ctl.destroy(); lab.ctl = null; lab.run = null; lab.scn = null; ui.holdRankUp(false); };

@@ -51,7 +51,7 @@
     /* anyone else is playing as a guest: all they need to know is that their profile and progress belong to the device they are on */
     return html`<section class="card" aria-labelledby="s-acct"><h2 id="s-acct">Your progress</h2>
       <p>Your profile and progress are saved on this device only, so they don\u2019t follow you to another device or browser. To move them, use Export backup under Your data below.</p>
-      ${FD.auth.available() ? html`<p>Sign in with your Microsoft account to put your name on the leaderboard.</p><div class="btn-row">${acct.button()}</div>` : ''}</section>`;
+      </section>`;
   };
   /* a small invitation for guests on the Stats and Leaderboard screens */
   acct.note = (text) => (FD.store.account() || !FD.auth.available() ? '' : html`<div class="acct-note"><span>${FD.icon('user', { size: 20 })}<span>${text}</span></span>${acct.button({ cls: 'btn-ms-sm' })}</div>`);

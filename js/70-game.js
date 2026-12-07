@@ -18,7 +18,6 @@
       this.pausedMs = o.pausedMs || 0;
       this.pausedAt = o.pausedAt || null; /* set while the clock is stopped */
       this.endedAt = o.endedAt || null;
-      this.typo = false;
       this.expired = false; /* the day ended before a Daily Challenge was finished */
     }
     get activeMs() {
@@ -48,13 +47,12 @@
       if (!t) return { ok: false, reason: 'empty' };
       const m = FD.match.resolve(t, FD.lib.features, this.f.id);
       if (!m) return { ok: false, reason: 'unknown' };
-      if (m.ambiguous) return { ok: false, reason: 'ambiguous', options: m.options };
       const g = m.feature;
       if (this.guessedIds().includes(g.id)) return { ok: false, reason: 'duplicate', feature: g };
       const correct = g.id === this.f.id;
-      const entry = { k: 'g', t, id: g.id, name: g.name, temp: correct ? 'correct' : FD.match.temperature(g, this.f), dir: FD.match.direction(g, this.f), sameCat: g.category === this.f.category, cat: g.category, diff: g.difficulty };
+      const entry = { k: 'g', t, id: g.id, name: g.name, temp: correct ? 'correct' : FD.match.temperature(g, this.f), samePath: g.pathway === this.f.pathway, path: g.pathway };
       this.guesses.push(entry);
-      if (correct) { this.status = 'won'; this.typo = m.kind === 'fuzzy'; this._end(); return { ok: true, correct: true, kind: m.kind, guess: entry }; }
+      if (correct) { this.status = 'won'; this._end(); return { ok: true, correct: true, kind: m.kind, guess: entry }; }
       if (this.guesses.length >= this.max) { this.status = 'lost'; this._end(); }
       return { ok: true, correct: false, lost: this.status === 'lost', guess: entry, kind: m.kind };
     }
@@ -62,7 +60,7 @@
     /* "Need a nudge?": reveal the next hint at the cost of an attempt */
     skip(kind = 's') {
       if (this.over) return { ok: false };
-      const entry = { k: kind, t: '', id: null, name: '', temp: 'skip', dir: null, sameCat: false };
+      const entry = { k: kind, t: '', id: null, name: '', temp: 'skip', samePath: false };
       this.guesses.push(entry);
       if (this.guesses.length >= this.max) { this.status = 'lost'; this._end(); }
       return { ok: true, lost: this.status === 'lost', guess: entry };
@@ -75,7 +73,7 @@
       return {
         fid: this.f.id, mode: this.mode, key: this.key, guesses: this.guesses.map((g) => ({ ...g })), status: this.status,
         startedAt: this.startedAt, pausedMs: this.pausedMs, pausedAt: this.pausedAt, endedAt: this.endedAt,
-        activeMs: Math.round(this.activeMs), typo: this.typo, expired: this.expired
+        activeMs: Math.round(this.activeMs), expired: this.expired
       };
     }
     static restore(d, o = {}) {
@@ -83,7 +81,7 @@
       if (!f) return null;
       const g = new Game(f, { mode: d.mode, key: d.key });
       g.guesses = Array.isArray(d.guesses) ? d.guesses : [];
-      g.status = d.status || 'playing'; g.typo = !!d.typo; g.expired = !!d.expired;
+      g.status = d.status || 'playing'; g.expired = !!d.expired;
       if (g.status !== 'playing') {
         /* a finished game just remembers how long it took */
         g.startedAt = 0; g.pausedMs = 0; g.pausedAt = null; g.endedAt = Math.max(1, Number(d.activeMs) || 0);
@@ -100,9 +98,9 @@
 
   /* ---------- Feature Hunt / Free Play picker ---------- */
   const freeplay = {
-    /* filters: { difficulty, category (one, or a list of them), pack, tag } */
+    /* filters: { pathway (one id, or a list of them), tag } */
     pool(filters = {}) {
-      return FD.data.pool({ difficulty: filters.difficulty, category: filters.category, pack: filters.pack, tag: filters.tag });
+      return FD.data.pool({ pathway: filters.pathway, tag: filters.tag });
     },
     /* o: { exclude: [ids to avoid], from: [features to choose from instead of the whole pool] } */
     pick(filters = {}, o = {}) {

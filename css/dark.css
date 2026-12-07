@@ -1,0 +1,221 @@
+/* PLAIGROUND - dark theme
+   Everything is scoped to html[data-theme="dark"] (js/50-store.js turns "Match my device" into light or dark, so the only prefers-color-scheme rule is the pre-boot splash fallback at the very end).
+   How it works: 1) the tokens from base.css are redefined (so --navy becomes the light ink, the -10 tints become translucent colour on dark, --grey is the muted text);
+   2) every surface and text colour that is hard-coded in the light CSS is overridden below, with :where() so each override keeps the specificity of the rule it replaces
+   (state rules such as .fcard.is-collected still win, and nothing here needs !important). This file loads last. */
+
+/* ---------- 1. tokens ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  /* surfaces: page, raised cards, pop-overs, recessed fields */
+  --d-bg: #0F1330; --d-surface: #171B45; --d-pop: #1F2459; --d-well: #0B0F2B;
+  /* ink: --navy is the text colour on every light surface, so on dark it flips to near-white. --on-fill is the dark text for bright fills (yellow, green, orange, light blue). */
+  --navy: #F1F3FF; --navy-75: #B3B8E4; --navy-50: #7C82B9; --navy-10: rgba(255, 255, 255, .12);
+  --grey: #B9BEE3; --grey-75: #D0D3EE; --grey-50: #8F95C9; --grey-10: rgba(255, 255, 255, .12);
+  --on-fill: #12134B; --ctl-line: rgba(255, 255, 255, .4);
+  --line: rgba(255, 255, 255, .14);
+  /* the 10% tints become translucent brand colour (they sit on dark surfaces now); the 50% and 75% tints stay as they are (borders, bright fills with dark text) */
+  --red-10: rgba(221, 46, 39, .24); --orange-10: rgba(231, 102, 46, .22); --yellow-10: rgba(243, 176, 41, .16); --green-10: rgba(33, 199, 149, .16);
+  --blue-10: rgba(60, 120, 255, .2); --purple-10: rgba(181, 110, 198, .22); --pink-10: rgba(250, 20, 110, .22);
+  /* brand colours that are used as TEXT or thin icons: brighter, so they pass 4.5:1 on the dark surfaces (the fills keep the true brand colours) */
+  --blue-t: #8FB3FF; --red-t: #FF8A84; --orange-t: #FF9A66; --purple-t: #DA9BF0; --green-t: #4FE0B5; --pink-t: #FF7AB0; --yellow-t: #F6C45F;
+  --green-deep: #4FE0B5;
+  /* the Curious Newcomer navy is too dark to see on dark, so its ring, bar and avatar use a lifted navy (white text still passes on it) */
+  --newcomer: #5B5FD6; --navy-fill: #5057C9;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .25);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, .6);
+}
+/* colour roles: --navy is light now, so the roles that used it as a fill or as dark text on a bright fill get their own values */
+:where(html[data-theme="dark"]) .c-navy { --c: var(--navy-fill); }
+:where(html[data-theme="dark"]) .c-orange, :where(html[data-theme="dark"]) .c-yellow, :where(html[data-theme="dark"]) .c-green, :where(html[data-theme="dark"]) .c-blue-50 { --c-ink: var(--on-fill); }
+
+/* ---------- 2. base ---------- */
+:where(html[data-theme="dark"]) body { background: var(--d-bg); }
+:where(html[data-theme="dark"]) a { color: var(--blue-t); }
+:where(html[data-theme="dark"]) kbd { background: var(--d-pop); border-color: var(--navy-50); }
+:where(html[data-theme="dark"]) .eyebrow, :where(html[data-theme="dark"]) .footer-brand p { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .skip-link { background: #fff; color: #12134B; }
+/* the focus ring is a light 3px outline with a dark gap, so it shows on every dark surface */
+:where(html[data-theme="dark"]) :focus-visible { box-shadow: 0 0 0 2px var(--d-bg); }
+
+/* ---------- 3. header, menus, footer ---------- */
+:where(html[data-theme="dark"]) .site-header { background: var(--d-bg); }
+/* the Engage Squared logo is a dark-grey and red PNG: on dark it sits on a light rounded plate so it stays intact and legible */
+:where(html[data-theme="dark"]) .brand-logo, :where(html[data-theme="dark"]) .footer-brand .es-logo { background: #fff; padding: 5px 10px; border-radius: 12px; }
+:where(html[data-theme="dark"]) .tool { background: var(--d-surface); }
+:where(html[data-theme="dark"]) .pmenu-list { background: var(--d-pop); }
+:where(html[data-theme="dark"]) .pmenu-item .ic { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .avatar-photo, :where(html[data-theme="dark"]) .avatar-pip { background: var(--d-pop); }
+:where(html[data-theme="dark"]) .bottom-nav { background: var(--d-bg); }
+:where(html[data-theme="dark"]) .bn-item[aria-current="page"] { color: var(--blue-t); }
+/* ---------- 4. buttons and chips ---------- */
+:where(html[data-theme="dark"]) .btn:hover { background: var(--blue-t); color: var(--on-fill); }
+:where(html[data-theme="dark"]) .btn-accent { color: var(--on-fill); }
+:where(html[data-theme="dark"]) .btn-accent:hover { background: var(--yellow-75); color: var(--on-fill); }
+:where(html[data-theme="dark"]) .btn-dark { background: var(--navy-fill); color: #fff; }
+:where(html[data-theme="dark"]) .btn-dark:hover { background: var(--blue); color: #fff; }
+:where(html[data-theme="dark"]) .btn-ghost { background: transparent; border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .btn-ghost:hover { background: var(--blue-10); border-color: var(--blue-t); color: var(--navy); }
+:where(html[data-theme="dark"]) .btn-outline-light:hover { background: #fff; color: var(--blue); }
+:where(html[data-theme="dark"]) .btn-danger:hover { background: var(--red-t); color: var(--on-fill); }
+:where(html[data-theme="dark"]) .btn-danger-ghost { background: transparent; color: var(--red-t); }
+:where(html[data-theme="dark"]) .btn-danger-ghost:hover { background: var(--red-10); color: var(--red-t); border-color: var(--red-t); }
+:where(html[data-theme="dark"]) .btn-link { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .btn-link:hover { background: none; color: var(--navy); }
+:where(html[data-theme="dark"]) .temp-hot, :where(html[data-theme="dark"]) .temp-warm, :where(html[data-theme="dark"]) .temp-cold, :where(html[data-theme="dark"]) .temp-correct { color: var(--on-fill); }
+
+/* ---------- 5. cards and form controls ---------- */
+:where(html[data-theme="dark"]) .card { background: var(--d-surface); }
+:where(html[data-theme="dark"]) :is(.input, .select, .textarea) { background-color: var(--d-well); }
+:where(html[data-theme="dark"]) .input:focus, :where(html[data-theme="dark"]) .select:focus, :where(html[data-theme="dark"]) .textarea:focus { box-shadow: 0 0 0 2px var(--d-bg); }
+:where(html[data-theme="dark"]) .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F1F3FF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+:where(html[data-theme="dark"]) .pill-radio > span { background: transparent; border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .pill-radio:hover > span { background: var(--blue-10); border-color: var(--blue-t); }
+:where(html[data-theme="dark"]) .pill-radio input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; }
+:where(html[data-theme="dark"]) .pill-radio input:focus-visible + span, :where(html[data-theme="dark"]) .switch input:focus-visible + .track { box-shadow: 0 0 0 2px var(--d-bg); }
+:where(html[data-theme="dark"]) .seg a:hover { background: rgba(255, 255, 255, .12); }
+:where(html[data-theme="dark"]) .seg a[aria-current="page"] { background: var(--blue); color: #fff; }
+:where(html[data-theme="dark"]) .tab { background: transparent; border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .tab:hover { background: var(--blue-10); border-color: var(--blue-t); }
+:where(html[data-theme="dark"]) .tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: var(--on-fill); }
+
+/* ---------- 6. rings, tiles, Pip, wordmark ---------- */
+:where(html[data-theme="dark"]) .tile { background: var(--d-pop); }
+:where(html[data-theme="dark"]) .tile-punct { background: none; }
+:where(html[data-theme="dark"]) .tile.is-on { background: var(--blue); }
+/* Pip: the Curious Newcomer navy and his navy feet and brackets would vanish on dark, so they are lifted (the hero and the light circle keep the original navy) */
+:where(html[data-theme="dark"]) svg path[fill="#13134C"] { fill: var(--newcomer); }
+:where(html[data-theme="dark"]) svg path[stroke="#13134C"] { stroke: var(--newcomer); }
+:where(html[data-theme="dark"]) svg.pip > rect[fill="#12134B"] { fill: var(--navy-fill); }
+:where(html[data-theme="dark"]) .pip-ears[stroke="#12134B"], :where(html[data-theme="dark"]) .avatar-pip svg path[stroke="#12134B"][stroke-width="4.1"] { stroke: var(--yellow); }
+:where(html[data-theme="dark"]) .wm-top, :where(html[data-theme="dark"]) .wm-t1, :where(html[data-theme="dark"]) .wm-t2 { color: var(--on-fill); }
+
+/* ---------- 7. dialogs, pop-overs, menus, toasts ---------- */
+:where(html[data-theme="dark"]) dialog.dlg::backdrop { background: rgba(4, 6, 20, .72); }
+:where(html[data-theme="dark"]) .dlg-card { background: var(--d-surface); box-shadow: var(--shadow-lg), 0 0 0 1px var(--line); }
+:where(html[data-theme="dark"]) .welcome-hi, :where(html[data-theme="dark"]) .tour-count { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .rank-ring > .avatar { box-shadow: 0 0 0 var(--rg) var(--d-surface); }
+:where(html[data-theme="dark"]) .rank-ring > .rank-lock { background: var(--d-surface); box-shadow: 0 0 0 var(--rg) var(--d-surface); }
+:where(html[data-theme="dark"]) .rank-ring[data-rank="ace"], :where(html[data-theme="dark"]) .rank-paint[data-rank="ace"] { --ring: var(--purple-75); }
+:where(html[data-theme="dark"]) :is(.rankup-art, .kt-pip) { background: var(--blue-10); }
+:where(html[data-theme="dark"]) .info-pop { background: var(--d-pop); box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, .22); }
+:where(html[data-theme="dark"]) .info-pop::before { background: var(--d-pop); border: 1px solid rgba(255, 255, 255, .22); border-right: 0; border-bottom: 0; }
+:where(html[data-theme="dark"]) .chip-def:hover, :where(html[data-theme="dark"]) .info-wrap.is-open > .chip-def { background: var(--navy-fill); }
+:where(html[data-theme="dark"]) .msel-btn:focus-visible { box-shadow: 0 0 0 2px var(--d-bg); }
+:where(html[data-theme="dark"]) .msel-panel { background: var(--d-pop); }
+:where(html[data-theme="dark"]) .slider-field output { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .pf-pic.is-on { box-shadow: 0 0 0 3px var(--d-surface), 0 0 0 6px var(--blue-t); }
+:where(html[data-theme="dark"]) .tour-spot { box-shadow: 0 0 0 9999px rgba(4, 6, 20, .7), 0 0 0 3px #fff, 0 0 0 6px var(--yellow); }
+:where(html[data-theme="dark"]) .tour-card { background: var(--d-pop); box-shadow: var(--shadow-lg), 0 0 0 3px var(--blue); }
+:where(html[data-theme="dark"]) .cl h3 .ic, :where(html[data-theme="dark"]) .cl-history summary { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .toast { background: #EEF0FF; color: #12134B; }
+:where(html[data-theme="dark"]) .toast-good { background: var(--green); color: var(--on-fill); }
+/* ---------- 8. home, play and result ---------- */
+/* the hero is a bright island: Pip keeps his original navy there, the focus rings keep a dark gap and the speech bubble stays white with dark text */
+:where(html[data-theme="dark"]) .hero-pill .btn:focus-visible, :where(html[data-theme="dark"]) .hero-pill a:focus-visible { box-shadow: 0 0 0 2px #12134B; }
+:where(html[data-theme="dark"]) .hero-pip-btn:focus-visible { outline-color: #12134B; }
+:where(html[data-theme="dark"]) .hero-pip-btn path[fill="#13134C"] { fill: #13134C; }
+:where(html[data-theme="dark"]) .hero-pip-btn path[stroke="#13134C"] { stroke: #13134C; }
+:where(html[data-theme="dark"]) .hero-pip-btn svg.pip > rect[fill="#12134B"] { fill: #12134B; }
+:where(html[data-theme="dark"]) .hero-pip-btn .pip-ears[stroke="#12134B"] { stroke: #12134B; }
+/* dark text on a bright fill (yellow, green, orange, light blue) */
+:where(html[data-theme="dark"]) :is(.pip-bubble, .pip-bubble-ic, .mode-ic, .daily-tab, .xp-pill, .soon-tag, .pf-avatar-edit, .pl-pts) { color: var(--on-fill); }
+/* navy used as a solid fill with white text becomes the lifted navy */
+:where(html[data-theme="dark"]) :is(.timer-chip, .g-n, .x-count, .uc-n, .pl-letter) { background: var(--navy-fill); }
+:where(html[data-theme="dark"]) .hint-left.is-final { background: var(--navy-fill); }
+/* brand colour used as text or a thin icon: the brighter version */
+:where(html[data-theme="dark"]) .weekend-note > .ic, :where(html[data-theme="dark"]) .met-help .ic, :where(html[data-theme="dark"]) .met-go, :where(html[data-theme="dark"]) .lb-go, :where(html[data-theme="dark"]) .acct-note .ic, :where(html[data-theme="dark"]) .kt-card h3 .ic, :where(html[data-theme="dark"]) .kt-list .ic, :where(html[data-theme="dark"]) .kt-more > summary > .ic:first-child { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .rs-total strong, :where(html[data-theme="dark"]) .recap-state::before, :where(html[data-theme="dark"]) .recap-chev, :where(html[data-theme="dark"]) .pl-using-feat, :where(html[data-theme="dark"]) .pl-recipe-link { color: var(--blue-t); }
+:where(html[data-theme="dark"]) .kt-msg { color: var(--red-t); }
+/* white surfaces: a card on the page, a box inside a card (recessed), a menu or a small control (raised) */
+:where(html[data-theme="dark"]) :is(.result-score, .recap, .fcard, .pl-item, .trk-feat) { background: var(--d-surface); }
+:where(html[data-theme="dark"]) :is(.lyr, .badge, .trk-detail, .pl-feat, .pl-example, .pl-recap-q, .pr-text, .lb-rank, .role-opt > span) { background: var(--d-well); }
+:where(html[data-theme="dark"]) :is(.suggest, .cal-btn, .lb-pg, .yr-btn, .pk-btn) { background: var(--d-pop); }
+:where(html[data-theme="dark"]) :is(.suggest, .role-opt > span, .kt-opt) { border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .kt-opt { background: var(--d-well); }
+:where(html[data-theme="dark"]) .fcard, :where(html[data-theme="dark"]) .pl-item { border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .usecases li { background: var(--d-surface); }
+:where(html[data-theme="dark"]) .usecases-book li { background: var(--purple-10); }
+:where(html[data-theme="dark"]) .result-notes .next-daily { background: var(--d-surface); }
+:where(html[data-theme="dark"]) :is(.jr-node, .jr-tl-panel, .pg-btn) { background: var(--d-surface); }
+:where(html[data-theme="dark"]) :is(.jr-step.is-passed, .jr-step.is-now) .jr-node { background: var(--c); }
+:where(html[data-theme="dark"]) .tl-dot { stroke: var(--d-surface); }
+:where(html[data-theme="dark"]) .pg-btn.is-on { background: var(--blue); }
+:where(html[data-theme="dark"]) .pl-recap-item .chip:not(.chip-solid) { background: var(--d-surface); }
+:where(html[data-theme="dark"]) .fstate.is-new { background: transparent; }
+:where(html[data-theme="dark"]) .met-card:hover, :where(html[data-theme="dark"]) .lb-row:hover { background: var(--d-pop); }
+:where(html[data-theme="dark"]) .cal-btn[aria-disabled="true"] { background: var(--d-pop); }
+@media (max-width: 760px) {
+  :where(html[data-theme="dark"]) .play.is-typing .hint-card { background: var(--d-surface); }
+}
+/* a card that has a colour of its own keeps it (these rules come after .card in the light CSS, so they are restated after it here) */
+:where(html[data-theme="dark"]) .in-progress { background: var(--yellow-10); }
+:where(html[data-theme="dark"]) .about-mode, :where(html[data-theme="dark"]) .kt-level { background: var(--c-tint); }
+:where(html[data-theme="dark"]) .pl-scenario { background: var(--blue-10); }
+:where(html[data-theme="dark"]) .pl-win { background: var(--green-10); }
+:where(html[data-theme="dark"]) .stats-head { background: var(--c); }
+:where(html[data-theme="dark"]) .kt-level .kt-more { border-top-color: rgba(255, 255, 255, .22); }
+
+/* ---------- 9. progress, library, stats, leaderboard, packs, Prompt Pick, check-in ---------- */
+/* the bars and rings: a darker, outlined track, so every brand colour stands out from it by at least 3:1 */
+:where(html[data-theme="dark"]) .bar, :where(html[data-theme="dark"]) .nbar, :where(html[data-theme="dark"]) .mtile .nbar, :where(html[data-theme="dark"]) :is(.pk-card, .sp-row, .rv-row) .bar { background: var(--d-well); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+:where(html[data-theme="dark"]) .ring-track { stroke: rgba(255, 255, 255, .22); }
+:where(html[data-theme="dark"]) .kt-seg { background: var(--d-well); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+:where(html[data-theme="dark"]) .bdg-track { background: var(--d-well); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+:where(html[data-theme="dark"]) .bdg-track i, :where(html[data-theme="dark"]) .kt-seg i { background: var(--blue-t); }
+:where(html[data-theme="dark"]) .kt-mark { background: var(--d-surface); box-shadow: 0 0 0 2px var(--d-surface); }
+:where(html[data-theme="dark"]) .kt-last-mark { background: var(--d-surface); }
+/* focus rings drawn on the coloured profile bar keep a dark gap */
+:where(html[data-theme="dark"]) .stats-head .btn-accent:focus-visible, :where(html[data-theme="dark"]) .stats-head .btn-outline-light:focus-visible, :where(html[data-theme="dark"]) .stats-head .pf-public:focus-visible, :where(html[data-theme="dark"]) .pf-avatar-btn:focus-visible, :where(html[data-theme="dark"]) .pf-pen:focus-visible { box-shadow: 0 0 0 2px #12134B; }
+/* bright fills with dark text */
+:where(html[data-theme="dark"]) .heat-1 .heat-ic, :where(html[data-theme="dark"]) .heat-2 .heat-ic, :where(html[data-theme="dark"]) .fstate.is-mastered, :where(html[data-theme="dark"]) .fstate.is-mastered .ic, :where(html[data-theme="dark"]) .day.won, :where(html[data-theme="dark"]) .lb-rank.r1, :where(html[data-theme="dark"]) .lb-rank.r2, :where(html[data-theme="dark"]) .lb-rank.r3, :where(html[data-theme="dark"]) .pl-item.is-wrong .pl-letter, :where(html[data-theme="dark"]) .pl-item.is-best .pl-letter { color: var(--on-fill); }
+:where(html[data-theme="dark"]) .lb-rank.r1, :where(html[data-theme="dark"]) .lb-rank.r2, :where(html[data-theme="dark"]) .lb-rank.r3 { border-color: var(--on-fill); }
+/* the Daily calendar: solved = green, missed = deep red, with a light slash across the days that have passed */
+:where(html[data-theme="dark"]) .day { --slash: rgba(255, 255, 255, .4); }
+:where(html[data-theme="dark"]) .day.won { --slash: rgba(18, 19, 75, .4); }
+:where(html[data-theme="dark"]) .day.lost { background: rgba(221, 46, 39, .45); --slash: rgba(255, 255, 255, .55); }
+/* the road to Copilot Champion: the shifting pills become translucent colour on dark */
+:where(html[data-theme="dark"]) .ladder li[data-rank="coach"] { background: linear-gradient(100deg, rgba(80, 131, 245, .32), rgba(181, 110, 198, .32), rgba(139, 173, 248, .26), rgba(190, 120, 205, .32), rgba(80, 131, 245, .32)) 0 0 / 300% 100%; }
+:where(html[data-theme="dark"]) .ladder li[data-rank="champion"] { background: linear-gradient(100deg, rgba(80, 131, 245, .32), rgba(181, 110, 198, .32), rgba(250, 20, 110, .3), rgba(231, 102, 46, .3), rgba(243, 176, 41, .26), rgba(33, 199, 149, .28), rgba(80, 131, 245, .32)) 0 0 / 300% 100%; }
+/* leaderboard pager, year and pack arrows */
+:where(html[data-theme="dark"]) .lb-pg:hover, :where(html[data-theme="dark"]) .lb-pg[aria-current="page"] { background: var(--navy-fill); }
+:where(html[data-theme="dark"]) :is(.yr-btn, .pk-btn):hover { background: var(--navy-fill); }
+:where(html[data-theme="dark"]) .lb-pg[aria-disabled="true"]:hover { background: var(--d-pop); }
+:where(html[data-theme="dark"]) :is(.yr-btn, .pk-btn)[aria-disabled="true"]:hover { background: var(--d-pop); }
+/* Packs: the play buttons on the tinted rows */
+:where(html[data-theme="dark"]) .sp-row .btn-dark, :where(html[data-theme="dark"]) .rv-row .btn-dark { background: var(--navy-fill); color: #fff; box-shadow: none; }
+:where(html[data-theme="dark"]) .sp-row .btn-dark:hover, :where(html[data-theme="dark"]) .rv-row .btn-dark:hover { background: var(--blue); color: #fff; }
+:where(html[data-theme="dark"]) .sp-row .btn-ghost, :where(html[data-theme="dark"]) .rv-row .btn-ghost { border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .sp-row .btn-ghost:hover, :where(html[data-theme="dark"]) .rv-row .btn-ghost:hover { background: var(--navy-fill); color: #fff; }
+/* ---------- 10. the demo and tour panels ---------- */
+:where(html[data-theme="dark"]) .demo-stage { --demo-wash: rgba(60, 120, 255, .1); --demo-tint: rgba(60, 120, 255, .14); }
+:where(html[data-theme="dark"]) .demo-stage.is-done [data-demo="replay"] { border-color: var(--blue-t); color: var(--blue-t); }
+/* the animated scenario box of a worked example is painted opaque, so a contrast checker reads the colour behind its text correctly */
+:where(html[data-theme="dark"]) .demo-screen .pl-scenario:not(.is-match) { background-color: color-mix(in srgb, rgb(60, 120, 255) 22%, var(--d-surface)); }
+:where(html[data-theme="dark"]) .demo-input.is-focus { box-shadow: 0 0 0 2px var(--d-bg); }
+:where(html[data-theme="dark"]) dialog.dlg-tour.is-stage::backdrop { background: rgba(4, 6, 20, .72); }
+
+/* ---------- 11. dark + high contrast: white on black, white borders, light links ---------- */
+html[data-theme="dark"][data-contrast="high"] {
+  --d-bg: #000; --d-surface: #000; --d-pop: #000; --d-well: #000;
+  --navy: #fff; --navy-75: #fff; --navy-50: #fff; --navy-10: rgba(255, 255, 255, .28);
+  --grey: #fff; --grey-75: #fff; --grey-50: #E6E6E6; --grey-10: rgba(255, 255, 255, .2); --ink-soft: #fff;
+  --line: #fff; --ctl-line: #fff; --on-fill: #000;
+  --blue-t: #B3CCFF; --red-t: #FFB0AB; --orange-t: #FFB38C; --purple-t: #E8B8F5; --green-t: #7DF0CC; --pink-t: #FF9EC8; --yellow-t: #FFD98A; --green-deep: #7DF0CC;
+}
+html[data-theme="dark"][data-contrast="high"] body { color: #fff; }
+html[data-theme="dark"][data-contrast="high"] :is(.lede, .muted) { color: #fff; }
+html[data-theme="dark"][data-contrast="high"] .pl-using-feat { color: var(--blue-t); }
+html[data-theme="dark"][data-contrast="high"] :is(.bar, .nbar, .kt-seg, .bdg-track) { box-shadow: inset 0 0 0 2px #fff; }
+html[data-theme="dark"][data-contrast="high"] .nbar-have { background: repeating-linear-gradient(135deg, #fff 0 3px, #000 3px 7px); box-shadow: inset 0 0 0 2px #fff; }
+html[data-theme="dark"][data-contrast="high"] .nbar-done { background: #fff; }
+html[data-theme="dark"][data-contrast="high"] :is(.fcard.is-mastered) { border-color: #fff; }
+html[data-theme="dark"][data-contrast="high"] .pie { box-shadow: inset 0 0 0 2px #fff; }
+html[data-theme="dark"][data-contrast="high"] .day { --slash: #fff; }
+html[data-theme="dark"][data-contrast="high"] .day.won { --slash: #000; }
+html[data-theme="dark"][data-contrast="high"] .day.off { box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+html[data-theme="dark"][data-contrast="high"] :is(.dlg-card, .info-pop, .msel-panel, .tour-card) { box-shadow: var(--shadow-lg), 0 0 0 3px #fff; }
+
+/* before the app has started (no theme chosen yet) a device on dark shows a dark splash, not a white flash */
+@media (prefers-color-scheme: dark) { html:not([data-theme]) body { background: #0F1330; color: #fff; } }

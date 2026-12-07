@@ -8,8 +8,7 @@
    2. Any weekday that is NOT in the plan, including every day after the plan's last date, falls back to the random rotation below.
       So the plan can run out (or have gaps) and the game simply carries on; add more dates to the file whenever you like.
 
-   The random rotation gives each weekday a random but balanced difficulty: every block of 20 weekdays holds the same number of Easy,
-   Medium, Hard and Expert days in a seeded shuffled order, and within a difficulty a seeded shuffle guarantees no repeats until that list
+   The random rotation only uses features from the first cfg.dailyStages learning pathways, and a seeded shuffle guarantees no repeats until that list
    is used up. It also gives each weekday a game mode: from cfg.dailyKindsFrom, every group of three weekdays holds one Feature Hunt,
    one Scenario Match and one Prompt Pick day in a seeded random order. Neither ever looks at the plan, so adding, changing or removing
    plan entries can't move the puzzle on any other day.
@@ -19,7 +18,6 @@
   const FD = (window.FD = window.FD || {});
   const cfg = FD.config;
   const { keyToDay, dayToKey, isWeekend, lastWeekday, nextWeekday, dateKey, shuffle, seeded, slug, msToNextChallenge, fmtCountdown } = FD.u;
-  const ORDER = ['Easy', 'Medium', 'Hard', 'Expert'];
   const KINDS = cfg.dailyKinds;
   const isKind = (k) => KINDS.includes(k);
   const KIND_NAME = { hunt: 'Feature Hunt', match: 'Scenario Match', prompt: 'Prompt Pick' };
@@ -35,26 +33,6 @@
   }
   /* "Daily Challenge #29": only weekdays are numbered, so Friday #29 is followed by Monday #30 and a weekend has no number */
   const number = (key) => (isPuzzleDay(key) ? cfg.dailyNumber.number + weekdayIndex(key) - weekdayIndex(cfg.dailyNumber.date) : null);
-  const bagSize = () => ORDER.reduce((a, d) => a + (cfg.dailyMix[d] || 0), 0);
-  const bagCache = new Map();
-  function bag(block) {
-    if (!bagCache.has(block)) {
-      const items = [];
-      ORDER.forEach((d) => { for (let i = 0; i < (cfg.dailyMix[d] || 0); i++) items.push(d); });
-      bagCache.set(block, shuffle(items, seeded('fd|mix|' + block)));
-    }
-    return bagCache.get(block);
-  }
-
-  /* the (random but balanced) difficulty planned for the n-th weekday, plus how many earlier days had the same one */
-  function planAt(n) {
-    const size = bagSize(), block = Math.floor(n / size), pos = n % size;
-    const order = bag(block), planned = order[pos];
-    const before = block * (cfg.dailyMix[planned] || 0) + order.slice(0, pos).filter((d) => d === planned).length;
-    return { planned, occurrence: before };
-  }
-  const plan = (key) => planAt(weekdayIndex(key));
-
   /* ---------- the game mode of the random rotation ---------- */
   const kindsFrom = () => weekdayIndex(cfg.dailyKindsFrom);
   const kindGroup = (g) => shuffle(KINDS.slice(), seeded('fd|kinds|' + g));
@@ -151,46 +129,30 @@
   }
 
   /* ---------- the random rotation ---------- */
-  const eligible = (f) => !!f && !f.community && f.daily && f.packs.includes('core');
-  /* the nearest difficulty to the planned one that has anything to choose from */
-  function nearest(planned, has) {
-    if (has(planned)) return planned;
-    const idx = ORDER.indexOf(planned);
-    for (let delta = 1; delta < 4; delta++) for (const j of [idx - delta, idx + delta]) if (j >= 0 && j < 4 && has(ORDER[j])) return ORDER[j];
-    return null;
-  }
-  /* a Feature Hunt feature */
+  /* the Daily Challenge only ever uses the first few learning pathways (Copilot Foundations to Agents & Advanced AI), never the optional or the builder ones */
+  const dailyPathway = (f) => { const pw = FD.lib.pathById[f.pathway]; return !!pw && !pw.optional && pw.stage < cfg.dailyStages; };
+  const eligible = (f) => !!f && !f.community && f.daily && dailyPathway(f);
+  /* a Feature Hunt feature: a seeded shuffle of the eligible features that never repeats one until the list is used up */
   function rotation(key) {
     const lib = FD.lib;
-    const feats = lib.features.filter(eligible);
-    const { planned, occurrence } = plan(key);
-    const byDiff = (d) => feats.filter((f) => f.difficulty === d).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const diff = nearest(planned, (d) => byDiff(d).length);
-    if (!diff) return null;
-    const bucket = byDiff(diff);
-    const cycle = Math.floor(occurrence / bucket.length), pos = occurrence % bucket.length;
-    const order = shuffle(bucket.map((f) => f.id), seeded(`fd|${diff}|${cycle}`));
+    const bucket = lib.features.filter(eligible).sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (!bucket.length) return null;
+    const n = weekdayIndex(key), cycle = Math.floor(n / bucket.length), pos = n % bucket.length;
+    const order = shuffle(bucket.map((f) => f.id), seeded(`fd|hunt|${cycle}`));
     return lib.byId[order[pos]];
   }
-  /* a Scenario Match or Prompt Pick question for the n-th weekday: the planned difficulty, then a seeded shuffle of that level's questions
-     that never repeats one until the list is used up (it counts the earlier days of this game mode that were at the same level) */
+  /* a Scenario Match or Prompt Pick question for the n-th weekday: a seeded shuffle of the eligible questions that never repeats one until the list is used up
+     (each group of three weekdays holds one day of this game mode, so the group number says which question is next) */
   function questionRotation(kind, n) {
     const Q = FD.quiz(kind);
     if (!Q.ready) return null;
-    const pool = Q.scenarios.filter((s) => eligible(FD.lib.byId[s.feature]));
-    if (!pool.length) return null;
-    const byDiff = (d) => pool.filter((s) => FD.lib.byId[s.feature].difficulty === d).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const level = (planned) => nearest(planned, (d) => byDiff(d).length);
-    const diff = level(planAt(n).planned);
-    if (!diff) return null;
-    const from = kindsFrom(), size = KINDS.length, g = Math.floor((n - from) / size);
-    let occ = 0;
-    for (let j = 0; j < g; j++) { const at = from + j * size + kindGroup(j).indexOf(kind); if (level(planAt(at).planned) === diff) occ++; }
-    const bucket = byDiff(diff), cycle = Math.floor(occ / bucket.length), pos = occ % bucket.length;
-    const order = shuffle(bucket.map((s) => s.id), seeded(`fd|${kind}|${diff}|${cycle}`));
+    const bucket = Q.scenarios.filter((s) => eligible(FD.lib.byId[s.feature])).sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (!bucket.length) return null;
+    const from = kindsFrom(), size = KINDS.length, g = Math.max(0, Math.floor((n - from) / size));
+    const cycle = Math.floor(g / bucket.length), pos = g % bucket.length;
+    const order = shuffle(bucket.map((s) => s.id), seeded(`fd|${kind}|${cycle}`));
     return Q.byId[order[pos]];
   }
-
   /* what the Daily Challenge is on a day: { kind, feature, scenario }. The plan's puzzle if it has one, otherwise the random rotation's. */
   function choose(key) {
     const fixed = scheduled(key);
@@ -212,11 +174,11 @@
   function info(key = dateKey()) {
     if (!isPuzzleDay(key)) return { key, weekend: true, number: null, feature: null, kind: null, scenario: null, next: nextWeekday(key), lastPuzzleDay: lastWeekday(key) };
     const c = choose(key), feature = c.feature;
-    return { key, weekend: false, number: number(key), planned: plan(key).planned, difficulty: feature ? feature.difficulty : plan(key).planned, kind: c.kind, feature, scenario: c.scenario, source: c.source };
+    return { key, weekend: false, number: number(key), pathway: feature ? feature.pathway : null, kind: c.kind, feature, scenario: c.scenario, source: c.source };
   }
 
   FD.daily = {
-    KINDS, pick, info, number, isPuzzleDay, plan, rotation, kindAt: (key = dateKey()) => (isPuzzleDay(key) ? kindAt(weekdayIndex(key)) : null), load, setSchedule, scheduleInfo, featureFor,
+    KINDS, pick, info, number, isPuzzleDay, rotation, dailyPathway, kindAt: (key = dateKey()) => (isPuzzleDay(key) ? kindAt(weekdayIndex(key)) : null), load, setSchedule, scheduleInfo, featureFor,
     /* 'schedule' (the plan chose it), 'random' (the rotation did) or 'none' (a weekend) */
     sourceOf: (key = dateKey()) => (!isPuzzleDay(key) ? 'none' : scheduled(key) ? 'schedule' : 'random'),
     countdownText: () => fmtCountdown(msToNextChallenge()),

@@ -1,15 +1,14 @@
-/* PLAIGROUND · feature library loader, schema normaliser and pack handling
+/* PLAIGROUND · feature library loader, schema normaliser (every feature sits in one learning pathway) and pack handling
    The library lives in data/features.json (see README for the schema). */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
   const { slug, hash } = FD.u;
 
-  const DIFF_ORDER = { Easy: 0, Medium: 1, Hard: 2, Expert: 3 };
   const BRAND_KEYS = ['blue', 'red', 'purple', 'orange', 'green', 'yellow', 'pink', 'navy'];
 
   const lib = (FD.lib = {
-    ready: false, features: [], byId: {}, categories: [], catByName: {}, packs: [], packById: {}, themes: []
+    ready: false, features: [], byId: {}, pathways: [], pathById: {}, stages: [], themes: []
   });
 
   const str = (v) => (v == null ? '' : String(v).trim());
@@ -23,7 +22,7 @@
     const hints = f.hints.slice(0, max);
     const words = f.name.split(/\s+/).filter(Boolean);
     const fillers = [
-      `It lives in the "${f.category}" family.`,
+      `It is part of the "${(lib.pathById[f.pathway] || {}).name || 'Copilot'}" learning pathway.`,
       `Its name is ${words.length} word${words.length === 1 ? '' : 's'} long.`,
       `It starts with "${f.name.charAt(0).toUpperCase()}".`,
       `The last word of its name starts with "${words[words.length - 1].charAt(0).toUpperCase()}".`
@@ -41,14 +40,12 @@
     build: buildHints,
     shape: nameShape,
     /* what the "extras" panel reveals at a given number of visible hints */
-    level: (n) => ({ category: n >= 3, shape: n >= 4, first: n >= 5 })
+    level: (n) => ({ pathway: n >= 3, shape: n >= 4, first: n >= 5 })
   };
 
   /* ---------- normalise one feature ---------- */
-  function normFeature(f, packId) {
+  function normFeature(f) {
     const name = str(f.name);
-    const d = String(f.difficulty || 'Medium').toLowerCase();
-    const difficulty = ['Easy', 'Medium', 'Hard', 'Expert'].find((x) => x.toLowerCase() === d) || 'Medium';
     const base = slug(name) || 'feature';
     const id = str(f.id) || base;
     /* the main library's example scenarios live in data/scenarios.json (Scenario Match fills this in when it loads);
@@ -59,10 +56,8 @@
     const out = {
       id, name,
       aliases: Array.from(new Set(strList(f.aliases))),
-      difficulty,
-      category: str(f.category) || 'Copilot',
+      pathway: str(f.pathway),
       tags: strList(f.tags).map((t) => t.toLowerCase()),
-      packs: strList(f.packs).length ? strList(f.packs) : [packId || 'core'],
       hints: strList(f.hints),
       description: str(f.description),
       why: str(f.why),
@@ -74,7 +69,6 @@
       related: strList(f.related),
       daily: f.daily !== false
     };
-    out.diffRank = DIFF_ORDER[out.difficulty];
     return out;
   }
 
@@ -82,25 +76,22 @@
   function build(raw) {
     /* a monthly spotlight with no "year" belongs to the year the library was last updated */
     const themeYear = Number((/^(\d{4})/.exec(raw.updated || '') || [])[1]) || new Date().getFullYear();
-    const features = (raw.features || []).map((f) => normFeature(f, 'core'));
-    const packs = (raw.packs || []).map((p) => ({ kind: 'official', color: 'blue', icon: 'package', ...p }));
-    if (!packs.find((p) => p.id === 'core')) packs.unshift({ id: 'core', name: 'Core library', description: 'Every feature in the main library.', kind: 'official', color: 'blue', icon: 'sparkle' });
+    const features = (raw.features || []).map((f) => normFeature(f));
 
     const seen = new Set();
     lib.features = features.filter((f) => { if (seen.has(f.id)) return false; seen.add(f.id); return true; });
     lib.byId = Object.fromEntries(lib.features.map((f) => [f.id, f]));
-    lib.packs = packs;
-    lib.packById = Object.fromEntries(packs.map((p) => [p.id, p]));
     lib.themes = (raw.themes || []).map((t) => ({ ...t, month: Math.min(12, Math.max(1, Math.round(Number(t.month)) || 1)), year: Math.round(Number(t.year)) || themeYear }));
 
-    /* categories: metadata from JSON, anything else gets a colour from the brand palette */
-    const cats = [];
-    (raw.categories || []).forEach((c) => cats.push({ blurb: '', icon: 'sparkle', color: 'blue', ...c }));
-    lib.features.forEach((f) => {
-      if (!cats.find((c) => c.name === f.category)) cats.push({ name: f.category, color: BRAND_KEYS[hash(f.category) % BRAND_KEYS.length], icon: 'sparkle', blurb: '' });
-    });
-    lib.categories = cats;
-    lib.catByName = Object.fromEntries(cats.map((c) => [c.name, c]));
+    /* learning pathways: the stages of the progression (in order) and the optional ones that sit beside it (an IT and admin pathway, switched on by the player's role).
+       A feature with no valid pathway goes in the first one, so nothing is ever lost. */
+    const pws = (raw.pathways || []).map((p, i) => ({ blurb: '', icon: 'sparkle', color: 'blue', optional: false, ...p, stage: p.optional ? null : (Number.isInteger(p.stage) ? p.stage : i) }));
+    if (!pws.length) pws.push({ id: 'foundations', name: 'Copilot', blurb: '', icon: 'sparkle', color: 'blue', optional: false, stage: 0 });
+    pws.sort((a, b) => (a.optional ? 1 : 0) - (b.optional ? 1 : 0) || (a.stage || 0) - (b.stage || 0));
+    lib.pathways = pws;
+    lib.pathById = Object.fromEntries(pws.map((p) => [p.id, p]));
+    lib.stages = pws.filter((p) => !p.optional);
+    lib.features.forEach((f) => { if (!lib.pathById[f.pathway]) f.pathway = lib.stages[0].id; });
     lib.ready = true;
   }
 
@@ -126,26 +117,22 @@
   }
 
   /* ---------- query helpers ---------- */
-  const catMeta = (name) => lib.catByName[name] || { name, color: 'blue', icon: 'sparkle', blurb: '' };
-  const catColor = (name) => catMeta(name).color;
+  const pathMeta = (id) => lib.pathById[id] || { id, name: 'Copilot', color: 'blue', icon: 'sparkle', blurb: '' };
+  const pathColor = (id) => pathMeta(id).color;
   function pool(o = {}) {
     return lib.features.filter((f) => {
-      if (!FD.u.selHas(o.difficulty, f.difficulty)) return false; /* a difficulty, or a list of them (none ticked means any) */
-      if (!FD.u.selHas(o.category, f.category)) return false; /* a category, or a list of them */
-      if (o.pack && o.pack !== 'all' && !f.packs.includes(o.pack)) return false;
+      if (!FD.u.selHas(o.pathway, f.pathway)) return false; /* a pathway id, or a list of them (none ticked means any) */
       if (o.tag && !f.tags.includes(o.tag)) return false;
       if (o.exclude && o.exclude.includes(f.id)) return false;
       return true;
     });
   }
-  /* a choice of difficulties that can be trusted: a list of the levels ticked, in order. None, 'all' (an older save) or every level means any, which is an empty list; a single
-     level saved by an older version counts as a list of one. */
-  const cleanDifficulties = (v) => {
-    const want = FD.u.selList(v), list = FD.config.difficulties.filter((d) => want.includes(d));
-    return list.length >= FD.config.difficulties.length ? [] : list;
+  /* a choice of learning pathways that can be trusted: the ids ticked, in pathway order. A list that has every pathway, an older save's 'all' or nothing means any, which is an empty list */
+  const cleanPathways = (v) => {
+    const want = FD.u.selList(v), list = lib.pathways.map((p) => p.id).filter((id) => want.includes(id));
+    return list.length >= lib.pathways.length ? [] : list;
   };
-  const packFeatures = (id) => lib.features.filter((f) => f.packs.includes(id));
   const themeFeatures = (tag) => lib.features.filter((f) => f.tags.includes(tag));
 
-  FD.data = { load, build, normFeature, pool, cleanDifficulties, packFeatures, themeFeatures, catMeta, catColor, DIFF_ORDER, BRAND_KEYS };
+  FD.data = { load, build, normFeature, pool, cleanPathways, themeFeatures, pathMeta, pathColor, BRAND_KEYS };
 })();

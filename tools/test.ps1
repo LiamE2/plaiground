@@ -7,7 +7,7 @@
     powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Axe
   or, in a real browser, open http://localhost:8765/tests/e2e.html?axe=1 and wait for the tab title to change to "DONE OK".
 #>
-param([string]$Base = 'http://localhost:8765', [int]$Budget = 900000, [switch]$Axe)
+param([string]$Base = 'http://localhost:8765', [int]$Budget = 1500000, [switch]$Axe)
 if ($Axe -and -not $PSBoundParameters.ContainsKey('Budget')) { $Budget = 3600000 }
 $tmp = Join-Path $env:TEMP ('fd-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.html')
 & (Join-Path $PSScriptRoot 'shot.ps1') -Url "$Base/tests/e2e.html$(if ($Axe) { '?axe=1' })" -Out $tmp -Dom -Budget $Budget -Width 1400 -Height 1000

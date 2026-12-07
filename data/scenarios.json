@@ -1,7 +1,7 @@
 {
   "title": "Scenario Match",
   "updated": "2026-11-16",
-  "help": "One scenario = one question in Scenario Match, one example scenario in the Feature Book and one 'when to use it' puzzle in Packs, Free Play and the Daily Challenge. 'need' is the first-person ask the player reads (it must not name the feature). 'text' is how Copilot helps, shown after the answer and in the Feature Book. 'options' lists three other feature ids that look plausible but are not the best fit; use { \"feature\": id, \"why\": text } to say why one is not. Run tools\\build.ps1 to check this file; it prints friendly errors and refreshes data\\scenarios.js.",
+  "help": "One scenario = one question in Scenario Match, one example scenario in the Feature Library and one 'when to use it' puzzle in Packs, Free Play and the Daily Challenge. 'need' is the first-person ask the player reads (it must not name the feature). 'text' is how Copilot helps, shown after the answer and in the Feature Library. 'options' lists three other feature ids that look plausible but are not the best fit; use { \"feature\": id, \"why\": text } to say why one is not. Run tools\\build.ps1 to check this file; it prints friendly errors and refreshes data\\scenarios.js.",
   "scenarios": [
     {
       "id": "interp-multilingual-project-call",
@@ -15,7 +15,7 @@
       "id": "interp-supplier-negotiation",
       "feature": "interpreter",
       "title": "Supplier negotiation",
-      "need": "I'm on a one-to-one Teams call with a supplier in Munich who's more comfortable in German, and I want us each to hear the other in our own language, live.",
+      "need": "I’m on a one-to-one Teams call with a supplier in Munich who’s more comfortable in German, and I want us each to hear the other in our own language, live.",
       "text": "A procurement lead in Sydney talks with a German supplier in a one-to-one Teams call, each hearing the other interpreted.",
       "options": ["copilot-in-teams-phone", "intelligent-call-delegation", "copilot-without-transcript"]
     },
@@ -24,22 +24,22 @@
       "feature": "interpreter",
       "title": "Regional clinic huddle",
       "need": "Our regional health team is half Spanish and half English speakers, and I want each person to listen in their preferred language while the meeting is happening.",
-      "text": "A health network's regional team mixes Spanish and English speakers in one meeting, with each person listening in their preferred language.",
+      "text": "A health network’s regional team mixes Spanish and English speakers in one meeting, with each person listening in their preferred language.",
       "options": ["intelligent-recap", "teams-phone-agent", "hey-copilot"]
     },
     {
       "id": "store-add-partner-agent",
       "feature": "agent-store",
       "title": "Find a partner agent",
-      "need": "I want to browse and add a ready-made agent from a Microsoft partner that works with our team's planning tool, without building anything myself.",
-      "text": "A project lead browses the store and adds a partner-built agent that works with their team's planning tool.",
+      "need": "I want to browse and add a ready-made agent from a Microsoft partner that works with our team’s planning tool, without building anything myself.",
+      "text": "A project lead browses the store and adds a partner-built agent that works with their team’s planning tool.",
       "options": ["agent-builder", "agent-registry", "copilot-connectors"]
     },
     {
       "id": "store-publish-maker-agent",
       "feature": "agent-store",
-      "title": "Approve a team's agent",
-      "need": "I'm the admin, and a colleague has submitted an agent they built in Copilot Studio. I want to approve it so staff can discover and add it where they browse other agents.",
+      "title": "Approve a team’s agent",
+      "need": "I’m the admin, and a colleague has submitted an agent they built in Copilot Studio. I want to approve it so staff can discover and add it where they browse other agents.",
       "text": "An admin reviews an agent a maker submitted from Copilot Studio and publishes it so colleagues can find it.",
       "options": ["frontier-program", "copilot-prompt-gallery", "copilot-academy"]
     },
@@ -47,15 +47,15 @@
       "id": "store-find-org-hr-agent",
       "feature": "agent-store",
       "title": "Share company know-how",
-      "need": "I'm a new starter and want to find the HR policy agent our organisation built, among other agents I can add, without asking around for a link.",
-      "text": "An HR team's policy agent appears in the Built by your org collection, so new starters can find it themselves.",
+      "need": "I’m a new starter and want to find the HR policy agent our organisation built, among other agents I can add, without asking around for a link.",
+      "text": "An HR team’s policy agent appears in the Built by your org collection, so new starters can find it themselves.",
       "options": ["scenario-library", "copilot-prompt-gallery", "copilot-search"]
     },
     {
       "id": "builder-leave-policy-helper",
       "feature": "agent-builder",
       "title": "Policy Q&A agent",
-      "need": "I'm in HR and want to make my own helper, answering only from our leave policy, by describing it in plain words in Copilot, testing it, then sharing it with staff.",
+      "need": "I’m in HR and want to make my own helper, answering only from our leave policy, by describing it in plain words in Copilot, testing it, then sharing it with staff.",
       "text": "HR builds an agent grounded in the leave policy so staff can ask questions instead of emailing the team.",
       "options": ["agent-store", "copilot-prompt-gallery", "copilot-memory"]
     },
@@ -63,8 +63,8 @@
       "id": "builder-project-status-helper",
       "feature": "agent-builder",
       "title": "Project digest",
-      "need": "I want to describe and set up my own helper in Copilot that answers status questions from our team's SharePoint site and Teams chats, then share it so people stop pinging me.",
-      "text": "A project lead builds an agent over the team's SharePoint site and Teams chats for quick status updates.",
+      "need": "I want to describe and set up my own helper in Copilot that answers status questions from our team’s SharePoint site and Teams chats, then share it so people stop pinging me.",
+      "text": "A project lead builds an agent over the team’s SharePoint site and Teams chats for quick status updates.",
       "options": ["copilot-search", "copilot-dashboard", "outlook-prioritize-my-inbox"]
     },
     {
@@ -79,7 +79,7 @@
       "id": "studio-shop-order-agent",
       "feature": "copilot-studio",
       "title": "Customer service agent",
-      "need": "I want a chat assistant on our online shop's website that answers order questions and passes tricky cases to a real person, built without writing code.",
+      "need": "I want a chat assistant on our online shop’s website that answers order questions and passes tricky cases to a real person, built without writing code.",
       "text": "A retailer builds an agent that answers order questions on its website and hands tricky cases to a human.",
       "options": ["agent-builder", "employee-self-service-agent", "teams-phone-agent"]
     },
@@ -103,15 +103,15 @@
       "id": "studio-agent-monitoring",
       "feature": "copilot-studio",
       "title": "Agent performance review",
-      "need": "I built our staff help agent last month and now want to see how often it's used, how satisfied people are and where its answers fall short.",
-      "text": "An HR maker opens the agent's analytics to review usage, satisfaction scores and feedback comments, then improves the answers that left staff unhappy.",
+      "need": "I built our staff help agent last month and now want to see how often it’s used, how satisfied people are and where its answers fall short.",
+      "text": "An HR maker opens the agent’s analytics to review usage, satisfaction scores and feedback comments, then improves the answers that left staff unhappy.",
       "options": ["agent-registry", "copilot-in-forms", "dspm-for-ai"]
     },
     {
       "id": "declarative-sales-playbook",
       "feature": "declarative-agents",
       "title": "Sales playbook coach",
-      "need": "I'm a developer. I want a sales assistant inside Copilot that answers from our playbook library, using Copilot's own AI rather than a model we host ourselves.",
+      "need": "I’m a developer. I want a sales assistant inside Copilot that answers from our playbook library, using Copilot’s own AI rather than a model we host ourselves.",
       "text": "A sales team publishes an agent that answers questions from its playbook and product sheets, grounded in a SharePoint library.",
       "options": ["custom-engine-agents", "copilot-tuning", "researcher"]
     },
@@ -119,7 +119,7 @@
       "id": "declarative-compliance-answers",
       "feature": "declarative-agents",
       "title": "Compliance checker",
-      "need": "I'm setting up an assistant in Copilot that answers policy questions only from our approved documents, with citations, without building or hosting any AI of our own.",
+      "need": "I’m setting up an assistant in Copilot that answers policy questions only from our approved documents, with citations, without building or hosting any AI of our own.",
       "text": "A risk team configures an agent that answers policy questions with citations from approved documents only.",
       "options": ["custom-engine-agents", "purview-for-copilot", "restricted-content-discovery"]
     },
@@ -127,7 +127,7 @@
       "id": "declarative-eng-onboarding",
       "feature": "declarative-agents",
       "title": "Engineering onboarding",
-      "need": "I'm a developer and want to ship an assistant in Copilot that knows our architecture docs and coding standards, described in a settings file rather than custom code.",
+      "need": "I’m a developer and want to ship an assistant in Copilot that knows our architecture docs and coding standards, described in a settings file rather than custom code.",
       "text": "A software team ships an agent that knows its architecture docs and coding standards.",
       "options": ["m365-agents-sdk", "copilot-connectors", "copilot-memory"]
     },
@@ -144,7 +144,7 @@
       "feature": "custom-engine-agents",
       "title": "Proactive reminders",
       "need": "Our recruiting team wants an assistant in Teams, running on our own models and logic, that messages interviewers first to remind them to enter feedback.",
-      "text": "A recruiting team's agent nudges interviewers in Teams to enter their feedback.",
+      "text": "A recruiting team’s agent nudges interviewers in Teams to enter their feedback.",
       "options": ["declarative-agents", "copilot-in-teams-chats-channels", "planner-agent"]
     },
     {
@@ -159,7 +159,7 @@
       "id": "connectors-confluence-wiki",
       "feature": "copilot-connectors",
       "title": "Wiki answers",
-      "need": "Our engineering wiki lives in Confluence, and I want everyone's Copilot to answer questions from it while respecting who can see which pages.",
+      "need": "Our engineering wiki lives in Confluence, and I want everyone’s Copilot to answer questions from it while respecting who can see which pages.",
       "text": "A support team connects Confluence so Copilot can answer questions from the engineering wiki.",
       "options": ["copilot-notebooks", "semantic-index", "copilot-in-sharepoint"]
     },
@@ -207,7 +207,7 @@
       "id": "cu-legacy-data-entry",
       "feature": "computer-use",
       "title": "Legacy data entry",
-      "need": "Our old accounting program can't link to any other system, so I want an agent to type invoice details into its screens for us.",
+      "need": "Our old accounting program can’t link to any other system, so I want an agent to type invoice details into its screens for us.",
       "text": "Finance has an agent copy invoice details into an older system that has no integration.",
       "options": ["copilot-connectors", "mcp-support", "click-to-do"]
     },
@@ -215,7 +215,7 @@
       "id": "cu-supplier-portal",
       "feature": "computer-use",
       "title": "Portal checks",
-      "need": "I want an agent to sign in to a supplier's website and download the daily order status for us, because the site has no way to link to our systems.",
+      "need": "I want an agent to sign in to a supplier’s website and download the daily order status for us, because the site has no way to link to our systems.",
       "text": "An operations agent logs into a supplier portal to download daily order status.",
       "options": ["copilot-connectors", "copilot-search", "work-iq"]
     },
@@ -224,7 +224,7 @@
       "feature": "computer-use",
       "title": "Report grab",
       "need": "I want an agent to open a desktop reporting app that has no integration options, export a report and save it to our SharePoint library.",
-      "text": "An analyst's agent opens a desktop app, exports a report and saves it to SharePoint.",
+      "text": "An analyst’s agent opens a desktop app, exports a report and saves it to SharePoint.",
       "options": ["copilot-in-sharepoint", "analyst", "copilot-app-windows"]
     },
     {
@@ -247,7 +247,7 @@
       "id": "mao-deal-desk-proposal",
       "feature": "multi-agent-orchestration",
       "title": "Sales bundle",
-      "need": "Our deal-desk agent needs prices from the pricing team's agent and terms from the contracts team's agent to put together one proposal.",
+      "need": "Our deal-desk agent needs prices from the pricing team’s agent and terms from the contracts team’s agent to put together one proposal.",
       "text": "A deal-desk agent calls pricing and contract agents to assemble a proposal.",
       "options": ["copilot-in-word", "copilot-cowork", "copilot-notebooks"]
     },
@@ -255,7 +255,7 @@
       "id": "tuning-house-style-contracts",
       "feature": "copilot-tuning",
       "title": "Law firm drafting",
-      "need": "I want first drafts of our contracts to come out in our firm's house style, by teaching a model from our best past contracts.",
+      "need": "I want first drafts of our contracts to come out in our firm’s house style, by teaching a model from our best past contracts.",
       "text": "A firm tunes an agent on its best contracts so first drafts reflect its house style.",
       "options": ["copilot-memory", "copilot-prompt-gallery", "semantic-index"]
     },
@@ -263,7 +263,7 @@
       "id": "tuning-expert-engineering",
       "feature": "copilot-tuning",
       "title": "Expert Q&A",
-      "need": "Our senior engineers' know-how sits in years of project reports. I want a specialist model trained on them so staff get expert-level answers.",
+      "need": "Our senior engineers’ know-how sits in years of project reports. I want a specialist model trained on them so staff get expert-level answers.",
       "text": "An engineering company tunes an agent on past project reports so staff get expert-level answers.",
       "options": ["copilot-search", "think-deeper", "copilot-in-onedrive"]
     },
@@ -279,7 +279,7 @@
       "id": "mcp-ticketing-tool",
       "feature": "mcp-support",
       "title": "Ticketing tool",
-      "need": "Our platform team's ticketing system already offers its actions through an open standard for AI tools. I want our agent to look up and update tickets through it.",
+      "need": "Our platform team’s ticketing system already offers its actions through an open standard for AI tools. I want our agent to look up and update tickets through it.",
       "text": "A platform team lets an agent call its internal ticketing system through an MCP server.",
       "options": ["copilot-studio-knowledge-sources", "entra-agent-id", "agent-registry"]
     },
@@ -287,23 +287,23 @@
       "id": "mcp-data-service",
       "feature": "mcp-support",
       "title": "Data lookup",
-      "need": "Our data team has exposed the company's figures as a tool server using an open standard, and I want my agent to query it directly.",
-      "text": "An analyst's agent queries a company data service that is exposed through MCP.",
+      "need": "Our data team has exposed the company’s figures as a tool server using an open standard, and I want my agent to query it directly.",
+      "text": "An analyst’s agent queries a company data service that is exposed through MCP.",
       "options": ["analyst", "copilot-in-excel", "copilot-dashboard"]
     },
     {
       "id": "mcp-shared-tool-server",
       "feature": "mcp-support",
       "title": "Reusable server",
-      "need": "We're a partner and want to publish our tools once, using an open standard, so lots of different makers' agents can plug into them.",
-      "text": "A partner publishes one MCP server that many makers' agents can reuse.",
+      "need": "We’re a partner and want to publish our tools once, using an open standard, so lots of different makers’ agents can plug into them.",
+      "text": "A partner publishes one MCP server that many makers’ agents can reuse.",
       "options": ["agent-store", "copilot-prompt-gallery", "scenario-library"]
     },
     {
       "id": "toolkit-scaffold-sales-agent",
       "feature": "m365-agents-toolkit",
       "title": "Declarative agent",
-      "need": "I'm a developer and want to start a sales agent from a template in my code editor, then debug it locally before publishing.",
+      "need": "I’m a developer and want to start a sales agent from a template in my code editor, then debug it locally before publishing.",
       "text": "A developer scaffolds a declarative agent for the sales team and debugs it locally.",
       "options": ["agent-builder", "copilot-studio", "frontier-program"]
     },
@@ -311,7 +311,7 @@
       "id": "toolkit-publish-to-teams",
       "feature": "m365-agents-toolkit",
       "title": "Custom engine agent",
-      "need": "I've coded our support assistant and want one set of developer tools in my editor to debug it, test it and publish it to Teams.",
+      "need": "I’ve coded our support assistant and want one set of developer tools in my editor to debug it, test it and publish it to Teams.",
       "text": "A software company builds a custom engine agent with the Agents SDK and publishes it to Teams.",
       "options": ["agent-builder", "agent-registry", "copilot-tuning"]
     },
@@ -327,7 +327,7 @@
       "id": "research-renewal-account-brief",
       "feature": "researcher",
       "title": "Account briefing",
-      "need": "I want a cited briefing on our customer before Friday's renewal call, drawing on our recent emails, meeting notes and current public news.",
+      "need": "I want a cited briefing on our customer before Friday’s renewal call, drawing on our recent emails, meeting notes and current public news.",
       "text": "Before a renewal call, ask for a briefing on the customer using recent emails, meeting notes and public news, with cited sources.",
       "options": ["copilot-search", "copilot-in-edge", "outlook-summary-by-copilot"]
     },
@@ -343,7 +343,7 @@
       "id": "research-leave-rules-compare",
       "feature": "researcher",
       "title": "Policy comparison",
-      "need": "I want to know how our internal leave guidance stacks up against current public employment rules, and I'm happy to answer a few questions first to steer it.",
+      "need": "I want to know how our internal leave guidance stacks up against current public employment rules, and I’m happy to answer a few questions first to steer it.",
       "text": "An HR manager asks how internal leave guidance compares with current public rules, answering clarifying questions to steer the investigation.",
       "options": ["agent-builder", "purview-for-copilot", "copilot-in-forms"]
     },
@@ -351,8 +351,8 @@
       "id": "research-program-handover-history",
       "feature": "researcher",
       "title": "Program handover history",
-      "need": "I'm inheriting a year-long program and want an organised, cited account of its key decisions, drawn from the emails, meetings, chats and files I can access.",
-      "text": "A new program lead asks for a structured report on the program's history and key decisions, drawn from work emails, meetings, chats and files, with citations to check.",
+      "need": "I’m inheriting a year-long program and want an organised, cited account of its key decisions, drawn from the emails, meetings, chats and files I can access.",
+      "text": "A new program lead asks for a structured report on the program’s history and key decisions, drawn from work emails, meetings, chats and files, with citations to check.",
       "options": ["copilot-search", "copilot-in-teams-chats-channels", "teams-meeting-recap"]
     },
     {
@@ -375,7 +375,7 @@
       "id": "analyst-survey-department-trends",
       "feature": "analyst",
       "title": "Survey trend check",
-      "need": "I've got our staff engagement survey results as a CSV and want trends by department, any surprising outliers and a chart for the leadership update.",
+      "need": "I’ve got our staff engagement survey results as a CSV and want trends by department, any surprising outliers and a chart for the leadership update.",
       "text": "An HR partner uploads engagement survey results as a CSV and asks for trends by department and any surprising outliers, with a chart for the leadership update.",
       "options": ["copilot-dashboard", "copilot-in-whiteboard", "copilot-in-onenote"]
     },
@@ -399,7 +399,7 @@
       "id": "analyst-unusual-traffic-days",
       "feature": "analyst",
       "title": "Unusual traffic days",
-      "need": "I've exported a year of daily website visits and want to find the days that look unusual and understand what sets them apart, step by step.",
+      "need": "I’ve exported a year of daily website visits and want to find the days that look unusual and understand what sets them apart, step by step.",
       "text": "A digital marketer attaches a website-traffic export and asks for unusual days; it reasons step by step, flags the outliers in a table and charts them against the normal trend.",
       "options": ["copilot-in-edge", "windows-recall", "copilot-dashboard"]
     },
@@ -415,7 +415,7 @@
       "id": "facil-requirements-workshop-doc",
       "feature": "facilitator",
       "title": "Requirements workshop",
-      "need": "I want an AI participant in tomorrow's requirements workshop that can draft the business requirements document in Word during or straight after the session.",
+      "need": "I want an AI participant in tomorrow’s requirements workshop that can draft the business requirements document in Word during or straight after the session.",
       "text": "In a requirements workshop, a consultant asks the agent to draft a business requirements document in Word during or straight after the meeting.",
       "options": ["agent-builder", "planner-agent", "copilot-in-whiteboard"]
     },
@@ -431,7 +431,7 @@
       "id": "planner-fortnight-status",
       "feature": "planner-agent",
       "title": "Fortnightly status update",
-      "need": "I want a concise status report for the last two weeks, written from our project plan's task data, that I can share with stakeholders as a SharePoint newsletter.",
+      "need": "I want a concise status report for the last two weeks, written from our project plan’s task data, that I can share with stakeholders as a SharePoint newsletter.",
       "text": "A project lead opens the Reports tab, picks the last two weeks and a concise length, and shares the result with stakeholders as a SharePoint newsletter.",
       "options": ["copilot-in-outlook", "copilot-dashboard", "copilot-usage-reports"]
     },
@@ -439,7 +439,7 @@
       "id": "planner-delegate-launch-outline",
       "feature": "planner-agent",
       "title": "Delegate a first draft",
-      "need": "I want to assign a task in our project plan to AI, have it draft a launch announcement outline, then review the draft once it's ready.",
+      "need": "I want to assign a task in our project plan to AI, have it draft a launch announcement outline, then review the draft once it’s ready.",
       "text": "A marketing coordinator assigns the agent a task to draft a launch announcement outline, then reviews it once the task shows as ready for review.",
       "options": ["agent-flows", "copilot-in-loop", "copilot-actions"]
     },
@@ -447,23 +447,23 @@
       "id": "planner-depot-goal-to-tasks",
       "feature": "planner-agent",
       "title": "Goal to task list",
-      "need": "I've got a high-level goal, opening the new depot by June, and want it turned into tasks in our project plan that I can then refine.",
-      "text": "An operations manager on a premium plan types a high-level goal like 'open the new depot by June' and has the agent generate tasks to refine.",
+      "need": "I’ve got a high-level goal, opening the new depot by June, and want it turned into tasks in our project plan that I can then refine.",
+      "text": "An operations manager on a premium plan types a high-level goal like ‘open the new depot by June’ and has the agent generate tasks to refine.",
       "options": ["copilot-in-whiteboard", "copilot-success-kit", "copilot-in-forms"]
     },
     {
       "id": "ess-new-starter-benefits",
       "feature": "employee-self-service-agent",
       "title": "New starter benefits",
-      "need": "I'm a new starter and want to ask which benefits I'm eligible for and how to enrol, right in Copilot, instead of emailing HR.",
-      "text": "A new starter asks which benefits they're eligible for and how to enrol, and gets an answer drawn from the organisation's HR knowledge instead of emailing HR.",
+      "need": "I’m a new starter and want to ask which benefits I’m eligible for and how to enrol, right in Copilot, instead of emailing HR.",
+      "text": "A new starter asks which benefits they’re eligible for and how to enrol, and gets an answer drawn from the organisation’s HR knowledge instead of emailing HR.",
       "options": ["agent-builder", "copilot-academy", "champion-community"]
     },
     {
       "id": "ess-tablet-sign-in-help",
       "feature": "employee-self-service-agent",
       "title": "Device setup help",
-      "need": "My new work tablet won't let me sign in, and I want guided fix-it steps from our IT help in Copilot instead of hunting for the right portal.",
+      "need": "My new work tablet won’t let me sign in, and I want guided fix-it steps from our IT help in Copilot instead of hunting for the right portal.",
       "text": "A clinic nurse asks how to set up a new tablet and fix a sign-in problem, getting guided steps from the IT agent.",
       "options": ["m365-admin-agent", "copilot-prompt-gallery", "copilot-plus-pc"]
     },
@@ -471,7 +471,7 @@
       "id": "ess-sandbox-starter-rollout",
       "feature": "employee-self-service-agent",
       "title": "Sandbox-first rollout",
-      "need": "I'm deploying Microsoft's prebuilt HR and IT starter agents for a client and want to test the HR one in a sandbox and catch configuration issues first.",
+      "need": "I’m deploying Microsoft’s prebuilt HR and IT starter agents for a client and want to test the HR one in a sandbox and catch configuration issues first.",
       "text": "A consultant deploys the HR starter in a sandbox, runs FlightCheck to catch configuration issues, then deploys the IT starter separately.",
       "options": ["agent-store", "frontier-program", "m365-agents-toolkit"]
     },
@@ -480,7 +480,7 @@
       "feature": "agent-registry",
       "title": "Cleaning up ownerless agents",
       "need": "I need to find the agents a lecturer shared with staff before her account was deleted, now that nobody looks after them, and block or remove them.",
-      "text": "After a staff member's account is deleted, a university IT admin uses the Agents without owners card to find their shared agents and block or delete them.",
+      "text": "After a staff member’s account is deleted, a university IT admin uses the Agents without owners card to find their shared agents and block or delete them.",
       "options": ["site-access-review", "copilot-usage-reports", "agent-builder"]
     },
     {
@@ -495,16 +495,16 @@
       "id": "registry-agent-risk-signals",
       "feature": "agent-registry",
       "title": "Reviewing agent risk",
-      "need": "I want to open a finance agent's details in the Microsoft 365 admin center and see whether Purview, Entra or Defender rate it high, medium or low risk.",
-      "text": "With the right licence, a bank's security analyst opens an agent's Risk details to see high, medium and low signals from Microsoft Purview, Entra and Defender.",
+      "need": "I want to open a finance agent’s details in the Microsoft 365 admin center and see whether Purview, Entra or Defender rate it high, medium or low risk.",
+      "text": "With the right licence, a bank’s security analyst opens an agent’s Risk details to see high, medium and low signals from Microsoft Purview, Entra and Defender.",
       "options": ["copilot-dashboard", "enterprise-data-protection", "restricted-access-control"]
     },
     {
       "id": "champs-network-charter",
       "feature": "champion-community",
       "title": "Write the role charter",
-      "need": "I'm setting up a network of volunteer Copilot helpers in each department and want Microsoft's guidance for writing their role charter before I invite people.",
-      "text": "A public-sector adoption lead uses Microsoft's guide to building a Champion community to draft a one-page role charter, then invites a Champion from each department.",
+      "need": "I’m setting up a network of volunteer Copilot helpers in each department and want Microsoft’s guidance for writing their role charter before I invite people.",
+      "text": "A public-sector adoption lead uses Microsoft’s guide to building a Champion community to draft a one-page role charter, then invites a Champion from each department.",
       "options": ["copilot-academy", "scenario-library", "frontier-program"]
     },
     {
@@ -520,23 +520,23 @@
       "feature": "champion-community",
       "title": "Share early wins",
       "need": "I want a storytelling guide and sample adoption plan, from a community of people doing my job, to share early Copilot wins with our branch staff.",
-      "text": "A bank's internal-comms specialist uses the storytelling guide and sample adoption plan to share early wins with branch staff.",
+      "text": "A bank’s internal-comms specialist uses the storytelling guide and sample adoption plan to share early wins with branch staff.",
       "options": ["copilot-dashboard", "copilot-usage-reports", "frontier-program"]
     },
     {
       "id": "chanagent-friday-status",
       "feature": "channel-agent-teams",
       "title": "Friday status report",
-      "need": "I want a draft status report every Friday, built from our project's Teams channel conversations and files, that I can edit before sharing.",
-      "text": "A project manager asks the agent to draft a weekly status report from the channel's conversations and files, then reviews and edits it before sharing.",
+      "need": "I want a draft status report every Friday, built from our project’s Teams channel conversations and files, that I can edit before sharing.",
+      "text": "A project manager asks the agent to draft a weekly status report from the channel’s conversations and files, then reviews and edits it before sharing.",
       "options": ["copilot-in-outlook", "copilot-in-onenote", "intelligent-recap"]
     },
     {
       "id": "chanagent-upcoming-deadlines",
       "feature": "channel-agent-teams",
       "title": "Deadline check",
-      "need": "I want to ask a dedicated expert for our campaign's Teams channel which deadlines are coming up, drawing on the channel's messages and shared files.",
-      "text": "A marketing lead in a campaign channel asks which deadlines are coming up and gets an answer drawn from the channel's messages and shared files.",
+      "need": "I want to ask a dedicated expert for our campaign’s Teams channel which deadlines are coming up, drawing on the channel’s messages and shared files.",
+      "text": "A marketing lead in a campaign channel asks which deadlines are coming up and gets an answer drawn from the channel’s messages and shared files.",
       "options": ["outlook-prioritize-my-inbox", "copilot-memory", "planner-agent"]
     },
     {
@@ -544,23 +544,23 @@
       "feature": "channel-agent-teams",
       "title": "Meeting actions to tasks",
       "need": "I want to approve the AI summary of our channel meeting, then have tasks with reminders created in the channel for the agreed actions.",
-      "text": "After a channel meeting, a programme officer approves the agent's summary, then asks it to create tasks with reminders for the agreed actions.",
+      "text": "After a channel meeting, a programme officer approves the agent’s summary, then asks it to create tasks with reminders for the agreed actions.",
       "options": ["copilot-actions", "copilot-in-whiteboard", "teams-rooms-intelligent-speaker"]
     },
     {
       "id": "academy-tailored-copy",
       "feature": "copilot-academy",
       "title": "Tailored company academy",
-      "need": "I lead learning and development and want to copy Microsoft's ready-made Copilot learning paths in our learning platform, swap in our own and publish it to sales.",
-      "text": "A manufacturer's L&D lead duplicates the academy, swaps in company-specific learning paths and publishes it to the sales and operations groups.",
+      "need": "I lead learning and development and want to copy Microsoft’s ready-made Copilot learning paths in our learning platform, swap in our own and publish it to sales.",
+      "text": "A manufacturer’s L&D lead duplicates the academy, swaps in company-specific learning paths and publishes it to the sales and operations groups.",
       "options": ["copilot-success-kit", "champion-community", "copilot-prompt-gallery"]
     },
     {
       "id": "academy-licensed-staff-only",
       "feature": "copilot-academy",
       "title": "Match training to licences",
-      "need": "I'm our Knowledge admin and want Microsoft's curated Copilot courses available only to staff who actually have a Copilot licence.",
-      "text": "A university's Knowledge admin restricts the academy to Copilot-licensed staff, so learning matches who actually has Copilot.",
+      "need": "I’m our Knowledge admin and want Microsoft’s curated Copilot courses available only to staff who actually have a Copilot licence.",
+      "text": "A university’s Knowledge admin restricts the academy to Copilot-licensed staff, so learning matches who actually has Copilot.",
       "options": ["copilot-usage-reports", "restricted-access-control", "copilot-dashboard"]
     },
     {
@@ -575,7 +575,7 @@
       "id": "chat-client-call-prep",
       "feature": "copilot-chat",
       "title": "Prep for a client call",
-      "need": "I've got a call with a client in an hour and want a quick rundown of our recent emails and meetings with them, plus some talking points.",
+      "need": "I’ve got a call with a client in an hour and want a quick rundown of our recent emails and meetings with them, plus some talking points.",
       "text": "Ask for a summary of recent emails and meetings with a client, pointing to the account file with a slash, then draft talking points.",
       "options": ["copilot-in-teams-phone", "facilitator", "copilot-memory"]
     },
@@ -591,8 +591,8 @@
       "id": "chat-stakeholder-update",
       "feature": "copilot-chat",
       "title": "Draft a stakeholder update",
-      "need": "I want a plain-English status update based on this week's team meeting, then to adjust its tone and length with a couple of follow-up requests.",
-      "text": "A project officer asks for a plain-English status update from this week's team meeting, then refines the tone and length with follow-up requests.",
+      "need": "I want a plain-English status update based on this week’s team meeting, then to adjust its tone and length with a couple of follow-up requests.",
+      "text": "A project officer asks for a plain-English status update from this week’s team meeting, then refines the tone and length with follow-up requests.",
       "options": ["copilot-memory", "copilot-in-whiteboard", "outlook-coaching-by-copilot"]
     },
     {
@@ -608,14 +608,14 @@
       "feature": "copilot-chat",
       "title": "Name ideas for a programme",
       "need": "I need ten catchy name ideas for our new staff wellbeing programme, then want to narrow the shortlist in a quick back-and-forth.",
-      "text": "Ask Copilot Chat for name ideas with a line on each, then narrow the shortlist with follow-up requests such as 'make them shorter' or 'more playful'.",
+      "text": "Ask Copilot Chat for name ideas with a line on each, then narrow the shortlist with follow-up requests such as ‘make them shorter’ or ‘more playful’.",
       "options": ["copilot-search", "copilot-in-forms", "copilot-in-onedrive"]
     },
     {
       "id": "chat-explain-finance-term",
       "feature": "copilot-chat",
       "title": "Explain a finance term",
-      "need": "I've got a finance meeting soon and want a quick, plain-English explanation of what EBITDA means, with a simple example I can follow.",
+      "need": "I’ve got a finance meeting soon and want a quick, plain-English explanation of what EBITDA means, with a simple example I can follow.",
       "text": "Ask Copilot Chat for a plain-English explanation with a simple example. It can use the web to ground the answer, and you can keep asking follow-ups until it makes sense.",
       "options": ["copilot-memory", "copilot-prompt-gallery", "copilot-dashboard"]
     },
@@ -623,7 +623,7 @@
       "id": "chat-catch-up-after-sick-leave",
       "feature": "copilot-chat",
       "title": "Catch up after time away",
-      "need": "I've been off sick for three days and want one catch-up on what I missed across my email, Teams chats and meetings.",
+      "need": "I’ve been off sick for three days and want one catch-up on what I missed across my email, Teams chats and meetings.",
       "text": "Copilot Chat can draw on your emails, chats and meetings through Work IQ to summarise what happened while you were away and what still needs your attention.",
       "options": ["outlook-prioritize-my-inbox", "intelligent-recap", "copilot-in-loop"]
     },
@@ -631,31 +631,31 @@
       "id": "ccs-oversharing-blueprint",
       "feature": "copilot-controls",
       "title": "Pre-rollout oversharing check",
-      "need": "We're about to switch Copilot on, and I want Microsoft's step-by-step oversharing plan that sits inside its wider framework for securing, managing and measuring Copilot.",
-      "text": "A council's IT team works through the oversharing blueprint in the security and governance pillar before switching Copilot on for staff.",
+      "need": "We’re about to switch Copilot on, and I want Microsoft’s step-by-step oversharing plan that sits inside its wider framework for securing, managing and measuring Copilot.",
+      "text": "A council’s IT team works through the oversharing blueprint in the security and governance pillar before switching Copilot on for staff.",
       "options": ["semantic-index", "copilot-academy", "agent-registry"]
     },
     {
       "id": "ccs-agent-and-web-rules",
       "feature": "copilot-controls",
       "title": "Agent and web-search rules",
-      "need": "I'm setting rules for how staff build and use agents and whether Copilot can search the web, and I want Microsoft's management guidance from its overall Copilot governance framework.",
-      "text": "Using the management pillar's admin center scenarios, a retail IT admin decides how staff create and use agents and whether Copilot can search the web.",
+      "need": "I’m setting rules for how staff build and use agents and whether Copilot can search the web, and I want Microsoft’s management guidance from its overall Copilot governance framework.",
+      "text": "Using the management pillar’s admin center scenarios, a retail IT admin decides how staff create and use agents and whether Copilot can search the web.",
       "options": ["agent-builder", "copilot-search", "m365-admin-agent"]
     },
     {
       "id": "ccs-measurement-pillar",
       "feature": "copilot-controls",
       "title": "Proving adoption and value",
-      "need": "I want the measurement part of Microsoft's end-to-end Copilot governance framework, with its playbooks, so I can prove adoption and value to our executives.",
-      "text": "A change lead at a bank uses the measurement pillar's Copilot Dashboard and analytics playbooks to show executives how Copilot is being adopted.",
+      "need": "I want the measurement part of Microsoft’s end-to-end Copilot governance framework, with its playbooks, so I can prove adoption and value to our executives.",
+      "text": "A change lead at a bank uses the measurement pillar’s Copilot Dashboard and analytics playbooks to show executives how Copilot is being adopted.",
       "options": ["scenario-library", "copilot-academy", "frontier-program"]
     },
     {
       "id": "create-webinar-banner",
       "feature": "copilot-create",
       "title": "On-brand event banner",
-      "need": "I need a wide banner image for our customer webinar that sticks to our organisation's official colours, logo and style.",
+      "need": "I need a wide banner image for our customer webinar that sticks to our organisation’s official colours, logo and style.",
       "text": "A marketing coordinator describes a webinar banner and, if the organisation provides an official Brand Kit, gets a draft that stays on brand.",
       "options": ["copilot-pages", "copilot-in-whiteboard", "copilot-in-loop"]
     },
@@ -680,15 +680,15 @@
       "feature": "copilot-dashboard",
       "title": "Pre-rollout readiness check",
       "need": "I want a page of recommended steps before our rollout, like enabling Copilot Chat and activating agents, so I can decide what to tackle first.",
-      "text": "Before a rollout, a university IT lead checks the Readiness page's recommended steps, like enabling Copilot Chat and activating agents, to decide what to tackle first.",
+      "text": "Before a rollout, a university IT lead checks the Readiness page’s recommended steps, like enabling Copilot Chat and activating agents, to decide what to tackle first.",
       "options": ["frontier-program", "copilot-prompt-gallery", "data-access-governance-reports"]
     },
     {
       "id": "dash-team-adoption",
       "feature": "copilot-dashboard",
       "title": "Team adoption check-in",
-      "need": "I'm a sales manager with no admin rights, and I want to see how often my own team uses Copilot so I know where some coaching could help.",
-      "text": "A sales manager reviews her group's adoption metrics to see how often the team uses Copilot and where coaching might help.",
+      "need": "I’m a sales manager with no admin rights, and I want to see how often my own team uses Copilot so I know where some coaching could help.",
+      "text": "A sales manager reviews her group’s adoption metrics to see how often the team uses Copilot and where coaching might help.",
       "options": ["copilot-academy", "champion-community", "planner-agent"]
     },
     {
@@ -719,7 +719,7 @@
       "id": "edge-skim-web-report",
       "feature": "copilot-in-edge",
       "title": "Skim before you read",
-      "need": "I've just opened a very long report on a website and want a quick summary beside it before deciding whether to read the whole thing.",
+      "need": "I’ve just opened a very long report on a website and want a quick summary beside it before deciding whether to read the whole thing.",
       "text": "A policy analyst opens a long report on the web and asks Copilot to summarise it before deciding whether to read the full text.",
       "options": ["outlook-summary-by-copilot", "copilot-in-word", "copilot-in-stream-clipchamp"]
     },
@@ -735,7 +735,7 @@
       "id": "edge-webinar-video-summary",
       "feature": "copilot-in-edge",
       "title": "Webinar video recap",
-      "need": "I'm watching an hour-long product webinar on a vendor's website and want the key points pulled out beside the video, so I don't have to sit through it all.",
+      "need": "I’m watching an hour-long product webinar on a vendor’s website and want the key points pulled out beside the video, so I don’t have to sit through it all.",
       "text": "A new starter watching a long product webinar online asks Copilot in the Edge side pane to summarise the video, which works when the video has a transcript or captions.",
       "options": ["copilot-in-onedrive", "click-to-do", "copilot-pages"]
     },
@@ -743,7 +743,7 @@
       "id": "edge-question-guidance-page",
       "feature": "copilot-in-edge",
       "title": "Questions about a web page",
-      "need": "I'm reading a long government guidance page in my browser and want to ask which rules apply to our casual staff, right beside the page.",
+      "need": "I’m reading a long government guidance page in my browser and want to ask which rules apply to our casual staff, right beside the page.",
       "text": "A payroll officer signed in with a work account asks Copilot in the Edge side pane which parts of a government guidance page apply to casual staff, with enterprise data protection applied.",
       "options": ["copilot-in-sharepoint", "channel-agent-teams", "copilot-voice"]
     },
@@ -751,7 +751,7 @@
       "id": "forms-pulse-wording-check",
       "feature": "copilot-in-forms",
       "title": "Pulse survey check",
-      "need": "I'm sending an employee pulse survey and want the questions drafted for me, then checked for leading or double-barrelled wording.",
+      "need": "I’m sending an employee pulse survey and want the questions drafted for me, then checked for leading or double-barrelled wording.",
       "text": "An HR partner describes an employee pulse survey, lets Copilot draft the questions, then asks it to review them for leading or double-barrelled wording before sending.",
       "options": ["outlook-coaching-by-copilot", "copilot-in-whiteboard", "copilot-prompt-gallery"]
     },
@@ -759,8 +759,8 @@
       "id": "forms-fractions-quiz",
       "feature": "copilot-in-forms",
       "title": "Class quiz in minutes",
-      "need": "I want a quick multiple-choice quiz on this week's fractions topic that my students can answer online, ready for me to tweak.",
-      "text": "A teacher describes this week's topic and Copilot drafts a quiz with questions and answer options, ready to keep, refine or regenerate.",
+      "need": "I want a quick multiple-choice quiz on this week’s fractions topic that my students can answer online, ready for me to tweak.",
+      "text": "A teacher describes this week’s topic and Copilot drafts a quiz with questions and answer options, ready to keep, refine or regenerate.",
       "options": ["copilot-in-onenote", "copilot-in-whiteboard", "copilot-in-stream-clipchamp"]
     },
     {
@@ -783,7 +783,7 @@
       "id": "loop-campaign-page-changes",
       "feature": "copilot-in-loop",
       "title": "Recap page changes",
-      "need": "I've made lots of edits to our shared campaign planning page this week and want them summarised in one update my colleagues can read.",
+      "need": "I’ve made lots of edits to our shared campaign planning page this week and want them summarised in one update my colleagues can read.",
       "text": "A marketing lead asks Copilot to capture and summarise the updates they made to the campaign planning page in the Recap pane, where colleagues can read them.",
       "options": ["copilot-in-whiteboard", "intelligent-recap", "copilot-in-teams-chats-channels"]
     },
@@ -807,15 +807,15 @@
       "id": "loop-work-answer-to-workspace",
       "feature": "copilot-in-loop",
       "title": "Work answer for the team",
-      "need": "I want to ask about the decisions in last month's project emails and insert the answer into our team's shared workspace for everyone to edit.",
-      "text": "Copilot's chat in Loop answers work questions as well as web ones, and you can insert the answer onto the page, where colleagues can read it and keep building on it.",
+      "need": "I want to ask about the decisions in last month’s project emails and insert the answer into our team’s shared workspace for everyone to edit.",
+      "text": "Copilot’s chat in Loop answers work questions as well as web ones, and you can insert the answer onto the page, where colleagues can read it and keep building on it.",
       "options": ["copilot-in-onedrive", "copilot-in-whiteboard", "copilot-actions"]
     },
     {
       "id": "onedrive-compare-proposals",
       "feature": "copilot-in-onedrive",
       "title": "Compare supplier proposals",
-      "need": "I've got two supplier proposals saved in my personal files and want the key differences in price and delivery, without opening both.",
+      "need": "I’ve got two supplier proposals saved in my personal files and want the key differences in price and delivery, without opening both.",
       "text": "A procurement officer selects two supplier proposals and asks Copilot to compare them and list the key differences in price terms and delivery commitments.",
       "options": ["copilot-in-stream-clipchamp", "copilot-in-forms", "outlook-summary-by-copilot"]
     },
@@ -856,14 +856,14 @@
       "feature": "copilot-in-onenote",
       "title": "Lesson outline",
       "need": "My lesson ideas are scattered through my class notes, and I want them analysed and shaped into an outline for the first class of term.",
-      "text": "A teacher highlights scattered lesson ideas and asks Copilot to analyse them, then draft a presentation outline for the term's first class.",
+      "text": "A teacher highlights scattered lesson ideas and asks Copilot to analyse them, then draft a presentation outline for the term’s first class.",
       "options": ["copilot-in-forms", "copilot-create", "copilot-in-stream-clipchamp"]
     },
     {
       "id": "onenote-event-plan",
       "feature": "copilot-in-onenote",
       "title": "Event plan brainstorm",
-      "need": "I've jotted venue and catering ideas in my notes and want an event plan drafted from them, plus a to-do list of what to book next.",
+      "need": "I’ve jotted venue and catering ideas in my notes and want an event plan drafted from them, plus a to-do list of what to book next.",
       "text": "An events coordinator jots venue and catering ideas, then asks Copilot to brainstorm an event plan and a task list of what to book next.",
       "options": ["copilot-in-forms", "copilot-create", "copilot-in-outlook"]
     },
@@ -871,39 +871,39 @@
       "id": "onenote-offsite-agenda",
       "feature": "copilot-in-onenote",
       "title": "Agenda from rough notes",
-      "need": "I've got a page of rough ideas for next month's team offsite in my notes and want a meeting agenda drafted from them.",
+      "need": "I’ve got a page of rough ideas for next month’s team offsite in my notes and want a meeting agenda drafted from them.",
       "text": "Point Copilot at your ideas page and ask it to draft a meeting agenda, then have it pull any follow-ups into a task list.",
       "options": ["facilitator", "copilot-in-forms", "copilot-in-stream-clipchamp"]
     },
     {
       "id": "outlook-flag-manager-mail",
       "feature": "copilot-in-outlook",
-      "title": "Flag the boss's emails",
+      "title": "Flag the boss’s emails",
       "need": "I want every unread email from my manager flagged before stand-up, so I answer those requests first.",
-      "text": "A regional sales lead asks Copilot to flag all unread emails from their manager before a stand-up, so the boss's requests get answered first.",
+      "text": "A regional sales lead asks Copilot to flag all unread emails from their manager before a stand-up, so the boss’s requests get answered first.",
       "options": ["copilot-in-teams-chats-channels", "copilot-search", "copilot-in-sharepoint"]
     },
     {
       "id": "outlook-leave-auto-reply",
       "feature": "copilot-in-outlook",
       "title": "Automatic reply for leave",
-      "need": "I'm on leave next Friday and want an out-of-office reply set for that day, without digging through settings menus.",
+      "need": "I’m on leave next Friday and want an out-of-office reply set for that day, without digging through settings menus.",
       "text": "A school administrator taking leave next Friday asks Copilot to set an automatic reply for that day, without digging through settings menus.",
       "options": ["intelligent-call-delegation", "copilot-memory", "teams-phone-agent"]
     },
     {
       "id": "outlook-tomorrow-clash",
       "feature": "copilot-in-outlook",
-      "title": "Plan tomorrow's calendar",
-      "need": "I want to know what's on my calendar tomorrow and get a note drafted asking to move a meeting that clashes.",
-      "text": "Before a busy day, a finance controller asks Copilot what's on their calendar tomorrow, then has it draft a note asking to reschedule a clash.",
+      "title": "Plan tomorrow’s calendar",
+      "need": "I want to know what’s on my calendar tomorrow and get a note drafted asking to move a meeting that clashes.",
+      "text": "Before a busy day, a finance controller asks Copilot what’s on their calendar tomorrow, then has it draft a note asking to reschedule a clash.",
       "options": ["facilitator", "copilot-in-teams-meetings", "planner-agent"]
     },
     {
       "id": "outlook-draft-supplier-news",
       "feature": "copilot-in-outlook",
       "title": "Draft a new email",
-      "need": "I need to tell my team we've picked the new cleaning supplier and must sign by Friday, and want a draft message I can make shorter or longer.",
+      "need": "I need to tell my team we’ve picked the new cleaning supplier and must sign by Friday, and want a draft message I can make shorter or longer.",
       "text": "Start a new message and choose Draft (Draft with Copilot in classic Outlook). Copilot writes the email, and you can make it shorter, longer or change the tone before you keep it.",
       "options": ["copilot-in-word", "copilot-create", "copilot-prompt-gallery"]
     },
@@ -919,7 +919,7 @@
       "id": "outlook-director-mail-catch-up",
       "feature": "copilot-in-outlook",
       "title": "Catch up on a busy inbox",
-      "need": "I'm back from a conference and want to ask what my director emailed me about this week, then get a reply started for the most urgent one.",
+      "need": "I’m back from a conference and want to ask what my director emailed me about this week, then get a reply started for the most urgent one.",
       "text": "Ask Copilot in Outlook about your messages, such as what your director sent this week, then have it draft a reply you can review and edit before sending.",
       "options": ["copilot-in-teams-chats-channels", "channel-agent-teams", "copilot-memory"]
     },
@@ -927,8 +927,8 @@
       "id": "sharepoint-project-catch-up",
       "feature": "copilot-in-sharepoint",
       "title": "Catch up on a project",
-      "need": "I'm back from leave and want to know what has changed across our project site's pages, lists and document libraries.",
-      "text": "A programme manager back from leave asks Copilot to catch them up on the project site's pages, lists and libraries.",
+      "need": "I’m back from leave and want to know what has changed across our project site’s pages, lists and document libraries.",
+      "text": "A programme manager back from leave asks Copilot to catch them up on the project site’s pages, lists and libraries.",
       "options": ["copilot-in-loop", "copilot-in-teams-chats-channels", "outlook-summary-by-copilot"]
     },
     {
@@ -942,9 +942,9 @@
     {
       "id": "sharepoint-policy-site-question",
       "feature": "copilot-in-sharepoint",
-      "title": "Ask the site's agent",
+      "title": "Ask the site’s agent",
       "need": "I want to ask our policy site where the leave procedure lives, instead of searching through each document library myself.",
-      "text": "A council employee asks the policy site's agent where the leave procedure lives, rather than searching library by library.",
+      "text": "A council employee asks the policy site’s agent where the leave procedure lives, rather than searching library by library.",
       "options": ["agent-builder", "copilot-in-loop", "copilot-in-stream-clipchamp"]
     },
     {
@@ -959,7 +959,7 @@
       "id": "video-onboarding-leave-jump",
       "feature": "copilot-in-stream-clipchamp",
       "title": "Onboarding video Q&A",
-      "need": "I'm watching a recorded onboarding session and want to jump straight to the part where they explain the leave policy.",
+      "need": "I’m watching a recorded onboarding session and want to jump straight to the part where they explain the leave policy.",
       "text": "A new starter opens a recorded onboarding session, asks Copilot where leave policy was covered and jumps straight to that timestamp.",
       "options": ["copilot-in-teams-phone", "copilot-search", "employee-self-service-agent"]
     },
@@ -983,15 +983,15 @@
       "id": "tchat-back-from-leave",
       "feature": "copilot-in-teams-chats-channels",
       "title": "What did I miss?",
-      "need": "I'm back from two weeks' leave and want to know what happened in my team's group chat, with a way to check the original messages.",
-      "text": "A ward manager back from two weeks off asks Copilot in the team's group chat what she missed, then clicks a source to check the rota change.",
+      "need": "I’m back from two weeks’ leave and want to know what happened in my team’s group chat, with a way to check the original messages.",
+      "text": "A ward manager back from two weeks off asks Copilot in the team’s group chat what she missed, then clicks a source to check the rota change.",
       "options": ["outlook-summary-by-copilot", "intelligent-recap", "copilot-in-onenote"]
     },
     {
       "id": "tchat-long-channel-thread",
       "feature": "copilot-in-teams-chats-channels",
       "title": "Summarise a channel thread",
-      "need": "Our team's channel has a 90-reply campaign-launch thread, and I want its decisions and action items before the review without reading every reply.",
+      "need": "Our team’s channel has a 90-reply campaign-launch thread, and I want its decisions and action items before the review without reading every reply.",
       "text": "A marketing lead opens Copilot on a long campaign-launch thread in a channel and sees the decisions and action items before the review.",
       "options": ["outlook-summary-by-copilot", "copilot-in-loop", "teams-meeting-recap"]
     },
@@ -999,8 +999,8 @@
       "id": "tchat-last-month-agreement",
       "feature": "copilot-in-teams-chats-channels",
       "title": "Scope to last month",
-      "need": "I want to know what we agreed in our team's group chat last month about delivery dates, ignoring everything said since.",
-      "text": "A council project officer asks in the team's group chat, 'What did we agree last month about delivery dates?', so Copilot reads just that time frame.",
+      "need": "I want to know what we agreed in our team’s group chat last month about delivery dates, ignoring everything said since.",
+      "text": "A council project officer asks in the team’s group chat, ‘What did we agree last month about delivery dates?’, so Copilot reads just that time frame.",
       "options": ["copilot-memory", "outlook-prioritize-my-inbox", "copilot-in-teams-phone"]
     },
     {
@@ -1008,7 +1008,7 @@
       "feature": "copilot-in-teams-chats-channels",
       "title": "Gather shared links",
       "need": "Our project group chat is full of links people posted over the past month, and I want a list of them without scrolling back through everything.",
-      "text": "A project coordinator opens Copilot in the team's group chat, asks 'What links were shared?', and gets a list with sources that jump back to each message.",
+      "text": "A project coordinator opens Copilot in the team’s group chat, asks ‘What links were shared?’, and gets a list with sources that jump back to each message.",
       "options": ["copilot-in-edge", "copilot-in-onenote", "copilot-pages"]
     },
     {
@@ -1016,22 +1016,22 @@
       "feature": "copilot-in-teams-chats-channels",
       "title": "What one colleague said",
       "need": "Our supplier contact Mei has posted a lot in a busy group chat about the delivery change, and I just want her points pulled together.",
-      "text": "A logistics coordinator asks Copilot in the group chat 'What did Mei say?' and gets her points summarised, with sources linking back to the original messages.",
+      "text": "A logistics coordinator asks Copilot in the group chat ‘What did Mei say?’ and gets her points summarised, with sources linking back to the original messages.",
       "options": ["teams-rooms-intelligent-speaker", "intelligent-recap", "copilot-in-outlook"]
     },
     {
       "id": "tmeet-late-join",
       "feature": "copilot-in-teams-meetings",
       "title": "Late-join catch-up",
-      "need": "I've joined our project meeting ten minutes late and want to quietly get up to speed without asking anyone to repeat themselves.",
-      "text": "An operations manager joins a project meeting ten minutes late, accepts Copilot's offer to catch up, and joins the discussion without asking anyone to repeat themselves.",
+      "need": "I’ve joined our project meeting ten minutes late and want to quietly get up to speed without asking anyone to repeat themselves.",
+      "text": "An operations manager joins a project meeting ten minutes late, accepts Copilot’s offer to catch up, and joins the discussion without asking anyone to repeat themselves.",
       "options": ["teams-meeting-recap", "interpreter", "intelligent-call-delegation"]
     },
     {
       "id": "tmeet-roadmap-disagreements",
       "feature": "copilot-in-teams-meetings",
       "title": "Find the disagreements",
-      "need": "I'm in a heated roadmap meeting and want to privately see where people disagree, plus questions I could ask to move things forward.",
+      "need": "I’m in a heated roadmap meeting and want to privately see where people disagree, plus questions I could ask to move things forward.",
       "text": "A product manager in a heated roadmap discussion privately asks Copilot where the team disagrees and what questions could move things forward, then steers the group.",
       "options": ["copilot-in-whiteboard", "intelligent-recap", "copilot-memory"]
     },
@@ -1046,8 +1046,8 @@
     {
       "id": "tmeet-colleague-response",
       "feature": "copilot-in-teams-meetings",
-      "title": "Check a colleague's response",
-      "need": "I'm in a supplier review meeting and want to quietly check how our finance director responded to the pricing proposal earlier, without interrupting.",
+      "title": "Check a colleague’s response",
+      "need": "I’m in a supplier review meeting and want to quietly check how our finance director responded to the pricing proposal earlier, without interrupting.",
       "text": "During the meeting, a procurement lead privately asks Copilot how the finance director responded to the proposal and gets a summary of her points from the discussion so far.",
       "options": ["teams-rooms-intelligent-speaker", "intelligent-recap", "copilot-in-outlook"]
     },
@@ -1055,7 +1055,7 @@
       "id": "tmeet-pros-cons-table",
       "feature": "copilot-in-teams-meetings",
       "title": "Pros and cons table mid-meeting",
-      "need": "I'm halfway through our options workshop and want every idea raised so far set out in a table with its pros and cons that I can open in Excel.",
+      "need": "I’m halfway through our options workshop and want every idea raised so far set out in a table with its pros and cons that I can open in Excel.",
       "text": "Partway through a workshop, a project lead asks Copilot to create a table of the ideas discussed with their pros and cons, then exports it to Excel to keep working.",
       "options": ["copilot-in-excel", "copilot-in-whiteboard", "teams-meeting-recap"]
     },
@@ -1071,15 +1071,15 @@
       "id": "tphone-call-transfer-notes",
       "feature": "copilot-in-teams-phone",
       "title": "Smooth call transfers",
-      "need": "I'm transferring a transcribed customer call to a specialist and want them briefed, so the customer doesn't have to explain the whole problem again.",
-      "text": "Transfer a transcribed customer call to a specialist and Copilot drafts the transfer notes, so the customer isn't asked to repeat the whole problem.",
+      "need": "I’m transferring a transcribed customer call to a specialist and want them briefed, so the customer doesn’t have to explain the whole problem again.",
+      "text": "Transfer a transcribed customer call to a specialist and Copilot drafts the transfer notes, so the customer isn’t asked to repeat the whole problem.",
       "options": ["intelligent-call-delegation", "interpreter", "outlook-summary-by-copilot"]
     },
     {
       "id": "tphone-candidate-screen",
       "feature": "copilot-in-teams-phone",
       "title": "Candidate screening call",
-      "need": "I'm on a phone screening call with a candidate and want suggested follow-up questions and a list of action items before they hang up.",
+      "need": "I’m on a phone screening call with a candidate and want suggested follow-up questions and a list of action items before they hang up.",
       "text": "A recruiter selects Copilot mid-call to get suggested follow-up questions and a list of action items before the candidate hangs up.",
       "options": ["intelligent-call-delegation", "copilot-voice", "copilot-in-forms"]
     },
@@ -1087,8 +1087,8 @@
       "id": "tphone-unresolved-questions",
       "feature": "copilot-in-teams-phone",
       "title": "Find the unresolved questions",
-      "need": "I've just finished a long phone call with a resident and want to ask which questions were asked, answered and left open, so I can plan the callback without replaying it.",
-      "text": "A council service officer opens a call recap and asks 'What questions were asked, answered, and unresolved?' to plan the callback without replaying the whole call.",
+      "need": "I’ve just finished a long phone call with a resident and want to ask which questions were asked, answered and left open, so I can plan the callback without replaying it.",
+      "text": "A council service officer opens a call recap and asks ‘What questions were asked, answered, and unresolved?’ to plan the callback without replaying the whole call.",
       "options": ["teams-phone-agent", "copilot-in-stream-clipchamp", "outlook-summary-by-copilot"]
     },
     {
@@ -1103,7 +1103,7 @@
       "id": "whiteboard-class-ideas",
       "feature": "copilot-in-whiteboard",
       "title": "Class brainstorm kick-start",
-      "need": "My class's brainstorm has stalled, and I want fresh idea suggestions to add as sticky notes on the board we're all using.",
+      "need": "My class’s brainstorm has stalled, and I want fresh idea suggestions to add as sticky notes on the board we’re all using.",
       "text": "A teacher enters a prompt, inserts the best suggested ideas as sticky notes and uses Generate more when the class needs fresh angles.",
       "options": ["copilot-in-onenote", "copilot-create", "copilot-in-loop"]
     },
@@ -1112,14 +1112,14 @@
       "feature": "copilot-in-whiteboard",
       "title": "Campaign workshop recap",
       "need": "I want the sticky notes from our campaign brainstorm written up as an editable summary I can share with the wider team.",
-      "text": "A marketing manager summarises a campaign brainstorm's sticky notes into an editable Loop component and shares it with the wider team.",
+      "text": "A marketing manager summarises a campaign brainstorm’s sticky notes into an editable Loop component and shares it with the wider team.",
       "options": ["intelligent-recap", "copilot-in-teams-meetings", "copilot-in-forms"]
     },
     {
       "id": "whiteboard-risk-ideas",
       "feature": "copilot-in-whiteboard",
       "title": "More ideas for a risk session",
-      "need": "We're mapping project risks with sticky notes on a shared board, and I want extra ideas added for risks we haven't thought of yet.",
+      "need": "We’re mapping project risks with sticky notes on a shared board, and I want extra ideas added for risks we haven’t thought of yet.",
       "text": "Enter a prompt in Suggest and Copilot offers ideas you can insert onto the board as sticky notes, then generate more when you need fresh angles.",
       "options": ["copilot-in-loop", "copilot-in-onenote", "copilot-in-forms"]
     },
@@ -1127,7 +1127,7 @@
       "id": "memory-writing-preferences",
       "feature": "copilot-memory",
       "title": "Standing writing preferences",
-      "need": "I'm tired of telling Copilot to lead with the headline number, use Australian spelling and keep it brief every single time I ask.",
+      "need": "I’m tired of telling Copilot to lead with the headline number, use Australian spelling and keep it brief every single time I ask.",
       "text": "A finance analyst writes custom instructions once: lead with the headline number, use Australian spelling, keep commentary brief. Copilot applies them to later answers.",
       "options": ["think-deeper", "copilot-pages", "copilot-search"]
     },
@@ -1151,7 +1151,7 @@
       "id": "mobile-rooftop-equipment",
       "feature": "copilot-mobile-app",
       "title": "Hands-free on site",
-      "need": "I'm on a rooftop checking an air-conditioning unit with only my phone, and I want to show it to Copilot and talk it through hands free.",
+      "need": "I’m on a rooftop checking an air-conditioning unit with only my phone, and I want to show it to Copilot and talk it through hands free.",
       "text": "A facilities technician on site shares their camera with Vision and talks to Copilot hands-free about the equipment in front of them.",
       "options": ["copilot-app-windows", "copilot-in-teams-phone", "click-to-do"]
     },
@@ -1159,15 +1159,15 @@
       "id": "mobile-cafe-client-record",
       "feature": "copilot-mobile-app",
       "title": "Capture client conversations",
-      "need": "I'm meeting a client face to face at a cafe and, with their permission, want my phone to capture the chat so I get a transcript and summary later.",
-      "text": "Where the app offers it, a consultant uses Record, with the client's permission, to capture an in-person meeting, then reads the transcript and summary afterwards.",
+      "need": "I’m meeting a client face to face at a cafe and, with their permission, want my phone to capture the chat so I get a transcript and summary later.",
+      "text": "Where the app offers it, a consultant uses Record, with the client’s permission, to capture an in-person meeting, then reads the transcript and summary afterwards.",
       "options": ["copilot-in-teams-meetings", "teams-rooms-intelligent-speaker", "facilitator"]
     },
     {
       "id": "mobile-walk-to-client",
       "feature": "copilot-mobile-app",
       "title": "Voice chat between visits",
-      "need": "I'm walking from the car park to my next client visit and want to talk through my preparation with Copilot on my phone, hands free.",
+      "need": "I’m walking from the car park to my next client visit and want to talk through my preparation with Copilot on my phone, hands free.",
       "text": "A regional sales manager holds a hands-free voice conversation with Copilot to prepare for the next client visit while walking in from the car.",
       "options": ["hey-copilot", "copilot-key", "copilot-in-teams-phone"]
     },
@@ -1176,7 +1176,7 @@
       "feature": "copilot-notebooks",
       "title": "Project knowledge hub",
       "need": "I want our project plans, meeting notes and key emails gathered in one place, so I can ask about open risks and who owns each.",
-      "text": "A programme manager adds the project's plans, meeting notes and key emails as references, then asks for open risks and who owns each.",
+      "text": "A programme manager adds the project’s plans, meeting notes and key emails as references, then asks for open risks and who owns each.",
       "options": ["copilot-pages", "copilot-memory", "copilot-in-whiteboard"]
     },
     {
@@ -1191,7 +1191,7 @@
       "id": "notebooks-regulation-audio",
       "feature": "copilot-notebooks",
       "title": "Audio briefing",
-      "need": "I've gathered a set of new regulations in one place and want to listen to the key points before briefing my director.",
+      "need": "I’ve gathered a set of new regulations in one place and want to listen to the key points before briefing my director.",
       "text": "A policy officer adds the new regulations as references and plays the audio overview to grasp the key points before briefing her director.",
       "options": ["intelligent-recap", "copilot-in-stream-clipchamp", "copilot-in-teams-phone"]
     },
@@ -1199,15 +1199,15 @@
       "id": "notebooks-interview-themes",
       "feature": "copilot-notebooks",
       "title": "Themes across interviews",
-      "need": "I'll be collecting customer interview notes in one place over the next month and want to keep asking which themes keep coming up.",
-      "text": "Add each set of interview notes as references, then ask Copilot to find recurring themes, with answers based only on the sources you've gathered.",
+      "need": "I’ll be collecting customer interview notes in one place over the next month and want to keep asking which themes keep coming up.",
+      "text": "Add each set of interview notes as references, then ask Copilot to find recurring themes, with answers based only on the sources you’ve gathered.",
       "options": ["copilot-pages", "copilot-in-whiteboard", "copilot-memory"]
     },
     {
       "id": "notebooks-hybrid-work-map",
       "feature": "copilot-notebooks",
       "title": "Mind map of research",
-      "need": "I've pulled together a dozen articles and reports on hybrid work and want a visual map of how the main ideas connect.",
+      "need": "I’ve pulled together a dozen articles and reports on hybrid work and want a visual map of how the main ideas connect.",
       "text": "Gather the articles and reports as references, then ask Copilot for a mind map that shows how the main ideas and themes link together.",
       "options": ["copilot-pages", "copilot-in-onedrive", "copilot-search"]
     },
@@ -1215,15 +1215,15 @@
       "id": "pages-kickoff-brief",
       "feature": "copilot-pages",
       "title": "Kick-off brief",
-      "need": "I've got a solid project brief from Copilot in chat, and now I want the team to refine the scope and owners with me in one shared, editable space.",
-      "text": "Pin Copilot's draft project brief to a Page, then invite the team to refine scope and owners together.",
+      "need": "I’ve got a solid project brief from Copilot in chat, and now I want the team to refine the scope and owners with me in one shared, editable space.",
+      "text": "Pin Copilot’s draft project brief to a Page, then invite the team to refine scope and owners together.",
       "options": ["copilot-memory", "copilot-prompt-gallery", "copilot-in-forms"]
     },
     {
       "id": "pages-supplier-table",
       "feature": "copilot-pages",
       "title": "Vendor comparison",
-      "need": "I want Copilot's comparison of our shortlisted suppliers kept as a table that procurement and finance can keep editing together.",
+      "need": "I want Copilot’s comparison of our shortlisted suppliers kept as a table that procurement and finance can keep editing together.",
       "text": "Ask Copilot to compare shortlisted suppliers on cost, support and risk, then keep the table on a Page where procurement and finance can edit it together.",
       "options": ["copilot-in-onedrive", "copilot-memory", "copilot-in-forms"]
     },
@@ -1231,7 +1231,7 @@
       "id": "pages-meeting-actions",
       "feature": "copilot-pages",
       "title": "Meeting follow-up",
-      "need": "I've got a meeting summary from Copilot in chat, and I want its action items moved somewhere the whole team can keep updating.",
+      "need": "I’ve got a meeting summary from Copilot in chat, and I want its action items moved somewhere the whole team can keep updating.",
       "text": "A team lead turns action items from a meeting summary into a shared Page the whole team can update.",
       "options": ["copilot-in-stream-clipchamp", "copilot-search", "copilot-actions"]
     },
@@ -1239,7 +1239,7 @@
       "id": "pages-conference-run-sheet",
       "feature": "copilot-pages",
       "title": "Co-edit a run sheet",
-      "need": "I want to keep building on Copilot's answer about our conference run sheet, add a table, and co-edit it live with two colleagues.",
+      "need": "I want to keep building on Copilot’s answer about our conference run sheet, add a table, and co-edit it live with two colleagues.",
       "text": "Open the answer in a Page beside chat, keep refining it with Copilot, add a table and share it so colleagues can co-edit in real time. Later you can convert it to Word or PDF.",
       "options": ["copilot-create", "copilot-memory", "copilot-search"]
     },
@@ -1263,7 +1263,7 @@
       "id": "gallery-org-onboarding-starters",
       "feature": "copilot-prompt-gallery",
       "title": "Starter prompts for new hires",
-      "need": "I'm an IT admin and want ready-made onboarding requests that our new-starter team can find and try right inside Copilot.",
+      "need": "I’m an IT admin and want ready-made onboarding requests that our new-starter team can find and try right inside Copilot.",
       "text": "An IT admin saves prompts for common onboarding questions and shares them to the new-starter team in Teams, so everyone in it can find them under Team prompts.",
       "options": ["copilot-success-kit", "copilot-academy", "scenario-library"]
     },
@@ -1272,7 +1272,7 @@
       "feature": "copilot-search",
       "title": "Find that proposal",
       "need": "I need the Contoso renewal email thread, the proposal file and the Teams chat about it, all in one list of results.",
-      "text": "A sales rep searches for 'Contoso renewal' and finds the email thread, the proposal file and the Teams chat in one results page.",
+      "text": "A sales rep searches for ‘Contoso renewal’ and finds the email thread, the proposal file and the Teams chat in one results page.",
       "options": ["copilot-in-onedrive", "outlook-summary-by-copilot", "copilot-in-teams-chats-channels"]
     },
     {
@@ -1296,14 +1296,14 @@
       "feature": "copilot-search",
       "title": "Find a link in a chat",
       "need": "I remember someone sharing the updated travel policy link in a Teams chat last month, but not who sent it or which chat it was in.",
-      "text": "One search in the Copilot app looks across chats as well as emails, files and meetings, so you can find the message even when you've forgotten who sent it.",
+      "text": "One search in the Copilot app looks across chats as well as emails, files and meetings, so you can find the message even when you’ve forgotten who sent it.",
       "options": ["copilot-memory", "copilot-in-onedrive", "copilot-in-stream-clipchamp"]
     },
     {
       "id": "successkit-it-readiness",
       "feature": "copilot-success-kit",
       "title": "IT readiness planning",
-      "need": "I'm the IT lead preparing for Copilot and want Microsoft's downloadable technical readiness guide, plus guidance on deciding who gets licences first.",
+      "need": "I’m the IT lead preparing for Copilot and want Microsoft’s downloadable technical readiness guide, plus guidance on deciding who gets licences first.",
       "text": "An IT lead at a council works through the Technical Readiness Guide, then uses the licence allocation guide to decide who gets Copilot first.",
       "options": ["frontier-program", "copilot-academy", "agent-store"]
     },
@@ -1320,7 +1320,7 @@
       "feature": "copilot-success-kit",
       "title": "Executive sponsor briefing",
       "need": "Our chief operating officer wants a short Microsoft guide for leaders on what a Copilot rollout involves before agreeing to sponsor it.",
-      "text": "A hospital's chief operating officer reads the Implementation Summary Guide for Leaders to understand what a Copilot rollout involves before backing the programme.",
+      "text": "A hospital’s chief operating officer reads the Implementation Summary Guide for Leaders to understand what a Copilot rollout involves before backing the programme.",
       "options": ["copilot-dashboard", "copilot-wave-3", "champion-community"]
     },
     {
@@ -1336,7 +1336,7 @@
       "feature": "copilot-usage-reports",
       "title": "Launch momentum tracking",
       "need": "We just ran a month-long awareness campaign, and I want to check in the admin center whether daily Copilot activity rose across Word, Teams and Outlook.",
-      "text": "A retailer's change manager runs a Copilot awareness month, then uses the trend view to see whether daily activity rises across apps.",
+      "text": "A retailer’s change manager runs a Copilot awareness month, then uses the trend view to see whether daily activity rises across apps.",
       "options": ["copilot-success-kit", "scenario-library", "copilot-in-excel"]
     },
     {
@@ -1344,30 +1344,30 @@
       "feature": "copilot-usage-reports",
       "title": "Chat-only rollout check",
       "need": "I want to count, in the admin center, how many staff without a paid Copilot licence use the free chat, and get a tip for lifting that number.",
-      "text": "A council's digital team checks how many unlicensed staff use Copilot Chat, then follows the recommendation card's tip to pin Copilot in apps like Teams and Outlook.",
+      "text": "A council’s digital team checks how many unlicensed staff use Copilot Chat, then follows the recommendation card’s tip to pin Copilot in apps like Teams and Outlook.",
       "options": ["copilot-chat", "copilot-app", "copilot-key"]
     },
     {
       "id": "notranscript-hr-case",
       "feature": "copilot-without-transcript",
       "title": "Confidential HR meeting",
-      "need": "I'm running a sensitive HR case meeting and want AI notes and tasks during it, but nothing transcribed or recorded.",
-      "text": "An HR partner sets the meeting to 'Only during the meeting', then starts Copilot for notes and tasks on a sensitive case without a transcript or recording.",
+      "need": "I’m running a sensitive HR case meeting and want AI notes and tasks during it, but nothing transcribed or recorded.",
+      "text": "An HR partner sets the meeting to ‘Only during the meeting’, then starts Copilot for notes and tasks on a sensitive case without a transcript or recording.",
       "options": ["intelligent-recap", "teams-meeting-recap", "purview-for-copilot"]
     },
     {
       "id": "notranscript-contract-huddle",
       "feature": "copilot-without-transcript",
       "title": "Contract strategy huddle",
-      "need": "We're holding an internal contract-strategy huddle, and I want AI to list our tasks live while making sure no transcript is created automatically.",
-      "text": "Finance leads choose 'Only during the meeting' for an internal contract-strategy huddle, so Copilot can list tasks live while nothing is transcribed automatically.",
+      "need": "We’re holding an internal contract-strategy huddle, and I want AI to list our tasks live while making sure no transcript is created automatically.",
+      "text": "Finance leads choose ‘Only during the meeting’ for an internal contract-strategy huddle, so Copilot can list tasks live while nothing is transcribed automatically.",
       "options": ["teams-rooms-intelligent-speaker", "planner-agent", "enterprise-data-protection"]
     },
     {
       "id": "notranscript-incident-review",
       "feature": "copilot-without-transcript",
       "title": "Clinical incident review",
-      "need": "We're partway through a clinical incident review and I want AI to start capturing notes and tasks, but we can't have a transcript or recording running.",
+      "need": "We’re partway through a clinical incident review and I want AI to start capturing notes and tasks, but we can’t have a transcript or recording running.",
       "text": "A hospital quality team reviewing an incident starts Copilot partway through to capture notes and tasks, without a transcript or recording being started.",
       "options": ["copilot-in-onenote", "interpreter", "teams-meeting-recap"]
     },
@@ -1375,8 +1375,8 @@
       "id": "sdk-hr-policy-multichannel",
       "feature": "m365-agents-sdk",
       "title": "HR policy assistant",
-      "need": "I'm a C# developer building one HR policy assistant on our chosen AI service, and I need it to run in Teams and on our intranet from the same code.",
-      "text": "An HR developer builds one policy-answering assistant on the company's chosen AI service and publishes it to Teams and the intranet website from the same code.",
+      "need": "I’m a C# developer building one HR policy assistant on our chosen AI service, and I need it to run in Teams and on our intranet from the same code.",
+      "text": "An HR developer builds one policy-answering assistant on the company’s chosen AI service and publishes it to Teams and the intranet website from the same code.",
       "options": ["declarative-agents", "agent-builder", "copilot-studio-knowledge-sources"]
     },
     {
@@ -1384,7 +1384,7 @@
       "feature": "m365-agents-sdk",
       "title": "Support bot across channels",
       "need": "Our developers want to write one support assistant in code and serve it on our website, in Slack and in Teams, keeping track of each conversation.",
-      "text": "A retailer's developers build one support assistant and serve it on the website, in Slack and in Teams, using the SDK's state management to keep track of each conversation.",
+      "text": "A retailer’s developers build one support assistant and serve it on the website, in Slack and in Teams, using the SDK’s state management to keep track of each conversation.",
       "options": ["teams-phone-agent", "channel-agent-teams", "copilot-connectors"]
     },
     {
@@ -1399,7 +1399,7 @@
       "id": "apis-grounded-policy-helper",
       "feature": "m365-copilot-apis",
       "title": "Grounded policy answers",
-      "need": "I'm building our own staff helper app and want it to fetch relevant SharePoint policy passages, limited to what each employee can already open.",
+      "need": "I’m building our own staff helper app and want it to fetch relevant SharePoint policy passages, limited to what each employee can already open.",
       "text": "A public-sector developer grounds a staff helper in SharePoint policies via the Retrieval API, so answers only use content each employee may already access.",
       "options": ["copilot-in-sharepoint", "restricted-access-control", "semantic-index"]
     },
@@ -1407,7 +1407,7 @@
       "id": "apis-export-interactions",
       "feature": "m365-copilot-apis",
       "title": "Compliance review of interactions",
-      "need": "Our compliance team wants to pull staff's Copilot conversations into our own review software, so we can oversee how it's being used.",
+      "need": "Our compliance team wants to pull staff’s Copilot conversations into our own review software, so we can oversee how it’s being used.",
       "text": "A compliance team uses the Interaction Export API to bring Copilot interactions into its own review tooling for oversight.",
       "options": ["copilot-dashboard", "copilot-usage-reports", "agent-registry"]
     },
@@ -1415,7 +1415,7 @@
       "id": "apis-adoption-dashboard",
       "feature": "m365-copilot-apis",
       "title": "Usage dashboard for leadership",
-      "need": "I'm an IT admin and want Copilot adoption numbers fed automatically into the custom dashboard we built for our executive team.",
+      "need": "I’m an IT admin and want Copilot adoption numbers fed automatically into the custom dashboard we built for our executive team.",
       "text": "An IT admin pulls Copilot usage reports through Microsoft Graph into a custom dashboard, so executives can track how adoption is progressing.",
       "options": ["copilot-in-excel", "analyst", "agent-365"]
     },
@@ -1423,7 +1423,7 @@
       "id": "a365-quarantine-unapproved",
       "feature": "agent-365",
       "title": "Quarantine unsanctioned agents",
-      "need": "I've found an AI agent nobody approved, and I want to quarantine it from one central place that governs all our agents, whatever platform they were built on.",
+      "need": "I’ve found an AI agent nobody approved, and I want to quarantine it from one central place that governs all our agents, whatever platform they were built on.",
       "text": "An IT admin reviews the registry, spots an AI agent nobody approved and quarantines it.",
       "options": ["copilot-studio", "data-access-governance-reports", "copilot-usage-reports"]
     },
@@ -1431,15 +1431,15 @@
       "id": "a365-one-source-of-truth",
       "feature": "agent-365",
       "title": "Single source of truth",
-      "need": "Our risk team needs one trusted record of every AI agent we run, including ones built on open-source frameworks and other vendors' clouds, not just Microsoft's.",
-      "text": "A bank's risk team uses the registry as one source of truth for its AI agents, whether built on Microsoft platforms, open-source frameworks or partner clouds.",
+      "need": "Our risk team needs one trusted record of every AI agent we run, including ones built on open-source frameworks and other vendors’ clouds, not just Microsoft’s.",
+      "text": "A bank’s risk team uses the registry as one source of truth for its AI agents, whether built on Microsoft platforms, open-source frameworks or partner clouds.",
       "options": ["copilot-connectors", "multi-agent-orchestration", "mcp-support"]
     },
     {
       "id": "a365-onboard-studio-agent",
       "feature": "agent-365",
       "title": "Onboard a Studio-built agent",
-      "need": "I've just finished an agent in Copilot Studio and want IT to govern it in the same place as agents our developers built on other platforms.",
+      "need": "I’ve just finished an agent in Copilot Studio and want IT to govern it in the same place as agents our developers built on other platforms.",
       "text": "A maker finishes an agent in Copilot Studio and onboards it to Agent 365, so IT can govern it alongside agents built elsewhere.",
       "options": ["m365-agents-toolkit", "declarative-agents", "agent-flows"]
     },
@@ -1456,7 +1456,7 @@
       "feature": "entra-agent-id",
       "title": "Sponsor leaves, ownership moves",
       "need": "I want responsibility for each of our AI agents to pass to someone else automatically when the person accountable for it leaves the hospital, so none is left unowned.",
-      "text": "A hospital's governance lead relies on a Lifecycle Workflow to transfer sponsorship automatically when an agent's sponsor leaves, so no agent identity is left unowned.",
+      "text": "A hospital’s governance lead relies on a Lifecycle Workflow to transfer sponsorship automatically when an agent’s sponsor leaves, so no agent identity is left unowned.",
       "options": ["planner-agent", "site-access-review", "copilot-memory"]
     },
     {
@@ -1464,15 +1464,15 @@
       "feature": "entra-agent-id",
       "title": "Bring a third-party agent",
       "need": "Our developer built an agent in n8n and wants it to sign in with its own governed identity in our directory, just like our Microsoft-built agents.",
-      "text": "A developer connects an n8n agent to Microsoft Entra, so it gets its own governed agent identity and signs in just like the organisation's Microsoft-built agents.",
+      "text": "A developer connects an n8n agent to Microsoft Entra, so it gets its own governed agent identity and signs in just like the organisation’s Microsoft-built agents.",
       "options": ["copilot-connectors", "computer-use", "agent-flows"]
     },
     {
       "id": "workiq-sales-agent-context",
       "feature": "work-iq",
       "title": "Sales prep without plumbing",
-      "need": "I'm building a custom agent for our sales team and want it to understand their mail, meetings, chats and files without us building a data pipeline.",
-      "text": "A sales team's custom agent pulls context from mail, meetings, chats and files through Work IQ, with no retrieval pipeline to build.",
+      "need": "I’m building a custom agent for our sales team and want it to understand their mail, meetings, chats and files without us building a data pipeline.",
+      "text": "A sales team’s custom agent pulls context from mail, meetings, chats and files through Work IQ, with no retrieval pipeline to build.",
       "options": ["copilot-connectors", "copilot-memory", "semantic-index"]
     },
     {
@@ -1488,31 +1488,31 @@
       "feature": "work-iq",
       "title": "Working storage for long tasks",
       "need": "Our research agent runs long tasks over several days and needs proper working storage for its files, alongside an understanding of our workplace.",
-      "text": "A consultancy's research agent keeps its working files in a Work IQ workspace (SharePoint Embedded), giving a long-running task proper working storage.",
+      "text": "A consultancy’s research agent keeps its working files in a Work IQ workspace (SharePoint Embedded), giving a long-running task proper working storage.",
       "options": ["copilot-pages", "copilot-memory", "copilot-studio-knowledge-sources"]
     },
     {
       "id": "dag-guest-and-eeeu-sites",
       "feature": "data-access-governance-reports",
       "title": "Pre-rollout oversharing sweep",
-      "need": "I want a list of SharePoint sites that have guests or the 'Everyone except external users' group in their permissions before our Copilot pilot starts.",
-      "text": "A council IT team runs the site permissions snapshot before a Copilot pilot to find sites with external guests or 'Everyone except external users' permissions.",
+      "need": "I want a list of SharePoint sites that have guests or the ‘Everyone except external users’ group in their permissions before our Copilot pilot starts.",
+      "text": "A council IT team runs the site permissions snapshot before a Copilot pilot to find sites with external guests or ‘Everyone except external users’ permissions.",
       "options": ["restricted-content-discovery", "copilot-usage-reports", "semantic-index"]
     },
     {
       "id": "dag-contractor-site-reach",
       "feature": "data-access-governance-reports",
-      "title": "Check one person's reach",
+      "title": "Check one person’s reach",
       "need": "I want to list every SharePoint site a departing contractor can get into, directly or through group membership, before their offboarding wraps up.",
-      "text": "A law firm's security analyst lists every site a departing contractor can reach, directly or through groups, before wrapping up their offboarding.",
+      "text": "A law firm’s security analyst lists every site a departing contractor can reach, directly or through groups, before wrapping up their offboarding.",
       "options": ["restricted-access-control", "entra-agent-id", "copilot-in-onedrive"]
     },
     {
       "id": "dag-monthly-anyone-links",
       "feature": "data-access-governance-reports",
       "title": "Monthly sharing-links check",
-      "need": "I want to see each month which of our SharePoint sites created the most 'Anyone' sharing links over the past four weeks.",
-      "text": "A bank's compliance lead reviews the sharing links activity report each month to see which sites recently created the most Anyone links.",
+      "need": "I want to see each month which of our SharePoint sites created the most ‘Anyone’ sharing links over the past four weeks.",
+      "text": "A bank’s compliance lead reviews the sharing links activity report each month to see which sites recently created the most Anyone links.",
       "options": ["restricted-sharepoint-search", "copilot-usage-reports", "agent-registry"]
     },
     {
@@ -1536,7 +1536,7 @@
       "feature": "dspm-for-ai",
       "title": "Watching agent behaviour",
       "need": "I want views in our Purview data security tools that watch what our AI agents do with data and flag oversharing, data leaving the business or unusual access.",
-      "text": "A bank's risk team uses the AI observability dashboards to watch agent activity for oversharing, exfiltration and unusual access patterns.",
+      "text": "A bank’s risk team uses the AI observability dashboards to watch agent activity for oversharing, exfiltration and unusual access patterns.",
       "options": ["semantic-index", "autonomous-agents-triggers", "enterprise-data-protection"]
     },
     {
@@ -1567,7 +1567,7 @@
       "id": "ks-hr-policy-sharepoint",
       "feature": "copilot-studio-knowledge-sources",
       "title": "Policy answers",
-      "need": "I'm building an HR agent and want it to answer leave and expenses questions only from the policy documents we keep on SharePoint.",
+      "need": "I’m building an HR agent and want it to answer leave and expenses questions only from the policy documents we keep on SharePoint.",
       "text": "An HR agent answers leave and expenses questions from policy documents on SharePoint, so staff get consistent answers without emailing the People team.",
       "options": ["copilot-connectors", "copilot-tuning", "mcp-support"]
     },
@@ -1575,23 +1575,23 @@
       "id": "ks-help-centre-sites",
       "feature": "copilot-studio-knowledge-sources",
       "title": "Approved websites only",
-      "need": "I'm building a customer support agent and want it to search only our own help-centre pages, not the whole internet, when it answers.",
-      "text": "A support agent searches only the company's own help-centre pages, so customers get answers from approved public sites rather than the whole web.",
+      "need": "I’m building a customer support agent and want it to search only our own help-centre pages, not the whole internet, when it answers.",
+      "text": "A support agent searches only the company’s own help-centre pages, so customers get answers from approved public sites rather than the whole web.",
       "options": ["restricted-sharepoint-search", "copilot-in-edge", "computer-use"]
     },
     {
       "id": "ks-dataverse-equipment",
       "feature": "copilot-studio-knowledge-sources",
       "title": "Equipment lookup",
-      "need": "I'm building an agent for our field technicians and want it to answer their questions from the equipment records we keep in Dataverse.",
-      "text": "A field-service agent answers technicians' questions using equipment records stored in Dataverse, so they don't have to call the back office.",
+      "need": "I’m building an agent for our field technicians and want it to answer their questions from the equipment records we keep in Dataverse.",
+      "text": "A field-service agent answers technicians’ questions using equipment records stored in Dataverse, so they don’t have to call the back office.",
       "options": ["computer-use", "copilot-tuning", "analyst"]
     },
     {
       "id": "frontier-pilot-group",
       "feature": "frontier-program",
       "title": "Pilot group trial",
-      "need": "I'm in IT and want a small pilot group to try Microsoft's new preview agents before general release, while everyone else carries on as usual.",
+      "need": "I’m in IT and want a small pilot group to try Microsoft’s new preview agents before general release, while everyone else carries on as usual.",
       "text": "An IT admin switches access on for a small pilot group only, so selected colleagues can test new agents while everyone else carries on as usual.",
       "options": ["restricted-access-control", "agent-registry", "copilot-academy"]
     },
@@ -1599,7 +1599,7 @@
       "id": "frontier-champions-early-access",
       "feature": "frontier-program",
       "title": "Champions go first",
-      "need": "I want our Copilot champions to get early access to Microsoft's experimental agents and report back before we roll them out more widely.",
+      "need": "I want our Copilot champions to get early access to Microsoft’s experimental agents and report back before we roll them out more widely.",
       "text": "An adoption lead asks IT to enrol Copilot champions, who try preview agents from the Agent Store and report back on what works before a wider rollout.",
       "options": ["agent-builder", "copilot-wave-3", "copilot-success-kit"]
     },
@@ -1607,7 +1607,7 @@
       "id": "frontier-read-preview-terms",
       "feature": "frontier-program",
       "title": "Review before enabling",
-      "need": "I want to understand the preview terms, and what if anything gets switched on automatically, before we sign up for Microsoft's early-access previews.",
+      "need": "I want to understand the preview terms, and what if anything gets switched on automatically, before we sign up for Microsoft’s early-access previews.",
       "text": "A security officer reads the preview terms first and notes that AI providers are never switched on automatically: each model needs separate approval in the admin centre.",
       "options": ["dspm-for-ai", "copilot-usage-reports", "scenario-library"]
     },
@@ -1615,7 +1615,7 @@
       "id": "cowork-client-call-brief",
       "feature": "copilot-cowork",
       "title": "Client meeting prep",
-      "need": "I want AI to gather our recent emails, meetings and files before tomorrow's client call, then write a one-page brief in Word and save it to OneDrive.",
+      "need": "I want AI to gather our recent emails, meetings and files before tomorrow’s client call, then write a one-page brief in Word and save it to OneDrive.",
       "text": "Before a client call, it gathers recent emails, meetings and files, then drafts a one-page Word brief saved to OneDrive.",
       "options": ["copilot-search", "outlook-summary-by-copilot", "powerpoint-narrative-builder"]
     },
@@ -1631,24 +1631,24 @@
       "id": "cowork-friday-leadership-report",
       "feature": "copilot-cowork",
       "title": "Scheduled weekly report",
-      "need": "I want the week's project updates from emails and Teams compiled into a short leadership report every Friday, without asking for it each time.",
-      "text": "Every Friday, Cowork runs a scheduled prompt that compiles the week's project updates from emails and Teams into a short report for the leadership team.",
+      "need": "I want the week’s project updates from emails and Teams compiled into a short leadership report every Friday, without asking for it each time.",
+      "text": "Every Friday, Cowork runs a scheduled prompt that compiles the week’s project updates from emails and Teams into a short report for the leadership team.",
       "options": ["copilot-usage-reports", "copilot-in-loop", "outlook-prioritize-my-inbox"]
     },
     {
       "id": "autopilot-channel-follow-ups",
       "feature": "autopilot-scout",
       "title": "Channel follow-ups",
-      "need": "I want something that keeps watching our project channel in the background and follows up unanswered questions, so they don't stall while we're busy.",
-      "text": "It keeps an eye on a project channel and follows up on unanswered threads, so questions don't stall while the team is busy.",
+      "need": "I want something that keeps watching our project channel in the background and follows up unanswered questions, so they don’t stall while we’re busy.",
+      "text": "It keeps an eye on a project channel and follows up on unanswered threads, so questions don’t stall while the team is busy.",
       "options": ["copilot-in-teams-chats-channels", "outlook-prioritize-my-inbox", "facilitator"]
     },
     {
       "id": "autopilot-shared-inbox-sweep",
       "feature": "autopilot-scout",
       "title": "Morning inbox sweep",
-      "need": "I want our shared supplier inbox reviewed in the background each morning, with a summary of what needs attention posted to the finance team's channel.",
-      "text": "Each morning it reviews a shared Outlook inbox for new supplier queries and posts a short summary of what needs attention to the finance team's Teams channel.",
+      "need": "I want our shared supplier inbox reviewed in the background each morning, with a summary of what needs attention posted to the finance team’s channel.",
+      "text": "Each morning it reviews a shared Outlook inbox for new supplier queries and posts a short summary of what needs attention to the finance team’s Teams channel.",
       "options": ["outlook-summary-by-copilot", "outlook-prioritize-my-inbox", "copilot-in-outlook"]
     },
     {
@@ -1656,14 +1656,14 @@
       "feature": "autopilot-scout",
       "title": "Ask it in Teams",
       "need": "I want to @mention an AI teammate in Teams with requests, knowing it works under its own governed identity and asks me before sensitive actions.",
-      "text": "A sales manager @mentions it in Teams with a request. In preview, it's designed to work under its own governed identity and ask for sign-off on sensitive actions.",
+      "text": "A sales manager @mentions it in Teams with a request. In preview, it’s designed to work under its own governed identity and ask for sign-off on sensitive actions.",
       "options": ["entra-agent-id", "copilot-in-teams-chats-channels", "interpreter"]
     },
     {
       "id": "harness-invoice-matching",
       "feature": "copilot-studio-github-copilot-harness",
       "title": "Invoice processing",
-      "need": "I'm building an agent that reads supplier invoices, matches them to purchase orders and routes exceptions for approval, planning its own steps and adapting when one fails.",
+      "need": "I’m building an agent that reads supplier invoices, matches them to purchase orders and routes exceptions for approval, planning its own steps and adapting when one fails.",
       "text": "An agent reads supplier invoices, matches them to purchase orders and routes any exceptions to an approver, adjusting when a step fails.",
       "options": ["computer-use", "copilot-tuning", "analyst"]
     },
@@ -1671,8 +1671,8 @@
       "id": "harness-report-pack",
       "feature": "copilot-studio-github-copilot-harness",
       "title": "Weekly report pack",
-      "need": "I'm a maker building an agent that gathers sales figures from our connected systems and creates an Excel workbook and a slide deck for Monday's leadership meeting.",
-      "text": "A maker's agent gathers sales figures from connected systems and creates an Excel workbook and a PowerPoint summary ready for Monday's leadership meeting.",
+      "need": "I’m a maker building an agent that gathers sales figures from our connected systems and creates an Excel workbook and a slide deck for Monday’s leadership meeting.",
+      "text": "A maker’s agent gathers sales figures from connected systems and creates an Excel workbook and a PowerPoint summary ready for Monday’s leadership meeting.",
       "options": ["copilot-pages", "copilot-connectors", "copilot-dashboard"]
     },
     {
@@ -1695,31 +1695,31 @@
       "id": "iq-store-performance",
       "feature": "microsoft-iq",
       "title": "Grounded business answers",
-      "need": "I manage our stores and want Copilot's answers about store performance to come straight from our company's own Power BI data models.",
-      "text": "A retail manager asks Copilot about store performance, and the answer can be grounded in the company's own Power BI semantic models through Fabric IQ.",
+      "need": "I manage our stores and want Copilot’s answers about store performance to come straight from our company’s own Power BI data models.",
+      "text": "A retail manager asks Copilot about store performance, and the answer can be grounded in the company’s own Power BI semantic models through Fabric IQ.",
       "options": ["copilot-in-excel", "copilot-dashboard", "copilot-usage-reports"]
     },
     {
       "id": "iq-shared-policy-base",
       "feature": "microsoft-iq",
       "title": "Shared policy library",
-      "need": "Our compliance team wants one curated policy library that several agents can share, honouring sensitivity labels and each person's access.",
-      "text": "A compliance team shares one curated knowledge base of policies across several agents, honouring sensitivity labels and running queries under each caller's identity.",
+      "need": "Our compliance team wants one curated policy library that several agents can share, honouring sensitivity labels and each person’s access.",
+      "text": "A compliance team shares one curated knowledge base of policies across several agents, honouring sensitivity labels and running queries under each caller’s identity.",
       "options": ["copilot-pages", "copilot-notebooks", "restricted-access-control"]
     },
     {
       "id": "edp-board-paper-assurance",
       "feature": "enterprise-data-protection",
       "title": "Board paper polish",
-      "need": "I'm polishing a confidential board paper in Copilot Chat and want to be sure my prompts and its replies won't be used to train AI models.",
-      "text": "A finance manager asks Copilot Chat to tighten a draft board paper, knowing prompts and replies aren't used to train models.",
+      "need": "I’m polishing a confidential board paper in Copilot Chat and want to be sure my prompts and its replies won’t be used to train AI models.",
+      "text": "A finance manager asks Copilot Chat to tighten a draft board paper, knowing prompts and replies aren’t used to train models.",
       "options": ["think-deeper", "copilot-pages", "semantic-index"]
     },
     {
       "id": "edp-hospital-privacy-check",
       "feature": "enterprise-data-protection",
       "title": "Hospital privacy review",
-      "need": "I'm our hospital's privacy officer, and I need to confirm which commitments cover staff prompts in Copilot and warn people where web search queries fall outside them.",
+      "need": "I’m our hospital’s privacy officer, and I need to confirm which commitments cover staff prompts in Copilot and warn people where web search queries fall outside them.",
       "text": "A hospital privacy officer confirms HIPAA support applies to properly configured Copilot use, and warns staff that web search queries fall outside that coverage.",
       "options": ["copilot-academy", "agent-registry", "restricted-sharepoint-search"]
     },
@@ -1728,14 +1728,14 @@
       "feature": "enterprise-data-protection",
       "title": "Vendor risk review",
       "need": "I need evidence for a vendor risk review of how Microsoft encrypts and isolates our Copilot data, and which commitments like GDPR and ISO/IEC 27018 apply.",
-      "text": "A council's IT security lead gathers evidence for a vendor risk review: encryption, tenant isolation, and named commitments such as GDPR and ISO/IEC 27018.",
+      "text": "A council’s IT security lead gathers evidence for a vendor risk review: encryption, tenant isolation, and named commitments such as GDPR and ISO/IEC 27018.",
       "options": ["data-access-governance-reports", "copilot-usage-reports", "scenario-library"]
     },
     {
       "id": "actions-daily-todo-roundup",
       "feature": "copilot-actions",
       "title": "Daily to-do round-up",
-      "need": "I want a summary of the team's open to-dos and who owns them to arrive every morning, without me retyping the request each day.",
+      "need": "I want a summary of the team’s open to-dos and who owns them to arrive every morning, without me retyping the request each day.",
       "text": "A project manager sets up a daily summary of open action items, so the team starts each morning knowing who owes what.",
       "options": ["copilot-memory", "intelligent-recap", "copilot-in-loop"]
     },
@@ -1751,15 +1751,15 @@
       "id": "actions-customer-meeting-prep",
       "feature": "copilot-actions",
       "title": "Customer-meeting prep",
-      "need": "I want to reuse one fill-in-the-blanks request before each recurring customer meeting, just swapping in the customer's name.",
-      "text": "An account manager reuses one fill-in-the-blank prompt to prepare for each recurring customer meeting, swapping in just the customer's name.",
+      "need": "I want to reuse one fill-in-the-blanks request before each recurring customer meeting, just swapping in the customer’s name.",
+      "text": "An account manager reuses one fill-in-the-blank prompt to prepare for each recurring customer meeting, swapping in just the customer’s name.",
       "options": ["copilot-memory", "copilot-in-teams-meetings", "copilot-in-outlook"]
     },
     {
       "id": "vision-explain-dashboard",
       "feature": "copilot-vision",
       "title": "Demystify a dashboard",
-      "need": "I've got a busy finance dashboard open in our reporting app and want Copilot to look at my screen with me and explain each chart while we talk.",
+      "need": "I’ve got a busy finance dashboard open in our reporting app and want Copilot to look at my screen with me and explain each chart while we talk.",
       "text": "A finance analyst shares a dense dashboard on screen and asks Copilot to explain what each chart shows and which figures to check first.",
       "options": ["copilot-voice", "analyst", "copilot-dashboard"]
     },
@@ -1767,7 +1767,7 @@
       "id": "vision-expense-walkthrough",
       "feature": "copilot-vision",
       "title": "New-starter walk-through",
-      "need": "I'm new and stuck on our expense claim system. I want Copilot to see my screen and talk me through each step, without taking over.",
+      "need": "I’m new and stuck on our expense claim system. I want Copilot to see my screen and talk me through each step, without taking over.",
       "text": "A new starter shares their screen and asks Copilot to talk them through submitting an expense claim, one step at a time.",
       "options": ["computer-use", "copilot-cowork", "copilot-actions"]
     },
@@ -1775,7 +1775,7 @@
       "id": "vision-plant-room-panel",
       "feature": "copilot-vision",
       "title": "Point your phone camera",
-      "need": "I'm facing an unfamiliar control panel in the plant room and want to point my phone at it and ask Copilot what each label and switch does.",
+      "need": "I’m facing an unfamiliar control panel in the plant room and want to point my phone at it and ask Copilot what each label and switch does.",
       "text": "A facilities technician points a phone camera at an unfamiliar control panel and asks Copilot what each label and switch is for.",
       "options": ["click-to-do", "windows-recall", "copilot-in-teams-phone"]
     },
@@ -1791,8 +1791,8 @@
       "id": "voice-plan-the-day",
       "feature": "copilot-voice",
       "title": "Prepare for the day",
-      "need": "I want to talk through today's priorities out loud and have Copilot answer back, suggesting what to tackle first and what to hand off.",
-      "text": "A sales manager talks through the day's priorities and gets Copilot to suggest, out loud, what to tackle first and what to delegate.",
+      "need": "I want to talk through today’s priorities out loud and have Copilot answer back, suggesting what to tackle first and what to hand off.",
+      "text": "A sales manager talks through the day’s priorities and gets Copilot to suggest, out loud, what to tackle first and what to delegate.",
       "options": ["planner-agent", "copilot-in-outlook", "outlook-prioritize-my-inbox"]
     },
     {
@@ -1815,15 +1815,15 @@
       "id": "voice-venue-decision",
       "feature": "copilot-voice",
       "title": "Talk through a decision",
-      "need": "I'm torn between two venues for our team offsite and want to weigh them up by talking with Copilot, then keep a written record of what we covered.",
+      "need": "I’m torn between two venues for our team offsite and want to weigh them up by talking with Copilot, then keep a written record of what we covered.",
       "text": "An office manager talks through two venue options out loud with Copilot, hears its take on the pros and cons, then copies the key points from the text transcript into an email.",
       "options": ["copilot-pages", "think-deeper", "copilot-in-forms"]
     },
     {
       "id": "app-first-day-front-door",
       "feature": "copilot-app",
-      "title": "New hire's starting point",
-      "need": "I'm on my first day and want one place to chat with Copilot, search, find agents and launch Word, Excel and PowerPoint.",
+      "title": "New hire’s starting point",
+      "need": "I’m on my first day and want one place to chat with Copilot, search, find agents and launch Word, Excel and PowerPoint.",
       "text": "A new hire signs in with their work account and finds chat, search, agents and a launcher for Word, Excel and PowerPoint all in one place.",
       "options": ["copilot-key", "copilot-academy", "agent-store"]
     },
@@ -1839,7 +1839,7 @@
       "id": "app-work-or-personal",
       "feature": "copilot-app",
       "title": "Work versus personal",
-      "need": "I use Copilot with both a work and a personal account, and want to see which one I'm signed into and know the two stay separate.",
+      "need": "I use Copilot with both a work and a personal account, and want to see which one I’m signed into and know the two stay separate.",
       "text": "A consultant using both a work and a personal account checks the Work or Personal label beside their profile, knowing the two stay separate.",
       "options": ["copilot-memory", "entra-agent-id", "restricted-access-control"]
     },
@@ -1855,15 +1855,15 @@
       "id": "word-regulatory-refresh",
       "feature": "copilot-in-word",
       "title": "Update a regulatory package",
-      "need": "I need last year's regulatory submission document updated with this year's source files, and I want to review each change it makes.",
-      "text": "A compliance analyst asks Copilot to update last year's regulatory package using this year's source files, then reviews each change it makes.",
+      "need": "I need last year’s regulatory submission document updated with this year’s source files, and I want to review each change it makes.",
+      "text": "A compliance analyst asks Copilot to update last year’s regulatory package using this year’s source files, then reviews each change it makes.",
       "options": ["purview-for-copilot", "copilot-in-forms", "copilot-in-stream-clipchamp"]
     },
     {
       "id": "word-dense-paragraph",
       "feature": "copilot-in-word",
       "title": "Polish a policy draft",
-      "need": "I've got a dense paragraph in my draft policy document and want it rewritten more clearly, choosing whether to replace it or add the new version below.",
+      "need": "I’ve got a dense paragraph in my draft policy document and want it rewritten more clearly, choosing whether to replace it or add the new version below.",
       "text": "An HR manager selects a dense paragraph in a draft policy and uses Auto Rewrite to make it clearer, choosing whether to replace or insert below.",
       "options": ["outlook-coaching-by-copilot", "copilot-prompt-gallery", "copilot-in-stream-clipchamp"]
     },
@@ -1871,7 +1871,7 @@
       "id": "word-customer-brief-draft",
       "feature": "copilot-in-word",
       "title": "First draft from a blank page",
-      "need": "I'm staring at an empty document and need a first draft of a customer brief for our new recycling service, with background, benefits, risks and next steps.",
+      "need": "I’m staring at an empty document and need a first draft of a customer brief for our new recycling service, with background, benefits, risks and next steps.",
       "text": "Describe the document you want, such as a brief with background, benefits, risks and next steps, and Copilot drafts it for you to keep, discard or keep refining.",
       "options": ["copilot-in-forms", "powerpoint-narrative-builder", "copilot-search"]
     },
@@ -1887,7 +1887,7 @@
       "id": "word-unclear-to-customer",
       "feature": "copilot-in-word",
       "title": "Question a long document",
-      "need": "I'm editing a 25-page service agreement and, before I send it, want to know which parts may confuse the customer and what decisions are still open.",
+      "need": "I’m editing a 25-page service agreement and, before I send it, want to know which parts may confuse the customer and what decisions are still open.",
       "text": "Ask Copilot questions about the open document, such as what may be unclear to a customer or what decisions are needed. In Chat only mode it answers without changing the file.",
       "options": ["outlook-coaching-by-copilot", "copilot-in-forms", "copilot-in-teams-chats-channels"]
     },
@@ -1895,7 +1895,7 @@
       "id": "word-tasks-into-table",
       "feature": "copilot-in-word",
       "title": "Turn text into a table",
-      "need": "I've got a long paragraph in my report listing tasks, owners and due dates, and want it turned into a neat table right there in the report.",
+      "need": "I’ve got a long paragraph in my report listing tasks, owners and due dates, and want it turned into a neat table right there in the report.",
       "text": "Ask Copilot to turn the text into a table with columns such as task, owner, due date and status, then review the result before keeping it.",
       "options": ["copilot-in-whiteboard", "planner-agent", "copilot-in-teams-chats-channels"]
     },
@@ -1903,7 +1903,7 @@
       "id": "ppt-proposal-to-deck",
       "feature": "copilot-in-powerpoint",
       "title": "Proposal to client deck",
-      "need": "I've got a Word proposal and want it turned into a ten-slide client deck I can edit, instead of starting from blank slides.",
+      "need": "I’ve got a Word proposal and want it turned into a ten-slide client deck I can edit, instead of starting from blank slides.",
       "text": "A consultant points Copilot at a Word proposal and asks for a ten-slide client deck, then edits the first draft rather than starting blank.",
       "options": ["copilot-in-word", "copilot-in-forms", "copilot-in-stream-clipchamp"]
     },
@@ -1919,7 +1919,7 @@
       "id": "ppt-inherited-deck-summary",
       "feature": "copilot-in-powerpoint",
       "title": "Summarise an inherited deck",
-      "need": "I've inherited a 60-slide training deck and want its key messages pulled out before I update the slides for the new group.",
+      "need": "I’ve inherited a 60-slide training deck and want its key messages pulled out before I update the slides for the new group.",
       "text": "A training lead asks Copilot to summarise an inherited 60-slide deck into its key messages before updating it for the new cohort.",
       "options": ["copilot-in-stream-clipchamp", "copilot-in-word", "copilot-academy"]
     },
@@ -1935,7 +1935,7 @@
       "id": "ppt-title-slide-image",
       "feature": "copilot-in-powerpoint",
       "title": "Image for a title slide",
-      "need": "I want a custom image of a busy coffee shop generated and placed straight onto the title slide I'm working on.",
+      "need": "I want a custom image of a busy coffee shop generated and placed straight onto the title slide I’m working on.",
       "text": "Request an image in Copilot Chat in PowerPoint and it can generate one and insert it directly onto your slide, or return it in chat for you to place yourself.",
       "options": ["copilot-in-whiteboard", "copilot-in-forms", "copilot-vision"]
     },
@@ -1943,7 +1943,7 @@
       "id": "ppt-board-questions",
       "feature": "copilot-in-powerpoint",
       "title": "Get ready for tough questions",
-      "need": "I'm presenting my slides to the board on Thursday and want to know where the story is weak and which questions they're likely to ask.",
+      "need": "I’m presenting my slides to the board on Thursday and want to know where the story is weak and which questions they’re likely to ask.",
       "text": "The Prepare for Questions skill analyses your presentation to find weak points and anticipate audience questions, so you can tighten the story before you present.",
       "options": ["outlook-coaching-by-copilot", "copilot-in-forms", "facilitator"]
     },
@@ -1951,7 +1951,7 @@
       "id": "ppt-restyle-messy-slide",
       "feature": "copilot-in-powerpoint",
       "title": "Restyle a messy slide",
-      "need": "I've got one messy slide in my deck and want it restyled to match the others, with a cleaner layout and clearer visual hierarchy.",
+      "need": "I’ve got one messy slide in my deck and want it restyled to match the others, with a cleaner layout and clearer visual hierarchy.",
       "text": "Ask Copilot to restyle the slide to match the rest of the deck. It can improve the layout and visual hierarchy and, with a Brand Kit, use your branded images.",
       "options": ["copilot-create", "copilot-in-word", "copilot-in-loop"]
     },
@@ -1975,15 +1975,15 @@
       "id": "narrative-branded-first-draft",
       "feature": "powerpoint-narrative-builder",
       "title": "On-brand first draft",
-      "need": "I've agreed the outline of topics, and now I want the first draft of the deck to use our branded template instead of a generic theme.",
-      "text": "A communications lead used the companion Brand manager so the first draft followed the company's branded template, rather than a generic theme.",
+      "need": "I’ve agreed the outline of topics, and now I want the first draft of the deck to use our branded template instead of a generic theme.",
+      "text": "A communications lead used the companion Brand manager so the first draft followed the company’s branded template, rather than a generic theme.",
       "options": ["copilot-in-word", "copilot-memory", "copilot-in-excel"]
     },
     {
       "id": "excel-tidy-ledger-export",
       "feature": "copilot-in-excel",
       "title": "Tidy a messy export",
-      "need": "I've got a messy ledger export in my spreadsheet and want it cleaned up with a variance column added, then to check what changed.",
+      "need": "I’ve got a messy ledger export in my spreadsheet and want it cleaned up with a variance column added, then to check what changed.",
       "text": "A finance analyst asks Copilot to tidy a messy ledger export and add a variance column, then reviews the changes it made.",
       "options": ["copilot-in-word", "copilot-in-onenote", "copilot-dashboard"]
     },
@@ -2000,7 +2000,7 @@
       "feature": "copilot-in-excel",
       "title": "Plan before it edits",
       "need": "I want to read and approve the proposed steps before anything changes in my headcount workbook.",
-      "text": "An HR analyst uses plan mode on a headcount workbook, reads Copilot's proposed steps and approves them before anything in the file changes.",
+      "text": "An HR analyst uses plan mode on a headcount workbook, reads Copilot’s proposed steps and approves them before anything in the file changes.",
       "options": ["copilot-in-sharepoint", "copilot-in-loop", "copilot-actions"]
     },
     {
@@ -2015,7 +2015,7 @@
       "id": "excel-expiry-days-column",
       "feature": "copilot-in-excel",
       "title": "Add a calculated column",
-      "need": "I need a new column in my staff training spreadsheet that works out how many days are left until each person's certificate expires.",
+      "need": "I need a new column in my staff training spreadsheet that works out how many days are left until each person’s certificate expires.",
       "text": "Copilot can add a formula column that calculates the days remaining for every row, so the workings stay in the sheet for you to check and edit.",
       "options": ["copilot-in-loop", "copilot-in-onenote", "planner-agent"]
     },
@@ -2023,7 +2023,7 @@
       "id": "excel-late-orders-red",
       "feature": "copilot-in-excel",
       "title": "Colour-code late orders",
-      "need": "I want every order in my delivery tracker spreadsheet that's more than a week late to turn red automatically, so the team spots them at a glance.",
+      "need": "I want every order in my delivery tracker spreadsheet that’s more than a week late to turn red automatically, so the team spots them at a glance.",
       "text": "Copilot can apply conditional formatting so late orders are highlighted automatically, and the rule stays in the workbook for you to adjust later.",
       "options": ["outlook-prioritize-my-inbox", "copilot-in-whiteboard", "copilot-in-onenote"]
     },
@@ -2031,7 +2031,7 @@
       "id": "excel-unusual-store-sales",
       "feature": "copilot-in-excel",
       "title": "Spot unusual figures",
-      "need": "I want to know which of our 40 stores' weekly sales figures look unusual compared with the rest, in the workbook I have open.",
+      "need": "I want to know which of our 40 stores’ weekly sales figures look unusual compared with the rest, in the workbook I have open.",
       "text": "Ask Copilot questions about your data and it shows insights such as trends and outliers as charts, PivotTables or summaries. Chat only mode leaves the workbook unchanged.",
       "options": ["copilot-in-word", "copilot-dashboard", "copilot-in-forms"]
     },
@@ -2055,8 +2055,8 @@
       "id": "editwith-leave-policy-restructure",
       "feature": "agent-mode-office-agent",
       "title": "Policy refresh",
-      "need": "I want last year's leave policy restructured into plain-English sections right inside the open file, then a summary of what changed.",
-      "text": "An HR advisor opens last year's leave policy in Word and asks Copilot to restructure it into plain-English sections, then reads the summary of changes.",
+      "need": "I want last year’s leave policy restructured into plain-English sections right inside the open file, then a summary of what changed.",
+      "text": "An HR advisor opens last year’s leave policy in Word and asks Copilot to restructure it into plain-English sections, then reads the summary of changes.",
       "options": ["outlook-coaching-by-copilot", "copilot-in-stream-clipchamp", "copilot-in-forms"]
     },
     {
@@ -2071,7 +2071,7 @@
       "id": "wave2-where-pages-came-from",
       "feature": "copilot-wave-2",
       "title": "Champion kickoff briefing",
-      "need": "I want to explain to new staff where Pages and agents came from, starting with Microsoft's September 2024 Copilot announcements.",
+      "need": "I want to explain to new staff where Pages and agents came from, starting with Microsoft’s September 2024 Copilot announcements.",
       "text": "A Copilot champion revisits the September 2024 announcements to explain to new staff where Pages and agents came from, in plain English.",
       "options": ["wave-2-spring-release", "copilot-academy", "scenario-library"]
     },
@@ -2079,7 +2079,7 @@
       "id": "wave2-ga-vs-preview-timeline",
       "feature": "copilot-wave-2",
       "title": "Release-history review",
-      "need": "I'm building a timeline of what shipped when and need to separate what went generally available in September 2024 from previews announced alongside it.",
+      "need": "I’m building a timeline of what shipped when and need to separate what went generally available in September 2024 from previews announced alongside it.",
       "text": "An IT lead builds a timeline of what shipped when, separating generally available items from previews announced alongside, such as Python in Excel and Prioritize my inbox.",
       "options": ["copilot-wave-3", "frontier-program", "copilot-usage-reports"]
     },
@@ -2088,14 +2088,14 @@
       "feature": "copilot-wave-2",
       "title": "Learning path refresh",
       "need": "I want practice exercises built from the Excel, PowerPoint and Outlook upgrades Microsoft announced for Copilot on 16 September 2024.",
-      "text": "A trainer turns the announcement's Excel, PowerPoint and Outlook upgrades into short practice exercises and adds them to the team's Copilot learning path.",
+      "text": "A trainer turns the announcement’s Excel, PowerPoint and Outlook upgrades into short practice exercises and adds them to the team’s Copilot learning path.",
       "options": ["copilot-success-kit", "wave-2-spring-release", "copilot-prompt-gallery"]
     },
     {
       "id": "spring-explain-april-2025",
       "feature": "wave-2-spring-release",
       "title": "Champion explainer session",
-      "need": "Staff keep mixing up Microsoft's April 2025 Copilot announcements with the 2024 ones, and I want to explain what Search, Create and Notebooks arrived with.",
+      "need": "Staff keep mixing up Microsoft’s April 2025 Copilot announcements with the 2024 ones, and I want to explain what Search, Create and Notebooks arrived with.",
       "text": "A Copilot champion explains what the April 2025 announcement promised: Search, Create, Notebooks and the Agent Store, so staff stop confusing it with the 2024 one.",
       "options": ["copilot-wave-2", "champion-community", "copilot-academy"]
     },
@@ -2103,7 +2103,7 @@
       "id": "spring-researcher-analyst-path",
       "feature": "wave-2-spring-release",
       "title": "Trace the rollout path",
-      "need": "I want to trace how Researcher and Analyst moved from early preview to general availability, starting from Microsoft's April 2025 Copilot announcements that featured them.",
+      "need": "I want to trace how Researcher and Analyst moved from early preview to general availability, starting from Microsoft’s April 2025 Copilot announcements that featured them.",
       "text": "An IT lead reviews the April 2025 announcement to trace how Researcher and Analyst moved from the Frontier program to general availability for licensed users.",
       "options": ["copilot-wave-3", "agent-store", "copilot-usage-reports"]
     },
@@ -2111,15 +2111,15 @@
       "id": "spring-curriculum-rebuild",
       "feature": "wave-2-spring-release",
       "title": "Curriculum update",
-      "need": "I'm rebuilding our Copilot training around the app's Search, Create, Notebooks and agents areas, plus memory, as Microsoft announced them in April 2025.",
-      "text": "A trainer rebuilds the Copilot curriculum around the app's four areas, Search, Create, Notebooks and agents, and adds a module on memory and personalisation.",
+      "need": "I’m rebuilding our Copilot training around the app’s Search, Create, Notebooks and agents areas, plus memory, as Microsoft announced them in April 2025.",
+      "text": "A trainer rebuilds the Copilot curriculum around the app’s four areas, Search, Create, Notebooks and agents, and adds a module on memory and personalisation.",
       "options": ["copilot-wave-3", "copilot-success-kit", "scenario-library"]
     },
     {
       "id": "wave3-rollout-plan",
       "feature": "copilot-wave-3",
       "title": "Rollout plan refresh",
-      "need": "I'm updating our rollout plan around Microsoft's March 2026 announcements, such as Cowork, agents in chat and in-app agentic editing, and choosing pilot teams.",
+      "need": "I’m updating our rollout plan around Microsoft’s March 2026 announcements, such as Cowork, agents in chat and in-app agentic editing, and choosing pilot teams.",
       "text": "A Copilot champion rebuilds the rollout plan around Cowork, agents in chat and in-app agentic editing, deciding which teams to pilot first.",
       "options": ["copilot-wave-2", "wave-2-spring-release", "copilot-usage-reports"]
     },
@@ -2127,7 +2127,7 @@
       "id": "wave3-it-admin-impact",
       "feature": "copilot-wave-3",
       "title": "Release notes review",
-      "need": "I want to work out what Microsoft's March 2026 Copilot announcements need from IT, from Frontier access to Agent 365 and licensing.",
+      "need": "I want to work out what Microsoft’s March 2026 Copilot announcements need from IT, from Frontier access to Agent 365 and licensing.",
       "text": "An IT lead reads the March 2026 announcement and later release notes to see what needs admin attention, from Frontier access to Agent 365 and licensing.",
       "options": ["wave-2-spring-release", "m365-admin-agent", "copilot-dashboard"]
     },
@@ -2143,15 +2143,15 @@
       "id": "calldel-workshop-day",
       "feature": "intelligent-call-delegation",
       "title": "Workshop day",
-      "need": "I'm in back-to-back client workshops all day and want my incoming Teams calls answered, each caller's reason noted and callbacks booked.",
-      "text": "A consultant running back-to-back client workshops lets it screen external calls, collect each caller's reason and book callbacks, then reads the summaries in Call history afterwards.",
+      "need": "I’m in back-to-back client workshops all day and want my incoming Teams calls answered, each caller’s reason noted and callbacks booked.",
+      "text": "A consultant running back-to-back client workshops lets it screen external calls, collect each caller’s reason and book callbacks, then reads the summaries in Call history afterwards.",
       "options": ["copilot-in-outlook", "copilot-in-teams-phone", "facilitator"]
     },
     {
       "id": "calldel-leave-cover",
       "feature": "intelligent-call-delegation",
       "title": "Out-of-office cover",
-      "need": "I'm going on leave and want my external Teams calls taken for me, with each caller's reason noted and callbacks booked for when I'm back.",
+      "need": "I’m going on leave and want my external Teams calls taken for me, with each caller’s reason noted and callbacks booked for when I’m back.",
       "text": "A finance manager on leave lets it take external calls, noting each reason and booking callbacks for after she returns.",
       "options": ["copilot-in-outlook", "interpreter", "copilot-voice"]
     },
@@ -2159,15 +2159,15 @@
       "id": "calldel-urgent-pickup",
       "feature": "intelligent-call-delegation",
       "title": "Step in when urgent",
-      "need": "I want to see a live preview of the caller's reason while AI screens an incoming call for me, and pick up myself if it sounds urgent.",
-      "text": "An operations manager sees the screening banner, watches a live preview of the caller's reason, and picks up from Call history when it sounds urgent.",
+      "need": "I want to see a live preview of the caller’s reason while AI screens an incoming call for me, and pick up myself if it sounds urgent.",
+      "text": "An operations manager sees the screening banner, watches a live preview of the caller’s reason, and picks up from Call history when it sounds urgent.",
       "options": ["copilot-in-teams-phone", "teams-rooms-intelligent-speaker", "outlook-prioritize-my-inbox"]
     },
     {
       "id": "irecap-jump-to-mentions",
       "feature": "intelligent-recap",
       "title": "Jump to your mentions",
-      "need": "I was mentioned in a two-hour pipeline review I couldn't attend, and I want to jump straight to those moments and see AI-suggested tasks.",
+      "need": "I was mentioned in a two-hour pipeline review I couldn’t attend, and I want to jump straight to those moments and see AI-suggested tasks.",
       "text": "A sales manager, mentioned twice in a long pipeline review, jumps to those timeline markers and reads the AI-recommended tasks before replying to the team.",
       "options": ["copilot-in-teams-chats-channels", "outlook-prioritize-my-inbox", "windows-recall"]
     },
@@ -2175,7 +2175,7 @@
       "id": "irecap-resident-call-notes",
       "feature": "intelligent-recap",
       "title": "Follow up a call",
-      "need": "I've just had a Teams call with a resident and want notes and suggested tasks generated from it automatically, so I can check them against what I promised.",
+      "need": "I’ve just had a Teams call with a resident and want notes and suggested tasks generated from it automatically, so I can check them against what I promised.",
       "text": "After a Teams call with a resident, a council officer opens the call recap for AI notes and recommended tasks, then checks them against what was promised.",
       "options": ["copilot-in-forms", "interpreter", "outlook-summary-by-copilot"]
     },
@@ -2192,14 +2192,14 @@
       "feature": "intelligent-recap",
       "title": "Listen on the drive in",
       "need": "I missed three transcribed project meetings yesterday and want one podcast-style summary of them all that I can listen to on my drive in.",
-      "text": "A site manager selects yesterday's three transcribed meetings and generates an audio recap: one podcast-like summary of key discussions and decisions to play on the go.",
+      "text": "A site manager selects yesterday’s three transcribed meetings and generates an audio recap: one podcast-like summary of key discussions and decisions to play on the go.",
       "options": ["interpreter", "copilot-in-teams-phone", "copilot-in-stream-clipchamp"]
     },
     {
       "id": "pluspc-laptop-purchase",
       "feature": "copilot-plus-pc",
       "title": "Choosing laptops for a team",
-      "need": "I'm buying new laptops for my team and need to be sure they have the hardware to run Windows AI features on the device itself.",
+      "need": "I’m buying new laptops for my team and need to be sure they have the hardware to run Windows AI features on the device itself.",
       "text": "An IT buyer confirms new laptops meet the Copilot+ PC bar (a 40+ TOPS NPU) before promising staff on-device AI features like Click to Do.",
       "options": ["copilot-key", "copilot-app-windows", "frontier-program"]
     },
@@ -2207,7 +2207,7 @@
       "id": "pluspc-npu-testing",
       "feature": "copilot-plus-pc",
       "title": "Testing on-device AI",
-      "need": "I'm a developer and need a laptop with a powerful built-in AI chip, so I can run and test an AI model locally while watching how hard the chip works.",
+      "need": "I’m a developer and need a laptop with a powerful built-in AI chip, so I can run and test an AI model locally while watching how hard the chip works.",
       "text": "A developer tests an on-device AI feature on a Copilot+ PC, using Task Manager to watch NPU usage and Windows ML to run the model there.",
       "options": ["m365-agents-toolkit", "copilot-studio", "custom-engine-agents"]
     },
@@ -2223,7 +2223,7 @@
       "id": "key-quick-question",
       "feature": "copilot-key",
       "title": "Quick question mid-task",
-      "need": "I'm halfway through a task and want a single press on my keyboard to bring up Copilot for a quick question, without hunting for an icon.",
+      "need": "I’m halfway through a task and want a single press on my keyboard to bring up Copilot for a quick question, without hunting for an icon.",
       "text": "A project manager presses the key mid-task, types a quick question into Copilot and gets an answer without opening a browser tab.",
       "options": ["hey-copilot", "copilot-prompt-gallery", "copilot-in-edge"]
     },
@@ -2239,7 +2239,7 @@
       "id": "key-it-policy",
       "feature": "copilot-key",
       "title": "Managed laptop setup",
-      "need": "I'm an IT admin and want to set, by policy, which app opens from the dedicated launcher on our new managed laptop keyboards.",
+      "need": "I’m an IT admin and want to set, by policy, which app opens from the dedicated launcher on our new managed laptop keyboards.",
       "text": "An IT admin uses the SetCopilotHardwareKey policy to choose which app the key launches on managed laptops.",
       "options": ["m365-admin-agent", "copilot-usage-reports", "restricted-access-control"]
     },
@@ -2247,15 +2247,15 @@
       "id": "ctd-email-from-pdf",
       "feature": "click-to-do",
       "title": "Message from the screen",
-      "need": "I can see a candidate's email address in a PDF on my screen and want to start a message to them straight from it, without copying it anywhere.",
-      "text": "A recruiter spots a candidate's email address inside a PDF and starts a message from it, without copying it into another app first.",
+      "need": "I can see a candidate’s email address in a PDF on my screen and want to start a message to them straight from it, without copying it anywhere.",
+      "text": "A recruiter spots a candidate’s email address inside a PDF and starts a message from it, without copying it into another app first.",
       "options": ["windows-recall", "copilot-vision", "copilot-in-outlook"]
     },
     {
       "id": "ctd-local-passage-summary",
       "feature": "click-to-do",
       "title": "Quick on-device summary",
-      "need": "I've got a long passage of an article on screen and want a quick summary of just that bit, worked out on my own laptop, before my meeting.",
+      "need": "I’ve got a long passage of an article on screen and want a quick summary of just that bit, worked out on my own laptop, before my meeting.",
       "text": "A policy analyst selects a long passage in a web article and asks for a quick on-device summary before heading into a meeting.",
       "options": ["outlook-summary-by-copilot", "copilot-in-word", "windows-recall"]
     },
@@ -2263,7 +2263,7 @@
       "id": "ctd-photo-background",
       "feature": "click-to-do",
       "title": "Quick photo clean-up",
-      "need": "I've spotted a product photo on my screen and want to strip out its background quickly so I can reuse it, without saving and opening it first.",
+      "need": "I’ve spotted a product photo on my screen and want to strip out its background quickly so I can reuse it, without saving and opening it first.",
       "text": "A marketing coordinator spots a product image on screen and sends it to Paint to remove its background before reusing it.",
       "options": ["copilot-vision", "windows-recall", "copilot-in-whiteboard"]
     },
@@ -2271,7 +2271,7 @@
       "id": "ctd-formal-rewrite",
       "feature": "click-to-do",
       "title": "Make it more formal",
-      "need": "I've typed a chatty update in an app with no writing help, and I want to select it on my screen and get a more formal version in seconds.",
+      "need": "I’ve typed a chatty update in an app with no writing help, and I want to select it on my screen and get a more formal version in seconds.",
       "text": "A team leader selects a casual draft on screen and chooses Rewrite (Formal), which runs on the device, to get a more formal version without switching apps first.",
       "options": ["windows-recall", "copilot-voice", "copilot-key"]
     },
@@ -2279,7 +2279,7 @@
       "id": "recall-lost-chart",
       "feature": "windows-recall",
       "title": "Find the lost chart",
-      "need": "I saw a chart last week in a presentation but can't remember the file. I want to describe it and jump back to the moment I saw it.",
+      "need": "I saw a chart last week in a presentation but can’t remember the file. I want to describe it and jump back to the moment I saw it.",
       "text": "An analyst remembers a chart in a presentation but not the file name, describes it in the search box and jumps back to that moment.",
       "options": ["click-to-do", "copilot-in-powerpoint", "copilot-memory"]
     },
@@ -2287,15 +2287,15 @@
       "id": "recall-it-allow-decision",
       "feature": "windows-recall",
       "title": "IT policy decision",
-      "need": "I'm an IT lead deciding whether to allow the feature that keeps searchable snapshots of people's screens on our managed laptops.",
-      "text": "An IT lead reads the Manage Recall guidance before deciding whether to allow it, since it's removed by default on managed commercial devices.",
+      "need": "I’m an IT lead deciding whether to allow the feature that keeps searchable snapshots of people’s screens on our managed laptops.",
+      "text": "An IT lead reads the Manage Recall guidance before deciding whether to allow it, since it’s removed by default on managed commercial devices.",
       "options": ["click-to-do", "restricted-content-discovery", "dspm-for-ai"]
     },
     {
       "id": "recall-pause-confidential",
       "feature": "windows-recall",
       "title": "Pause for sensitive work",
-      "need": "I'm about to review confidential client files and want my laptop to stop saving snapshots of my screen until tomorrow.",
+      "need": "I’m about to review confidential client files and want my laptop to stop saving snapshots of my screen until tomorrow.",
       "text": "A consultant chooses Pause until tomorrow before reviewing confidential client files; snapshots resume automatically at midnight.",
       "options": ["restricted-access-control", "purview-for-copilot", "click-to-do"]
     },
@@ -2319,23 +2319,23 @@
       "id": "winapp-display-settings",
       "feature": "copilot-app-windows",
       "title": "Help with Windows settings",
-      "need": "I'm finding the text on my laptop screen hard to read, and I want to ask Copilot which display setting fixes it and be taken straight there.",
-      "text": "A call-centre agent types 'Make my screen easier to read' and Copilot guides them to the relevant Windows setting.",
+      "need": "I’m finding the text on my laptop screen hard to read, and I want to ask Copilot which display setting fixes it and be taken straight there.",
+      "text": "A call-centre agent types ‘Make my screen easier to read’ and Copilot guides them to the relevant Windows setting.",
       "options": ["click-to-do", "m365-admin-agent", "copilot-in-edge"]
     },
     {
       "id": "hey-coffee-calendar",
       "feature": "hey-copilot",
       "title": "Hands-free calendar summary",
-      "need": "I'm making coffee near my desk and want to get Copilot on my PC listening just by saying a phrase, then hear today's calendar summarised.",
-      "text": "A busy manager says the phrase while making coffee and asks for a summary of today's calendar.",
+      "need": "I’m making coffee near my desk and want to get Copilot on my PC listening just by saying a phrase, then hear today’s calendar summarised.",
+      "text": "A busy manager says the phrase while making coffee and asks for a summary of today’s calendar.",
       "options": ["planner-agent", "intelligent-call-delegation", "teams-rooms-intelligent-speaker"]
     },
     {
       "id": "hey-desk-brainstorm",
       "feature": "hey-copilot",
       "title": "Brainstorm out loud",
-      "need": "I'm tidying my desk and want to start a chat with Copilot on my PC just by speaking, without touching the mouse or keyboard, to brainstorm ideas.",
+      "need": "I’m tidying my desk and want to start a chat with Copilot on my PC just by speaking, without touching the mouse or keyboard, to brainstorm ideas.",
       "text": "A teacher preparing a lesson says the phrase and brainstorms activity ideas out loud while tidying their desk.",
       "options": ["copilot-in-whiteboard", "copilot-key", "interpreter"]
     },
@@ -2343,7 +2343,7 @@
       "id": "hey-front-desk-translate",
       "feature": "hey-copilot",
       "title": "Quick translation",
-      "need": "I've got a guest at my front desk and want to get Copilot on my PC going just by speaking, then have it translate a short message, hands free.",
+      "need": "I’ve got a guest at my front desk and want to get Copilot on my PC going just by speaking, then have it translate a short message, hands free.",
       "text": "A front-desk receptionist says the phrase and asks Copilot to translate a short message for an international guest, hands free.",
       "options": ["copilot-key", "click-to-do", "copilot-in-teams-phone"]
     },
@@ -2359,15 +2359,15 @@
       "id": "deeper-nested-formula",
       "feature": "think-deeper",
       "title": "Untangling a formula",
-      "need": "I've pasted a stubborn nested formula into a chat because my totals don't match, and I want careful step-by-step problem-solving to find why.",
-      "text": "A finance analyst pastes a stubborn nested formula and asks for careful step-by-step problem-solving to find why the totals don't match.",
+      "need": "I’ve pasted a stubborn nested formula into a chat because my totals don’t match, and I want careful step-by-step problem-solving to find why.",
+      "text": "A finance analyst pastes a stubborn nested formula and asks for careful step-by-step problem-solving to find why the totals don’t match.",
       "options": ["copilot-in-word", "copilot-search", "copilot-in-onenote"]
     },
     {
       "id": "deeper-two-perspectives",
       "feature": "think-deeper",
       "title": "Exploring both perspectives",
-      "need": "I want a careful, nuanced comparison of two perspectives on a historical event for my class, which I'll then turn into discussion questions.",
+      "need": "I want a careful, nuanced comparison of two perspectives on a historical event for my class, which I’ll then turn into discussion questions.",
       "text": "A history teacher asks for a nuanced comparison of two perspectives on an event, then turns it into discussion questions.",
       "options": ["copilot-in-whiteboard", "copilot-search", "copilot-in-stream-clipchamp"]
     },
@@ -2375,7 +2375,7 @@
       "id": "adminagent-assign-licence",
       "feature": "m365-admin-agent",
       "title": "Assign a Copilot licence",
-      "need": "I'd like to just type a request to give our new lecturer a Copilot licence before she starts on Monday, then review the change before it's made.",
+      "need": "I’d like to just type a request to give our new lecturer a Copilot licence before she starts on Monday, then review the change before it’s made.",
       "text": "A university IT officer asks the agent to assign a Copilot licence to a new lecturer, reviews the proposed change and confirms it.",
       "options": ["copilot-usage-reports", "agent-builder", "entra-agent-id"]
     },
@@ -2383,8 +2383,8 @@
       "id": "adminagent-chat-block-agent",
       "feature": "m365-admin-agent",
       "title": "Review and block agents",
-      "need": "I'd like to ask in plain language which agents we have, check how much each is used and block one, without clicking through admin pages.",
-      "text": "A bank's technology risk lead asks for agents in the registry, checks their usage analytics and blocks one that shouldn't be there.",
+      "need": "I’d like to ask in plain language which agents we have, check how much each is used and block one, without clicking through admin pages.",
+      "text": "A bank’s technology risk lead asks for agents in the registry, checks their usage analytics and blocks one that shouldn’t be there.",
       "options": ["copilot-search", "researcher", "agent-registry"]
     },
     {
@@ -2399,7 +2399,7 @@
       "id": "emailtone-policy-change",
       "feature": "outlook-coaching-by-copilot",
       "title": "Sensitive policy update",
-      "need": "I'm about to email staff about a policy change and want my draft checked so it reads as supportive rather than blunt.",
+      "need": "I’m about to email staff about a policy change and want my draft checked so it reads as supportive rather than blunt.",
       "text": "An HR advisor drafts a policy-change email and asks Copilot to review the tone, so it reads supportive rather than blunt before it goes to staff.",
       "options": ["outlook-summary-by-copilot", "outlook-prioritize-my-inbox", "copilot-memory"]
     },
@@ -2407,15 +2407,15 @@
       "id": "emailtone-upset-client",
       "feature": "outlook-coaching-by-copilot",
       "title": "Calming an upset client",
-      "need": "I've written an email reply to an upset client and want suggestions on tone and clarity that I can apply all at once.",
-      "text": "A customer-service lead replying to an upset client reviews the draft's tone and clarity, applies all suggestions, then rereads the result before sending.",
+      "need": "I’ve written an email reply to an upset client and want suggestions on tone and clarity that I can apply all at once.",
+      "text": "A customer-service lead replying to an upset client reviews the draft’s tone and clarity, applies all suggestions, then rereads the result before sending.",
       "options": ["outlook-summary-by-copilot", "copilot-in-teams-phone", "outlook-prioritize-my-inbox"]
     },
     {
       "id": "emailtone-parents-on-phone",
       "feature": "outlook-coaching-by-copilot",
       "title": "Fresh feedback on mobile",
-      "need": "I've drafted an email reply to parents on my phone and want fresh feedback on how it might land before I send it.",
+      "need": "I’ve drafted an email reply to parents on my phone and want fresh feedback on how it might land before I send it.",
       "text": "A school principal drafts a reply to parents on their phone, taps Regenerate for fresh feedback, then edits the wording by hand before sending.",
       "options": ["copilot-voice", "outlook-prioritize-my-inbox", "copilot-memory"]
     },
@@ -2423,8 +2423,8 @@
       "id": "inbox-outage-escalations",
       "feature": "outlook-prioritize-my-inbox",
       "title": "Escalations stand out",
-      "need": "I want new emails mentioning 'outage' or from key account owners to stand out as soon as they arrive on busy mornings.",
-      "text": "A customer-support manager tells Copilot that mentions of 'outage' and messages from key account owners are important, so urgent escalations stand out on busy mornings.",
+      "need": "I want new emails mentioning ‘outage’ or from key account owners to stand out as soon as they arrive on busy mornings.",
+      "text": "A customer-support manager tells Copilot that mentions of ‘outage’ and messages from key account owners are important, so urgent escalations stand out on busy mornings.",
       "options": ["outlook-summary-by-copilot", "outlook-coaching-by-copilot", "copilot-in-teams-chats-channels"]
     },
     {
@@ -2432,7 +2432,7 @@
       "feature": "outlook-prioritize-my-inbox",
       "title": "Spot staffing requests",
       "need": "I want incoming mail from our clinical director, or mentioning rostering, to be marked as important among all the routine notices.",
-      "text": "A hospital operations lead adds the clinical director and the keyword 'rostering' to their instructions, so staffing requests get an up arrow among routine notices.",
+      "text": "A hospital operations lead adds the clinical director and the keyword ‘rostering’ to their instructions, so staffing requests get an up arrow among routine notices.",
       "options": ["outlook-coaching-by-copilot", "channel-agent-teams", "outlook-summary-by-copilot"]
     },
     {
@@ -2440,14 +2440,14 @@
       "feature": "outlook-prioritize-my-inbox",
       "title": "Month-end focus",
       "need": "I want new mail about the month-end close or from the CFO marked as important, with a note explaining why each one was marked.",
-      "text": "A finance analyst names 'month-end close' as a topic and the CFO as a person, then checks the reading pane to see why a message was marked.",
+      "text": "A finance analyst names ‘month-end close’ as a topic and the CFO as a person, then checks the reading pane to see why a message was marked.",
       "options": ["outlook-summary-by-copilot", "copilot-in-teams-chats-channels", "copilot-dashboard"]
     },
     {
       "id": "threadsum-back-from-leave",
       "feature": "outlook-summary-by-copilot",
       "title": "Back from leave",
-      "need": "I'm back from a week away and want the key points of a long reply-all email thread shown at the top, with links to check who approved what.",
+      "need": "I’m back from a week away and want the key points of a long reply-all email thread shown at the top, with links to check who approved what.",
       "text": "After a week away, a project manager reads the key points of a long thread first, then jumps to the cited emails to check who approved what.",
       "options": ["outlook-coaching-by-copilot", "outlook-prioritize-my-inbox", "copilot-in-teams-chats-channels"]
     },
@@ -2455,8 +2455,8 @@
       "id": "threadsum-supplier-pdf",
       "feature": "outlook-summary-by-copilot",
       "title": "Digest a supplier PDF",
-      "need": "I've been emailed a 40-page PDF by a supplier, and I want the gist straight from the message before deciding whether to read it all.",
-      "text": "A procurement officer selects Summarize a file on a supplier's PDF attachment in new Outlook to get the gist before deciding whether to read all of it.",
+      "need": "I’ve been emailed a 40-page PDF by a supplier, and I want the gist straight from the message before deciding whether to read it all.",
+      "text": "A procurement officer selects Summarize a file on a supplier’s PDF attachment in new Outlook to get the gist before deciding whether to read all of it.",
       "options": ["outlook-coaching-by-copilot", "copilot-in-stream-clipchamp", "outlook-prioritize-my-inbox"]
     },
     {
@@ -2464,7 +2464,7 @@
       "feature": "outlook-summary-by-copilot",
       "title": "Catch up on mobile",
       "need": "I want the gist of a long client email thread on my phone between visits, without scrolling through every reply.",
-      "text": "Between visits, a field sales rep taps the Copilot icon on their phone's toolbar and reads a long client thread's summary under the email.",
+      "text": "Between visits, a field sales rep taps the Copilot icon on their phone’s toolbar and reads a long client thread’s summary under the email.",
       "options": ["outlook-prioritize-my-inbox", "outlook-coaching-by-copilot", "copilot-in-teams-phone"]
     },
     {
@@ -2480,31 +2480,31 @@
       "feature": "purview-for-copilot",
       "title": "Stopping card-number pastes",
       "need": "I want to warn or block staff who paste credit card numbers into ChatGPT on their work Windows PCs.",
-      "text": "A retailer's security team uses Endpoint DLP on onboarded Windows PCs to warn or block staff pasting credit card numbers into ChatGPT.",
+      "text": "A retailer’s security team uses Endpoint DLP on onboarded Windows PCs to warn or block staff pasting credit card numbers into ChatGPT.",
       "options": ["copilot-in-edge", "click-to-do", "windows-recall"]
     },
     {
       "id": "purview-ediscovery-ai-chats",
       "feature": "purview-for-copilot",
       "title": "Finding AI interactions",
-      "need": "I need staff's Copilot prompts and answers to be searchable in legal investigations and kept for the same period as our other records.",
-      "text": "A public-sector compliance officer searches eDiscovery for 'Copilot activity' and sets retention policies, so AI interactions are found and kept like other records.",
+      "need": "I need staff’s Copilot prompts and answers to be searchable in legal investigations and kept for the same period as our other records.",
+      "text": "A public-sector compliance officer searches eDiscovery for ‘Copilot activity’ and sets retention policies, so AI interactions are found and kept like other records.",
       "options": ["copilot-memory", "copilot-notebooks", "teams-meeting-recap"]
     },
     {
       "id": "purview-skip-labelled-files",
       "feature": "purview-for-copilot",
       "title": "Keeping labelled files out of answers",
-      "need": "I want Copilot to stop using any file or email we've marked Highly Confidential when it writes answers, even for staff who are allowed to open them.",
-      "text": "A defence supplier's compliance team creates a data loss prevention policy for the Copilot location, so files and emails with the Highly Confidential sensitivity label aren't used when Copilot generates responses.",
+      "need": "I want Copilot to stop using any file or email we’ve marked Highly Confidential when it writes answers, even for staff who are allowed to open them.",
+      "text": "A defence supplier’s compliance team creates a data loss prevention policy for the Copilot location, so files and emails with the Highly Confidential sensitivity label aren’t used when Copilot generates responses.",
       "options": ["enterprise-data-protection", "restricted-access-control", "agent-registry"]
     },
     {
       "id": "rac-client-matter-site",
       "feature": "restricted-access-control",
       "title": "Client matter lock-down",
-      "need": "I want a client-matter site opened only by the matter team's security group, so other partners can't get in, even with an old link.",
-      "text": "A law firm limits a client-matter site to the matter team's security group, so partners elsewhere can't open it, even with an old link.",
+      "need": "I want a client-matter site opened only by the matter team’s security group, so other partners can’t get in, even with an old link.",
+      "text": "A law firm limits a client-matter site to the matter team’s security group, so partners elsewhere can’t open it, even with an old link.",
       "options": ["restricted-content-discovery", "copilot-in-sharepoint", "enterprise-data-protection"]
     },
     {
@@ -2519,8 +2519,8 @@
       "id": "rac-deal-team-site",
       "feature": "restricted-access-control",
       "title": "Deal team confidentiality",
-      "need": "Our deal team's site must be limited to one Microsoft 365 group, so colleagues with stray permissions can't open it or see its files in Copilot.",
-      "text": "A bank limits its deal-team site to one Microsoft 365 group, so colleagues with stray permissions can't open it or see its files in Copilot.",
+      "need": "Our deal team’s site must be limited to one Microsoft 365 group, so colleagues with stray permissions can’t open it or see its files in Copilot.",
+      "text": "A bank limits its deal-team site to one Microsoft 365 group, so colleagues with stray permissions can’t open it or see its files in Copilot.",
       "options": ["restricted-sharepoint-search", "semantic-index", "copilot-pages"]
     },
     {
@@ -2535,16 +2535,16 @@
       "id": "rcd-phased-rollout",
       "feature": "restricted-content-discovery",
       "title": "Phased Copilot rollout",
-      "need": "We're turning Copilot on in phases and want sites we haven't checked yet kept out of Copilot answers, one site at a time, until we get to them.",
-      "text": "A university IT team rolls Copilot out in phases, restricting sites it hasn't reviewed yet so staff don't see their files surface in Copilot answers.",
+      "need": "We’re turning Copilot on in phases and want sites we haven’t checked yet kept out of Copilot answers, one site at a time, until we get to them.",
+      "text": "A university IT team rolls Copilot out in phases, restricting sites it hasn’t reviewed yet so staff don’t see their files surface in Copilot answers.",
       "options": ["frontier-program", "copilot-usage-reports", "agent-store"]
     },
     {
       "id": "rcd-delegated-site-admin",
       "feature": "restricted-content-discovery",
       "title": "Delegated site admin",
-      "need": "I've been given control by IT to keep my department's site out of Copilot answers myself, and I expect to give a reason whenever I change it.",
-      "text": "Once IT delegates the setting, a council department's site admin restricts their own site and must give a justification when they change it.",
+      "need": "I’ve been given control by IT to keep my department’s site out of Copilot answers myself, and I expect to give a reason whenever I change it.",
+      "text": "Once IT delegates the setting, a council department’s site admin restricts their own site and must give a justification when they change it.",
       "options": ["site-access-review", "copilot-in-sharepoint", "copilot-memory"]
     },
     {
@@ -2552,7 +2552,7 @@
       "feature": "restricted-sharepoint-search",
       "title": "Stopgap during permission audit",
       "need": "I needed Copilot and organisation-wide search to draw mainly on a short list of up to 100 vetted sites last year, while we audited permissions.",
-      "text": "A manufacturer's admin allow-listed its reviewed sites, so Copilot and organisation-wide search mostly drew on vetted sites while the remaining permissions were audited.",
+      "text": "A manufacturer’s admin allow-listed its reviewed sites, so Copilot and organisation-wide search mostly drew on vetted sites while the remaining permissions were audited.",
       "options": ["copilot-notebooks", "data-access-governance-reports", "copilot-academy"]
     },
     {
@@ -2568,7 +2568,7 @@
       "feature": "restricted-sharepoint-search",
       "title": "Briefing leadership on limits",
       "need": "Our leadership asks why sites shared in Teams or Outlook, or recently opened, still showed up in Copilot after we limited it to 100 approved sites.",
-      "text": "A consultant explains to a council's leadership why recently accessed sites, and sites shared in Teams or Outlook, could still appear despite the allow list.",
+      "text": "A consultant explains to a council’s leadership why recently accessed sites, and sites shared in Teams or Outlook, could still appear despite the allow list.",
       "options": ["copilot-in-teams-chats-channels", "copilot-in-outlook", "enterprise-data-protection"]
     },
     {
@@ -2584,14 +2584,14 @@
       "feature": "scenario-library",
       "title": "Brief the board",
       "need": "I want a day-in-the-life guide showing what practical AI help looks like at a nonprofit, to show our board.",
-      "text": "A nonprofit's fundraising manager browses Nonprofit scenarios and picks a day-in-the-life guide to show the board what practical AI help looks like.",
+      "text": "A nonprofit’s fundraising manager browses Nonprofit scenarios and picks a day-in-the-life guide to show the board what practical AI help looks like.",
       "options": ["copilot-wave-3", "copilot-dashboard", "frontier-program"]
     },
     {
       "id": "scenlib-finance-agents-workshop",
       "feature": "scenario-library",
       "title": "Plan a team workshop",
-      "need": "I'm running a workshop on agents for our finance team and want a downloadable kit of real AI scenarios for that function.",
+      "need": "I’m running a workshop on agents for our finance team and want a downloadable kit of real AI scenarios for that function.",
       "text": "An adoption champion filters to Agents scenarios, then downloads a functional scenario kit to run a workshop for the finance team.",
       "options": ["agent-store", "agent-builder", "copilot-academy"]
     },
@@ -2599,15 +2599,15 @@
       "id": "si-same-idea-different-words",
       "feature": "semantic-index",
       "title": "Same idea, different words",
-      "need": "I asked Copilot for our USA launch plans and want to know what lets it also find files I can open that say 'United States' or 'U.S.A' instead.",
-      "text": "A marketing manager asks Copilot for USA launch plans and also gets documents saying 'United States' or 'U.S.A', provided she can open them.",
+      "need": "I asked Copilot for our USA launch plans and want to know what lets it also find files I can open that say ‘United States’ or ‘U.S.A’ instead.",
+      "text": "A marketing manager asks Copilot for USA launch plans and also gets documents saying ‘United States’ or ‘U.S.A’, provided she can open them.",
       "options": ["copilot-prompt-gallery", "copilot-memory", "outlook-prioritize-my-inbox"]
     },
     {
       "id": "si-site-hidden-from-search",
       "feature": "semantic-index",
       "title": "Keep a site out",
-      "need": "I've set a confidential site to not appear in search results and want to know if that also drops it from the index Copilot uses to match ideas by meaning.",
+      "need": "I’ve set a confidential site to not appear in search results and want to know if that also drops it from the index Copilot uses to match ideas by meaning.",
       "text": "An IT admin sets a confidential SharePoint site to not appear in search results, which also removes it from the semantic index.",
       "options": ["copilot-memory", "data-access-governance-reports", "agent-registry"]
     },
@@ -2615,7 +2615,7 @@
       "id": "si-contracts-library-columns",
       "feature": "semantic-index",
       "title": "Searching a contracts library",
-      "need": "I want Copilot to use our contracts library's column details, like client and expiry date, as extra clues when it looks for the right contract by meaning.",
+      "need": "I want Copilot to use our contracts library’s column details, like client and expiry date, as extra clues when it looks for the right contract by meaning.",
       "text": "A paralegal attaches a SharePoint contracts library in Copilot on the web; its column metadata gives Copilot extra signals for finding the right documents.",
       "options": ["copilot-in-excel", "copilot-pages", "outlook-summary-by-copilot"]
     },
@@ -2632,7 +2632,7 @@
       "feature": "sharepoint-advanced-management",
       "title": "Tackle abandoned sites",
       "need": "Our old course and project sites are gathering dust, and I want a SharePoint admin policy that finds inactive ones so staff and Copilot stop wading through them.",
-      "text": "A university IT team applies an inactive sites policy to abandoned course and project sites so staff and Copilot aren't wading through stale content.",
+      "text": "A university IT team applies an inactive sites policy to abandoned course and project sites so staff and Copilot aren’t wading through stale content.",
       "options": ["copilot-in-sharepoint", "planner-agent", "copilot-in-onedrive"]
     },
     {
@@ -2647,7 +2647,7 @@
       "id": "sar-anyone-links-owner",
       "feature": "site-access-review",
       "title": "Anyone links clean-up",
-      "need": "I want to send a campaign site's owner a built-in, tailored request from an admin report, asking them to tidy up its many 'Anyone' links themselves.",
+      "need": "I want to send a campaign site’s owner a built-in, tailored request from an admin report, asking them to tidy up its many ‘Anyone’ links themselves.",
       "text": "A retail IT admin spots a campaign site with many Anyone links and emails its owner a tailored request to tidy up sharing.",
       "options": ["restricted-access-control", "agent-registry", "copilot-pages"]
     },
@@ -2655,8 +2655,8 @@
       "id": "sar-staff-sites-eeeu",
       "feature": "site-access-review",
       "title": "Tighten internal-wide sharing",
-      "need": "I've picked staff sites shared with 'Everyone except external users' and want each site's owner asked to check who really needs access.",
-      "text": "A school's IT coordinator picks staff sites shared with 'Everyone except external users' and asks each owner to check who really needs access.",
+      "need": "I’ve picked staff sites shared with ‘Everyone except external users’ and want each site’s owner asked to check who really needs access.",
+      "text": "A school’s IT coordinator picks staff sites shared with ‘Everyone except external users’ and asks each owner to check who really needs access.",
       "options": ["restricted-content-discovery", "copilot-usage-reports", "entra-agent-id"]
     },
     {
@@ -2664,15 +2664,15 @@
       "feature": "site-access-review",
       "title": "Customised owner guidance",
       "need": "I want client-site owners from our oversharing baseline report sent a customised request, linking to our sharing guidance page, to check and fix access.",
-      "text": "A consulting firm's admin starts from the oversharing baseline report and sends client-site owners a customised message linking to a SharePoint page of sharing guidance.",
+      "text": "A consulting firm’s admin starts from the oversharing baseline report and sends client-site owners a customised message linking to a SharePoint page of sharing guidance.",
       "options": ["restricted-access-control", "copilot-academy", "enterprise-data-protection"]
     },
     {
       "id": "recaptab-back-from-leave",
       "feature": "teams-meeting-recap",
       "title": "Back from leave",
-      "need": "I'm back from leave and want last week's meeting recording, notes and shared files in one spot, rather than asking someone for a rundown.",
-      "text": "A project manager back from leave opens last week's recap to watch the recording, skim the notes and open shared files, rather than asking for a rundown.",
+      "need": "I’m back from leave and want last week’s meeting recording, notes and shared files in one spot, rather than asking someone for a rundown.",
+      "text": "A project manager back from leave opens last week’s recap to watch the recording, skim the notes and open shared files, rather than asking for a rundown.",
       "options": ["copilot-in-onenote", "outlook-summary-by-copilot", "copilot-memory"]
     },
     {
@@ -2696,14 +2696,14 @@
       "feature": "teams-meeting-recap",
       "title": "Earlier session in a series",
       "need": "Our steering committee meets weekly, and I want the agenda, notes and files from the session three weeks ago without digging through my inbox.",
-      "text": "A program coordinator opens the recurring meeting's Recap, picks an earlier occurrence from the dropdown and finds that session's agenda, notes and shared files.",
+      "text": "A program coordinator opens the recurring meeting’s Recap, picks an earlier occurrence from the dropdown and finds that session’s agenda, notes and shared files.",
       "options": ["copilot-in-onenote", "copilot-pages", "copilot-in-teams-phone"]
     },
     {
       "id": "phoneagent-clinic-bookings",
       "feature": "teams-phone-agent",
       "title": "Clinic bookings",
-      "need": "Our clinic's main phone line needs to answer opening-hours questions in natural conversation, book appointments and put people through to the front desk.",
+      "need": "Our clinic’s main phone line needs to answer opening-hours questions in natural conversation, book appointments and put people through to the front desk.",
       "text": "A clinic lets the agent answer opening-hours questions, book appointments through Microsoft Bookings and route anyone who needs a person to the front desk.",
       "options": ["copilot-voice", "copilot-in-teams-phone", "agent-builder"]
     },
@@ -2711,8 +2711,8 @@
       "id": "phoneagent-order-status",
       "feature": "teams-phone-agent",
       "title": "Order status calls",
-      "need": "Our support line's callers mostly ask about orders, and I want them talking naturally to AI that hands order checks to a Copilot Studio agent.",
-      "text": "A retailer's support line hands callers asking about their orders to a Copilot Studio agent that checks order status, leaving staff free for trickier requests.",
+      "need": "Our support line’s callers mostly ask about orders, and I want them talking naturally to AI that hands order checks to a Copilot Studio agent.",
+      "text": "A retailer’s support line hands callers asking about their orders to a Copilot Studio agent that checks order status, leaving staff free for trickier requests.",
       "options": ["employee-self-service-agent", "copilot-in-teams-phone", "interpreter"]
     },
     {
@@ -2720,7 +2720,7 @@
       "feature": "teams-phone-agent",
       "title": "Council enquiries",
       "need": "Our customer-service line gets endless bin-collection questions. I want callers answered by voice from approved web pages, with complex calls routed to the right queue.",
-      "text": "A council's customer-service line lets the agent answer rates and bin-collection questions from approved web pages and route complex queries to the right call queue.",
+      "text": "A council’s customer-service line lets the agent answer rates and bin-collection questions from approved web pages and route complex queries to the right call queue.",
       "options": ["copilot-connectors", "intelligent-call-delegation", "hey-copilot"]
     },
     {
@@ -2728,7 +2728,7 @@
       "feature": "teams-rooms-intelligent-speaker",
       "title": "Weekly sales meeting",
       "need": "Our sales team meets around one meeting-room device, and once people opt in, I want the transcript to name who in the room said what.",
-      "text": "After staff opt in under Recognition, a weekly sales meeting's transcript can name who spoke in the room, so follow-ups trace back to who said what.",
+      "text": "After staff opt in under Recognition, a weekly sales meeting’s transcript can name who spoke in the room, so follow-ups trace back to who said what.",
       "options": ["interpreter", "copilot-in-teams-phone", "copilot-voice"]
     },
     {
@@ -2736,15 +2736,15 @@
       "feature": "teams-rooms-intelligent-speaker",
       "title": "Admin rollout checklist",
       "need": "I manage our meeting-room devices and need to license the room accounts and control voice and face enrolment through policy.",
-      "text": "An IT admin assigns a Teams Rooms Pro licence to the room's resource account and manages voice and face enrolment with the CsTeamsAIPolicy PowerShell policy.",
+      "text": "An IT admin assigns a Teams Rooms Pro licence to the room’s resource account and manages voice and face enrolment with the CsTeamsAIPolicy PowerShell policy.",
       "options": ["entra-agent-id", "restricted-access-control", "copilot-plus-pc"]
     },
     {
       "id": "rooms-profile-privacy-faq",
       "feature": "teams-rooms-intelligent-speaker",
       "title": "Answering profile privacy questions",
-      "need": "Staff are asking whether the voice and face profiles that identify them in our meeting rooms train AI models, and when they're deleted.",
-      "text": "A council privacy officer notes Microsoft says voice and face profiles aren't used to train models and are removed on unenrol, or after a year unused.",
+      "need": "Staff are asking whether the voice and face profiles that identify them in our meeting rooms train AI models, and when they’re deleted.",
+      "text": "A council privacy officer notes Microsoft says voice and face profiles aren’t used to train models and are removed on unenrol, or after a year unused.",
       "options": ["windows-recall", "copilot-memory", "hey-copilot"]
     }
   ]

@@ -4,7 +4,7 @@
     powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Single    # ...and also write the single-file edition (PLAIGROUND.html)
 
   What it does
-   1. Validates data\features.json (schema, hints, links, duplicates, difficulty mix), data\changelog.json, data\daily.json (the Daily
+   1. Validates data\features.json (schema, hints, links, duplicates, a learning pathway for every feature), data\changelog.json, data\daily.json (the Daily
       Challenge plan: real weekday dates, puzzles that exist, no repeats too close together, how many days ahead are planned),
       data\prompts.json (the Prompt Pick scenarios: four prompts each, exactly one best, honest ingredient tags) and data\scenarios.json
       (the Scenario Match scenarios, which are also each feature's example scenarios: a first-person need, how Copilot helps, three
@@ -30,9 +30,7 @@ $raw = Read-Text $jsonPath
 $lib = $raw | ConvertFrom-Json
 $errors = New-Object System.Collections.Generic.List[string]
 $warns = New-Object System.Collections.Generic.List[string]
-$diffs = 'Easy', 'Medium', 'Hard', 'Expert'
-$catNames = @($lib.categories | ForEach-Object { $_.name })
-$packIds = @($lib.packs | ForEach-Object { $_.id })
+$pathwayIds = @($lib.pathways | ForEach-Object { $_.id })
 $ids = @{}; $names = @{}; $aliasMap = @{}
 
 function L($x) { if ($null -ne $x) { $x } }
@@ -55,8 +53,10 @@ foreach ($f in $lib.features) {
   $id = if ($f.id) { $f.id } else { Slug $f.name }
   if ($ids.ContainsKey($id)) { $errors.Add("$label duplicate id '$id'") } else { $ids[$id] = $f }
   if ($names.ContainsKey($f.name.ToLower())) { $errors.Add("$label duplicate name") } else { $names[$f.name.ToLower()] = 1 }
-  if ($diffs -notcontains $f.difficulty) { $errors.Add("$label difficulty must be one of $($diffs -join ', ')") }
-  if ($catNames -notcontains $f.category) { $errors.Add("$label category '$($f.category)' is not listed in categories") }
+  if ($pathwayIds -notcontains $f.pathway) { $errors.Add("$label needs a learning pathway: set pathway to one of $($pathwayIds -join ', ') (the pathways are listed at the top of features.json)") }
+  if ($f.PSObject.Properties.Name -contains 'category' -or $f.PSObject.Properties.Name -contains 'difficulty') { $warns.Add("$label still has category or difficulty, which the game no longer uses (use pathway)") }
+  foreach ($k in 'name', 'description', 'why', 'prompt', 'learnLabel') { if ($f.$k -and $f.$k.Contains("'")) { $warns.Add("$label '$k' has a straight apostrophe (use a curly one, so it looks the same everywhere)") } }
+  foreach ($hh in @(L $f.hints)) { if ($hh.Contains("'")) { $warns.Add("$label has a hint with a straight apostrophe (use a curly one)") } }
   $h = @(L $f.hints)
   if ($h.Count -lt 3) { $errors.Add("$label needs at least 3 hints") } elseif ($h.Count -ne 5) { $warns.Add("$label has $($h.Count) hints (5 is ideal)") }
   for ($i = 0; $i -lt [Math]::Min(3, $h.Count); $i++) {
@@ -66,7 +66,6 @@ foreach ($f in $lib.features) {
   foreach ($k in 'description', 'why', 'prompt') { if (-not $f.$k) { $warns.Add("$label missing '$k'") } }
   if (@(L $f.useCases).Count) { $warns.Add("$label still has 'useCases' in features.json. Example scenarios now live in data\scenarios.json; these are only used if the feature has no scenarios there") }
   if (-not $f.learnMore) { $warns.Add("$label has no learnMore link") } elseif ($f.learnMore -notmatch '^https://') { $errors.Add("$label learnMore must be https") }
-  foreach ($p in @(L $f.packs)) { if ($packIds -notcontains $p) { $errors.Add("$label pack '$p' is not defined in packs") } }
   foreach ($a in @(L $f.aliases)) { $key = $a.ToLower(); if ($aliasMap.ContainsKey($key) -and $aliasMap[$key] -ne $f.name) { $warns.Add("$label alias '$a' is also used by $($aliasMap[$key])") } else { $aliasMap[$key] = $f.name } }
   foreach ($r in @(L $f.related)) { if (-not ($lib.features | Where-Object { ($_.id -eq $r) -or ((Slug $_.name) -eq $r) })) { $errors.Add("$label related '$r' does not exist") } }
 }
@@ -80,11 +79,10 @@ foreach ($t in @($lib.themes)) {
   if (-not ($lib.features | Where-Object { (@(L $_.tags)) -contains $t.tag })) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") }
 }
 
-Write-Host ("   {0} features  |  " -f @($lib.features).Count) -NoNewline
-foreach ($d in $diffs) { Write-Host ("{0}: {1}  " -f $d, @($lib.features | Where-Object { $_.difficulty -eq $d }).Count) -NoNewline }
-Write-Host ''
-foreach ($c in $catNames) { Write-Host ("   {0,-24} {1}" -f $c, @($lib.features | Where-Object { $_.category -eq $c }).Count) }
-foreach ($p in $packIds) { Write-Host ("   pack {0,-22} {1}" -f $p, @($lib.features | Where-Object { (@(L $_.packs)) -contains $p }).Count) }
+Write-Host ("   {0} features" -f @($lib.features).Count)
+foreach ($pw in @($lib.pathways)) { Write-Host ("   {0,-34} {1}" -f $pw.name, @($lib.features | Where-Object { $_.pathway -eq $pw.id }).Count) }
+if (@($lib.pathways | Where-Object { -not $_.optional }).Count -lt 1) { $errors.Add('features.json needs at least one learning pathway without optional: true') }
+foreach ($pw in @($lib.pathways)) { if (-not @($lib.features | Where-Object { $_.pathway -eq $pw.id }).Count) { $warns.Add("pathway '$($pw.id)' has no features") } }
 $warns | ForEach-Object { Write-Host "   warn: $_" -ForegroundColor Yellow }
 $errors | ForEach-Object { Write-Host "   ERROR: $_" -ForegroundColor Red }
 if ($errors.Count) { throw "Validation failed with $($errors.Count) error(s)." }
@@ -124,6 +122,9 @@ Write-Text (Join-Path $root 'data\changelog.js') ("/* generated by tools\build.p
 Write-Host ("   version {0}: {1} game updates, {2} Microsoft updates (and {3} earlier ones). Wrote data\changelog.js" -f $cl.version, @(L $cl.game).Count, @(L $cl.microsoft).Count, @(L $cl.microsoftEarlier).Count) -ForegroundColor Green
 
 # ------------------------------------------------------------------ 2c. Daily plan (data\daily.json: which puzzle is on which day)
+$dailyStages = 4
+try { $m = [regex]::Match((Read-Text (Join-Path $root 'js\05-config.js')), 'dailyStages:\s*(\d+)'); if ($m.Success) { $dailyStages = [int]$m.Groups[1].Value } } catch { }
+$dailyOkPathways = @($lib.pathways | Where-Object { $_.PSObject.Properties.Name -contains 'stage' -and [int]$_.stage -lt $dailyStages } | ForEach-Object { $_.id })
 Write-Host '== Checking data\daily.json (the Daily Challenge plan)' -ForegroundColor Cyan
 # the scenario ids the plan may name: Scenario Match ones from scenarios.json, Prompt Pick ones from prompts.json (feature id for each)
 $scnFeature = @{}; $prmFeature = @{}
@@ -184,7 +185,8 @@ if (-not (Test-Path $dlPath)) {
         $src = if ($kind -eq 'match') { $scnFeature } else { $prmFeature }
         if (-not @($src.Values | Where-Object { $_ -eq $fid }).Count) { $dlErrors.Add("${at}: $($feat.name) has no $(if ($kind -eq 'match') { 'Scenario Match' } else { 'Prompt Pick' }) scenarios, so it can't be a $kind day"); continue }
       }
-      $dlRows.Add([pscustomobject]@{ Date = $dt; Key = $date; Id = $fid; Name = $feat.name; Difficulty = $feat.difficulty; Kind = $kind })
+      if ($dailyOkPathways -notcontains $feat.pathway -and $date -ge (Get-Date -Format 'yyyy-MM-dd')) { $dlWarns.Add("${at}: '$($feat.name)' is in the '$($feat.pathway)' pathway, but the Daily Challenge only uses the first four pathways ($($dailyOkPathways -join ', '))") }
+      $dlRows.Add([pscustomobject]@{ Date = $dt; Key = $date; Id = $fid; Name = $feat.name; Pathway = $feat.pathway; Kind = $kind })
     }
     # the same feature planned again very soon in the same game mode is almost always a slip
     $lastSeen = @{}
@@ -211,7 +213,7 @@ if (-not (Test-Path $dlPath)) {
     elseif ($run -eq 0) { Write-Host ("   today and the next weekdays use the random rotation; the plan starts on {0}" -f (@($sorted | Where-Object { $_.Date -ge $today })[0].Key)) }
     elseif ($run -lt 10) { $dlWarns.Add("the plan only covers the next $run weekdays (to $($runEnd.ToString('yyyy-MM-dd'))). After that the random rotation takes over until you add more dates") }
     else { Write-Host ("   the plan covers the next {0} weekdays in a row (to {1}); after that the random rotation takes over" -f $run, $runEnd.ToString('yyyy-MM-dd')) }
-    foreach ($r in @($sorted | Where-Object { $_.Date -ge $today } | Select-Object -First 5)) { Write-Host ("   {0}  {1,-7} {2,-34} {3}" -f $r.Date.ToString('ddd d MMM yyyy'), $r.Kind, $r.Name, $r.Difficulty) }
+    foreach ($r in @($sorted | Where-Object { $_.Date -ge $today } | Select-Object -First 5)) { Write-Host ("   {0}  {1,-7} {2,-34} {3}" -f $r.Date.ToString('ddd d MMM yyyy'), $r.Kind, $r.Name, $r.Pathway) }
     Write-Host ("   game modes planned: {0} Feature Hunt, {1} Scenario Match, {2} Prompt Pick" -f @($sorted | Where-Object { $_.Kind -eq 'hunt' }).Count, @($sorted | Where-Object { $_.Kind -eq 'match' }).Count, @($sorted | Where-Object { $_.Kind -eq 'prompt' }).Count)
   } else { Write-Host '   nothing planned yet: every day uses the random rotation' }
   $dlWarns | ForEach-Object { Write-Host "   warn: $_" -ForegroundColor Yellow }
@@ -267,6 +269,11 @@ if (-not (Test-Path $plPath)) {
       if ($bestOpts.Count -eq 1) {
         $most = (@($opts | Where-Object { $_.best -ne $true } | ForEach-Object { @(L $_.has).Count }) | Measure-Object -Maximum).Maximum
         if (@(L $bestOpts[0].has).Count -le $most) { $plWarns.Add("${at}: the best prompt should have more ingredients than the others, otherwise the lesson is muddy") }
+        $bestHas = @(L $bestOpts[0].has)
+        foreach ($need in 'goal', 'context', 'source', 'expectations') { if ($bestHas -notcontains $need) { $plErrors.Add("${at}: the best prompt must use all four ingredients (it is missing '$need')") } }
+        $bestLen = "$($bestOpts[0].text)".Length
+        $alike = @($opts | Where-Object { $_.best -ne $true -and "$($_.text)".Length -ge ($bestLen * 0.8) -and "$($_.text)".Length -le ($bestLen * 1.2) })
+        if ($alike.Count -eq 0) { $plWarns.Add("${at}: no wrong prompt is about as long as the best one (within 20 percent), so the length gives the answer away") }
       }
     }
     Write-Host ("   {0} scenarios across {1} apps (a Prompt Pick game plays up to 10 of them)" -f $plSeen.Count, $plApps.Count)
@@ -322,8 +329,8 @@ if (-not (Test-Path $scPath)) {
         $fe = $ids[$fref]; $core = ($fe.name -replace '^(Microsoft 365 )?Copilot( in| for)? ', '').Trim()
         foreach ($cand in @($fe.name, $core)) { if ($cand.Length -ge 5 -and $need -match ('(?i)\b' + [regex]::Escape($cand) + '\b')) { $scWarns.Add("${at}: the need mentions '$cand', which gives the answer away") } }
       }
-      if (-not $s.title) { $scWarns.Add("${at}: no title (the short name shown in the Feature Book)") }
-      if (-not $s.text) { $scWarns.Add("${at}: no text (how Copilot helps, shown after the answer and in the Feature Book)") }
+      if (-not $s.title) { $scWarns.Add("${at}: no title (the short name shown in the Feature Library)") }
+      if (-not $s.text) { $scWarns.Add("${at}: no text (how Copilot helps, shown after the answer and in the Feature Library)") }
       $good = @{}
       foreach ($o in @(L $s.options)) {
         $of = if ($o -is [string]) { "$o" } else { "$($o.feature)" }
@@ -334,7 +341,7 @@ if (-not (Test-Path $scPath)) {
       if ($good.Count -lt 3) { $scErrors.Add("${at}: it needs 3 different wrong features in 'options' (it has $($good.Count))") }
     }
     $short = @($lib.features | Where-Object { [int]$perFeature[$(if ($_.id) { "$($_.id)" } else { Slug $_.name })] -lt 3 })
-    foreach ($fe in $short) { $scWarns.Add("$($fe.name) has only $([int]$perFeature[$(if ($fe.id) { "$($fe.id)" } else { Slug $fe.name })]) scenarios (3 or more is ideal: they are its example scenarios in the Feature Book)") }
+    foreach ($fe in $short) { $scWarns.Add("$($fe.name) has only $([int]$perFeature[$(if ($fe.id) { "$($fe.id)" } else { Slug $fe.name })]) scenarios (3 or more is ideal: they are its example scenarios in the Feature Library)") }
     $counts = @($lib.features | ForEach-Object { [int]$perFeature[$(if ($_.id) { "$($_.id)" } else { Slug $_.name })] })
     $cm = $counts | Measure-Object -Minimum -Maximum -Average
     Write-Host ("   {0} scenarios across {1} of {2} features (per feature: {3} to {4}, average {5:N1})" -f $scSeen.Count, @($counts | Where-Object { $_ -gt 0 }).Count, $counts.Count, $cm.Minimum, $cm.Maximum, $cm.Average)
@@ -343,8 +350,7 @@ if (-not (Test-Path $scPath)) {
     # unless the pack lists its own "scenarios" (ids from either file; [] means Feature Hunt puzzles only)
     Write-Host '   what each pack and monthly spotlight holds:'
     $rows = @()
-    foreach ($pkDef in @(L $lib.packs)) { $rows += , @("pack $($pkDef.id)", $pkDef, @($lib.features | Where-Object { $own = @(L $_.packs); if ($own.Count) { $own -contains $pkDef.id } else { $pkDef.id -eq 'core' } })) }
-    foreach ($tDef in @(L $lib.themes)) { $rows += , @("spotlight $($tDef.id)", $tDef, @($lib.features | Where-Object { @(L $_.tags) -contains $tDef.tag })) }
+        foreach ($tDef in @(L $lib.themes)) { $rows += , @("spotlight $($tDef.id)", $tDef, @($lib.features | Where-Object { @(L $_.tags) -contains $tDef.tag })) }
     foreach ($row in $rows) {
       $rowLabel = $row[0]; $rowDef = $row[1]
       $memberIds = @(@($row[2]) | ForEach-Object { if ($_.id) { "$($_.id)" } else { Slug $_.name } })
@@ -371,13 +377,13 @@ Write-Host '   OK. Wrote data\scenarios.js' -ForegroundColor Green
 
 # ------------------------------------------------------------------ 3. service worker
 $files = Get-ChildItem -Path $root -Recurse -File | Where-Object {
-  $_.FullName -notmatch '\\(tools|tests|docs)\\' -and $_.Name -notin 'sw.js', 'README.md', 'leaderboard-data.json', 'PLAIGROUND.html', 'Copilot-Feature-dle.html' -and $_.Extension -in '.html', '.css', '.js', '.json', '.webmanifest', '.png', '.svg', '.woff2'
+  $_.FullName -notmatch '\\(tools|tests|docs)\\' -and $_.Name -notin 'sw.js', 'README.md', 'leaderboard-data.json', 'PLAIGROUND.html' -and $_.Extension -in '.html', '.css', '.js', '.json', '.webmanifest', '.png', '.svg', '.woff2'
 } | Sort-Object FullName
 $rel = @($files | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') })
 $sha = [System.Security.Cryptography.SHA1]::Create()
 $all = New-Object System.IO.MemoryStream
 foreach ($f in $files) { $b = [System.IO.File]::ReadAllBytes($f.FullName); $all.Write($b, 0, $b.Length) }
-$ver = 'copilot-feature-dle-' + (($sha.ComputeHash($all.ToArray()) | Select-Object -First 5 | ForEach-Object { $_.ToString('x2') }) -join '')
+$ver = 'plaiground-' + (($sha.ComputeHash($all.ToArray()) | Select-Object -First 5 | ForEach-Object { $_.ToString('x2') }) -join '')
 $list = "'./', " + (($rel | ForEach-Object { "'$_'" }) -join ', ')
 $block = "/* BUILD:START */`nconst VERSION = '$ver';`nconst CORE = [$list];`n/* BUILD:END */"
 $sw = Read-Text (Join-Path $root 'sw.js')

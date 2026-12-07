@@ -1,13 +1,12 @@
 /* PLAIGROUND · Home, play screen and result screen */
 
 /* ======================================================= HOME */
-/* The hero keeps its copy, Pip and the logo tab apart at every width and text size, by construction:
-   the copy column always stops short of Pip's area, the headline is sized to the column it sits in, and the logo tab
-   only appears when the hero is wide enough (in rem, so larger text switches it off sooner) to hold it between the buttons and Pip. */
+/* The hero keeps its copy and Pip apart at every width and text size, by construction:
+   the copy column always stops short of Pip's area, and the headline is sized to the column it sits in. */
 .hero { position: relative; margin: 1.5rem 0 2.5rem; container: hero / inline-size; }
 .hero-pill {
   position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 430px; container: pill / inline-size;
-  background: var(--blue); color: #fff; border-radius: 40px 999px 999px 40px;
+  background: var(--blue); color: #fff; border-radius: 40px;
   padding: clamp(2rem, 5vw, 3.75rem) max(min(40%, 27rem), calc(min(36%, 390px) + 1.5% + 1.5rem)) clamp(2rem, 5vw, 3.75rem) clamp(1.5rem, 4.5vw, 4rem);
 }
 .hero-pill .btn:focus-visible, .hero-pill a:focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--navy); }
@@ -29,14 +28,8 @@
 .pip-bubble::after { content: ""; position: absolute; right: 1.6rem; bottom: -.45rem; width: .95rem; height: .95rem; background: #fff; border-radius: 0 0 4px 0; transform: rotate(45deg); }
 .pip-bubble-ic { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--yellow); color: var(--navy); font: 900 1.2rem/1 var(--font-head); }
 .hero-pip-btn.has-note:hover .pip-bubble { animation-play-state: paused; }
-@keyframes bubblebob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }.float-tile { position: absolute; display: grid; place-items: center; width: 58px; height: 68px; border-radius: 16px; font: 900 1.7rem var(--font-head); box-shadow: var(--shadow-md); animation: floaty 6s ease-in-out infinite; z-index: 1; }
-.ft1 { background: var(--yellow); color: var(--navy); left: 2%; top: 10%; transform: rotate(-12deg); }
-.ft2 { background: var(--pink); color: #000; right: 4%; top: 4%; transform: rotate(10deg); animation-delay: -2s; }
-.ft3 { background: var(--green); color: var(--navy); right: 0; top: 46%; transform: rotate(-6deg); animation-delay: -4s; }
-.ft4 { background: #fff; color: var(--blue); left: 6%; top: 52%; transform: rotate(8deg); animation-delay: -1s; }
+@keyframes bubblebob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
 @keyframes floaty { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
-.hero-tab { display: none; position: absolute; left: 48%; bottom: 0; width: 252px; height: 126px; background: #fff; border-radius: 126px 126px 0 0; align-items: flex-end; justify-content: center; padding-bottom: 24px; box-shadow: 0 -2px 0 rgba(255, 255, 255, .6); }
-@container hero (min-width: 74.9rem) { .hero-tab { display: flex; } }
 
 .daily-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; overflow: hidden; border-radius: var(--r-xl); margin-bottom: 1rem; }
 .daily-main { padding: clamp(1.4rem, 3vw, 2.4rem); }
@@ -59,7 +52,7 @@
 .countdown { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: .85rem; color: var(--grey); text-align: center; }
 .countdown strong { font-variant-numeric: tabular-nums; color: var(--navy); }
 
-/* six tiles in a 3 x 2 grid: Free Play, the three game modes, Packs and the Feature Book */
+/* six tiles in a 3 x 2 grid: Free Play, the three game modes, Packs and the Feature Library */
 .mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 @media (max-width: 900px) { .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .mode-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -83,10 +76,6 @@
 .peek-big small { font-size: 1rem; font-weight: 700; margin: 0; }
 .peek-ring { flex-direction: row; align-items: center; gap: 1rem; }
 
-.spotlight { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.5rem; margin: 3rem 0; padding: 2.25rem clamp(1.5rem, 5vw, 4.5rem) 2.25rem clamp(1.5rem, 4vw, 3rem); background: var(--c); color: var(--c-ink); border-radius: 40px 999px 999px 40px; }
-.spotlight h2, .spotlight p, .spotlight .eyebrow { color: inherit; }
-.spotlight p { max-width: 52ch; }
-.spot-art { background: rgba(255, 255, 255, .92); border-radius: 50%; padding: 1.2rem 1.2rem .2rem; }
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
 .steps li { background: var(--c-tint); border-radius: var(--r-lg); padding: 1.5rem; }
 .steps h3 { margin-bottom: .3rem; }
@@ -276,16 +265,13 @@
   .result-hero { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pip main" "score score" "notes notes"; }
 }
 @media (max-width: 860px) {
-  .hero-pill { border-radius: 36px 160px 160px 36px; padding: 2rem 1.5rem 13rem 1.5rem; min-height: 0; }
+  .hero-pill { border-radius: 36px; padding: 2rem 1.5rem 13rem 1.5rem; min-height: 0; }
   .hero-art { top: auto; bottom: 0; right: 1rem; height: 12.5rem; width: 14rem; }
   .hero-pip-btn { width: 150px; }
   .pip-bubble { right: 38%; bottom: 74%; max-width: 11.5rem; font-size: .85rem; padding: .5rem .7rem .5rem .5rem; }
   .pip-bubble-ic { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
-  .float-tile { width: 40px; height: 48px; font-size: 1.2rem; border-radius: 12px; }
   .daily-card { grid-template-columns: 1fr; }
   .daily-side { border-radius: 0 0 var(--r-xl) var(--r-xl); padding: 1.5rem; flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
-  .spotlight { grid-template-columns: 1fr; border-radius: 36px; text-align: left; }
-  .spot-art { display: none; }
   .result-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pip" "main" "score" "notes"; border-radius: 36px; }
   .result-pip { display: flex; justify-content: center; }
   .daily-tab { margin-left: 2rem; }
@@ -302,4 +288,143 @@
   .peek-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
   .peek-ring { flex-direction: column; align-items: flex-start; }
   .guess-form { padding: 1rem; }
+}
+
+/* ======================================================================== 1.7.0 feedback batch: learning pathways, locks, how-to, role, badge progress */
+
+/* text is for reading: a click never leaves a text cursor or a highlight on a page (fields, prompts to copy and anything marked .selectable still select) */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, select, [contenteditable="true"], .selectable, .pr-text, pre, code, kbd { -webkit-user-select: text; user-select: text; }
+
+/* a closed area wears a small lock; the Leaderboard says Coming soon */
+.lock-ic { display: inline-flex; align-items: center; margin-left: .35rem; vertical-align: -2px; opacity: .75; }
+.nav-link.is-locked, .bn-item.is-locked { color: var(--grey); }
+.nav-link[aria-current="page"] .lock-ic { opacity: 1; }
+.soon-tag { display: inline-block; margin-left: .45rem; padding: .2rem .5rem; border-radius: var(--r-pill); background: var(--yellow); color: var(--navy); font: 800 .62rem/1 var(--font-head); letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; white-space: nowrap; }
+.soon-tag-lg { margin-left: .75rem; padding: .3rem .65rem; font-size: .72rem; vertical-align: .6em; }
+button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
+.more-link.is-locked { color: var(--grey); }
+.lb-none p { max-width: 34rem; }
+
+/* the Feature Library: your learning pathway */
+.journey { margin-bottom: 1.25rem; }
+.jr-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem 1.1rem; align-items: center; }
+.jr-intro h2 { margin: 0 0 .25rem; }
+.jr-intro p { margin: 0; }
+.trk-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* the journey: a progress bar through the stages, filled up to where the player is; Governance & Security (when their work switches it on) sits past a gap and a line, with a bar of its own */
+.jr-prog { display: flex; align-items: stretch; gap: 1.25rem; margin-top: 1.1rem; }
+.jr-track { --node: 38px; --here: 2rem; list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-width: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+.jr-track::before, .jr-track::after { content: ''; position: absolute; top: calc(var(--here) + var(--node) / 2 - 6px); left: calc(50% / var(--n)); height: 12px; border-radius: var(--r-pill); }
+.jr-track::before { right: calc(50% / var(--n)); background: var(--navy-10); }
+.jr-track::after { width: calc((100% - 100% / var(--n)) * var(--fill) / 100); background: var(--blue); }
+.jr-step { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; gap: .5rem; padding-top: var(--here); text-align: center; }
+.jr-here { position: absolute; top: 0; left: 50%; translate: -50% 0; padding: .28rem .7rem; border-radius: var(--r-pill); background: var(--navy); color: #fff; font: 800 .68rem/1 var(--font-head); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.jr-here::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 9px; height: 9px; background: var(--navy); rotate: 45deg; translate: -50% 0; }
+.jr-node { display: grid; place-items: center; width: var(--node); height: var(--node); border: 3px solid var(--c); border-radius: 50%; background: #fff; color: var(--navy); }
+.jr-step.is-passed .jr-node, .jr-step.is-now .jr-node { background: var(--c); color: var(--c-ink); }
+.jr-step.is-now .jr-node { box-shadow: 0 0 0 5px var(--c-tint); }
+.jr-step.is-todo .jr-node { border-color: var(--navy-50); color: var(--navy-50); }
+.jr-name { padding: 0 .3rem; font: 700 .86rem/1.2 var(--font-head); color: var(--navy); overflow-wrap: anywhere; }
+.jr-div { flex: none; width: 2px; border-radius: 2px; background: var(--navy-50); }
+.jr-it { flex: 0 0 11.5rem; display: flex; flex-direction: column; justify-content: center; gap: .55rem; text-align: left; }
+.jr-it-h { display: flex; align-items: center; gap: .55rem; margin: 0; font: 700 .88rem/1.2 var(--font-head); color: var(--navy); }
+.jr-it-dot { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
+.jr-it-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.jr-it-bar span { height: 12px; border-radius: var(--r-pill); background: var(--navy-10); }
+.jr-it-bar span.is-on { background: var(--c); }
+.jr-it-lvl { margin: 0; font: 700 .8rem/1.2 var(--font-head); color: var(--grey); }
+.jr-tl { margin-top: 1.1rem; }
+.jr-tl-panel { margin-top: .85rem; padding: .9rem 1rem 1rem; border: 2px solid var(--navy-10); border-radius: var(--r-md); background: #fff; }
+.jr-tl-panel[hidden] { display: none; }
+.tl-svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
+.tl-grid { stroke: var(--navy-10); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.tl-ylab, .tl-xlab { font: 700 12px var(--font-head); fill: var(--navy); }
+.tl-xlab { fill: var(--grey); }
+.tl-line { fill: none; stroke: var(--navy-50); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.tl-dot { fill: var(--c); stroke: #fff; stroke-width: 3; }
+.tl-dot.is-last { stroke: var(--navy); }
+.tl-key { list-style: none; margin: .7rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1rem; font: 600 .8rem/1.2 var(--font-head); color: var(--navy); }
+.tl-key li { display: inline-flex; align-items: center; gap: .4rem; }
+.tl-key-n { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--c); color: var(--c-ink); font: 800 .72rem var(--font-head); }
+.tl-note { margin: .6rem 0 0; }
+/* the Feature Library's page numbers */
+.pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .6rem; margin: 1.4rem 0 .25rem; }
+.pager[hidden] { display: none; }
+.pg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.pg-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 .6rem; border: 2px solid var(--navy-10); border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 800 .95rem var(--font-head); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.pg-btn:hover:not(:disabled) { border-color: var(--blue); }
+.pg-btn.is-on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pg-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pg-gap { display: grid; place-items: center; min-width: 1.5rem; color: var(--grey); font-weight: 800; }
+@media (max-width: 860px) {
+  .jr-prog { flex-direction: column; gap: 1rem; }
+  .jr-div { width: 100%; height: 2px; }
+  .jr-it { flex-basis: auto; }
+}
+@media (max-width: 760px) {
+  .jr-top { grid-template-columns: auto minmax(0, 1fr); }
+  .jr-go { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .jr-track { --node: 34px; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .jr-track::before, .jr-track::after { top: calc(var(--node) / 2); left: calc(var(--node) / 2 - 6px); right: auto; width: 12px; }
+  .jr-track::before { bottom: calc(var(--node) / 2); height: auto; }
+  .jr-track::after { height: calc((100% - var(--node)) * var(--fill) / 100); }
+  .jr-step { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: .75rem; padding-top: 0; text-align: left; }
+  .jr-node { grid-column: 1; grid-row: 1; }
+  .jr-name { grid-column: 2; grid-row: 1; padding: 0; }
+  .jr-here { position: static; translate: none; grid-column: 3; grid-row: 1; }
+  .jr-here::after { display: none; }
+}
+
+/* how to play (the first-time popup, the button on each setup screen, the Daily Challenge's ready screen) */
+.howto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; }
+.howto-lede { margin: 0 0 .75rem; font: 700 1.05rem/1.4 var(--font-head); color: var(--navy); }
+.howto-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.howto-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; }
+.howto-steps .step-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: var(--c-ink); font: 800 .9rem var(--font-head); }
+.howto-steps h3 { margin: 0; font-size: 1rem; }
+.howto-steps p { margin: .1rem 0 0; }
+.howto-card { margin-top: 1rem; padding: 1rem 1.1rem; border-radius: var(--r-md); background: var(--blue-10); }
+.howto-h { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font-size: 1.1rem; }
+.daily-ready .ss-top { margin-bottom: .75rem; }
+.dr-facts { margin: .5rem 0 0; }
+.dr-facts li { display: flex; align-items: flex-start; gap: .6rem; }
+@media (max-width: 520px) { .howto { grid-template-columns: 1fr; } .howto-pip { display: none; } }
+
+/* the welcome's one question about work, and the same question on Your profile */
+.welcome-role { display: grid; gap: .75rem; padding: 1rem 1.1rem; border-radius: var(--r-md); background: var(--blue-10); }
+.welcome-role legend { padding: 0; margin: 0 0 .5rem; font: 700 1rem var(--font-head); color: var(--navy); }
+.welcome-role .field-hint { margin: 0; color: var(--navy); }
+.welcome-role fieldset .field-hint { margin: 0 0 .6rem; }
+.role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.role-opt { position: relative; display: block; }
+.role-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.role-opt > span { display: grid; align-content: center; gap: .1rem; min-height: 56px; padding: .6rem .8rem; border: 2px solid var(--navy-10); border-radius: var(--r-md); background: #fff; }
+.role-opt strong { font: 700 .92rem/1.25 var(--font-head); color: var(--navy); }
+.role-opt small { font: 400 .78rem/1.3 var(--font-body); color: var(--grey); }
+.role-opt input:checked + span { border-color: var(--blue); background: var(--blue-10); box-shadow: inset 0 0 0 1px var(--blue); }
+.role-opt input:focus-visible + span { outline: 3px solid var(--navy); outline-offset: 2px; }
+@media (max-width: 520px) { .role-grid { grid-template-columns: 1fr; } }
+.pf-work { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: .75rem 2rem; align-items: start; margin: 1rem 0; }
+.pf-work-q h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.pf-work-q p { margin: 0; }
+.pf-work-set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pf-work .field-hint { margin: .6rem 0 0; min-height: 1.2em; }
+.pf-work .field-hint:empty { margin: 0; min-height: 0; }
+.pf-work .pill-radio input:checked + span::before { content: "\2713"; font-weight: 900; }
+@media (max-width: 760px) { .pf-work { grid-template-columns: minmax(0, 1fr); } }
+
+/* badges that count something up show how far along they are */
+.bdg-prog { display: flex; align-items: center; gap: .5rem; }
+.bdg-track { flex: 0 1 90px; min-width: 56px; height: 8px; border-radius: 99px; background: var(--navy-10); overflow: hidden; }
+.bdg-track i { display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--blue); }
+.bdg-prog small { color: var(--grey); font-weight: 700; }
+
+/* on a phone the Feature Hunt suggestions open under the guess box, in the page (never floating over the clue), and while the box is in use the clue stays pinned above it */
+@media (max-width: 760px) {
+  .combo .suggest { position: static; max-height: 13rem; margin-top: .5rem; box-shadow: none; }
+  .play.is-typing .hint-card { position: sticky; top: calc(var(--header-h, 64px) + .4rem); z-index: 8; padding: .5rem .6rem; border-radius: var(--r-lg); background: #fff; box-shadow: var(--shadow-lg); }
+  .play.is-typing .hint-pip { display: none; }
 }

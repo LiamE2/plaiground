@@ -1,6 +1,6 @@
 /* PLAIGROUND · games of rounds in Free Play and Feature Hunt.
    A game is a few rounds (the player chooses 1 to 10 on the setup screen). Free Play deals one puzzle a round from the game modes that are ticked (Feature Hunt, Scenario Match,
-   Prompt Pick); Feature Hunt deals Feature Hunt puzzles only. Every puzzle counts the moment it is answered (its points are XP, and it joins the stats and the Feature Book),
+   Prompt Pick); Feature Hunt deals Feature Hunt puzzles only. Every puzzle counts the moment it is answered (its points are XP, and it joins the stats and the Feature Library),
    and the game is saved as it goes, so leaving never loses it. A rank-up is held until the game is over or you leave it.
    A game of one round is just a puzzle: it ends with the full answer and Play again. A longer game moves on with Next round and ends on a results page.
    The setup screens live in 94-view-modes.js; this file runs the game itself and shows its results. */
@@ -26,10 +26,8 @@
   /* the most rounds a game can have: the limit, or fewer when the choices leave fewer puzzles (a puzzle is never dealt twice in a game) */
   const maxRounds = (mode, filters) => { const r = limits(mode), n = filters ? FD.puzzles.count(withKinds(mode, filters)) : r.max; return Math.max(r.min, Math.min(r.max, n)); };
   const clamp = (mode, n, filters) => { const r = limits(mode); return Math.min(maxRounds(mode, filters), Math.max(r.min, Math.round(+n || r.defaultRounds))); };
-  const libCategories = () => FD.lib.categories.filter((c) => FD.lib.features.some((f) => f.category === c.name)).map((c) => c.name);
   function cleanFilters(mode, f = {}) {
-    const have = libCategories();
-    return { kinds: withKinds(mode, f).kinds, difficulty: FD.data.cleanDifficulties(f.difficulty), category: FD.u.selList(f.category).filter((c) => have.includes(c)), prioritise: f.prioritise !== false };
+    return { kinds: withKinds(mode, f).kinds, pathway: FD.data.cleanPathways(f.pathway), prioritise: f.prioritise !== false };
   }
 
   /* ---------- the saved game ---------- */
@@ -79,7 +77,7 @@
   }
   function start(mode, total, filters) {
     const f = cleanFilters(mode, filters), n = clamp(mode, total, f);
-    if (!FD.puzzles.count(withKinds(mode, f))) { ui.toast('Nothing matches those choices. Try another difficulty, category or more game modes.', { icon: 'x' }); return false; }
+    if (!FD.puzzles.count(withKinds(mode, f))) { ui.toast('Nothing matches those choices. Try another learning pathway or more game modes.', { icon: 'x' }); return false; }
     destroyPuzzle();
     eng.mode = mode; eng.last = { mode, total: n, filters: f };
     eng.run = { v: 1, mode, total: n, i: 0, items: [], done: false, filters: f, used: [], game: null, q: null, startedAt: Date.now(), savedAt: Date.now() };
@@ -159,7 +157,7 @@
     ui.scrollTop();
   }
   /* a Scenario Match or Prompt Pick question, answered the way those game modes answer it. Three weaker picks and it is a miss: nothing is earned, the answer is shown, and it
-     goes to Needs Another Look. */
+     goes to Brush Up. */
   function mountQuestion(st) {
     const r = eng.run, { kind, scn } = st, f = FD.lib.byId[scn.feature];
     destroyPuzzle();
@@ -216,14 +214,15 @@
     const rows = items.map((it) => ({ f: FD.lib.byId[it.fid || it.id], it })).filter((x) => x.f);
     eng.main.innerHTML = flat(html`<div class="container hub"><section class="speed-summary rounds-summary card" aria-labelledby="ss-h">
       <div class="ss-top">${FD.pip(out.solved ? 'cheer' : 'hello', { size: 130 })}<div><p class="eyebrow">${[M.name + ' complete', plural(n, 'round')].join(' \u00B7 ')}</p><h1 id="ss-h">${title}</h1>
-        <p class="lede">${lede}${missed ? ` The ${missed === 1 ? 'one' : 'ones'} you missed ${missed === 1 ? 'is' : 'are'} waiting in Needs Another Look.` : ''}</p></div></div>
+        <p class="lede">${lede}${missed ? ` The ${missed === 1 ? 'one' : 'ones'} you missed ${missed === 1 ? 'is' : 'are'} waiting in Brush Up.` : ''}</p></div></div>
       <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.solved}/${n}</strong><span>solved</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${p.roundsBest || 0}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
       <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
       ${r.mode === 'free' && kinds.length > 1 ? html`<div class="chips ss-kinds" role="list" aria-label="Solved in each game mode">${kinds.map((k) => { const m = FD.puzzles.META[k]; return html`<span class="chip c-${m.color}" role="listitem">${FD.icon(m.icon, { size: 14 })}${m.name}: ${items.filter((it) => it.kind === k && it.won).length} solved</span>`; })}</div>` : ''}
+      ${FD.quizUI.reviewSection(items)}
       <section class="met" aria-labelledby="met-h">
         <h2 id="met-h">Puzzles you played</h2>
         <p class="met-help">${FD.icon('info', { size: 18 })}Tap any puzzle below to see everything about its feature: Know it, Use it and Prompt it.</p>
-        <ul class="met-grid">${rows.map(({ f, it }) => { const cat = FD.data.catMeta(f.category); return html`<li><button class="met-card c-${cat.color} ${it.won ? 'is-won' : 'is-missed'}" type="button" data-action="met-open" data-id="${f.id}">
+        <ul class="met-grid">${rows.map(({ f, it }) => { const cat = FD.data.pathMeta(f.pathway); return html`<li><button class="met-card c-${cat.color} ${it.won ? 'is-won' : 'is-missed'}" type="button" data-action="met-open" data-id="${f.id}">
           <span class="met-ic" aria-hidden="true">${FD.icon(cat.icon || 'sparkle', { size: 24 })}</span>
           <span class="met-body"><span class="met-name">${f.name}</span><span class="met-meta">${ui.kindChip(it.kind)}</span></span>
           <span class="met-go">Learn more${FD.icon('right', { size: 18 })}</span></button></li>`; })}</ul></section>

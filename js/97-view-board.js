@@ -28,6 +28,7 @@
       let tab = 'daily', data = FD.board.local(), note = '', loading = false, query = '';
       let page = null; /* the page being shown, from 0; null until the player picks one, which opens the page they are on */
       const remote = FD.board.remoteEnabled();
+      const weekend = FD.u.isWeekend(FD.u.dateKey()); /* there is no Daily Challenge at the weekend, so the Today board has nothing to rank */
 
       const row = (t, p, i, showRank) => html`<li><button class="lb-row ${p.you ? 'is-you' : ''}" type="button" data-action="lb-open" data-pid="${p.id}" aria-haspopup="dialog">
         ${showRank ? html`<span class="lb-rank r${i + 1}" aria-label="Rank ${i + 1}">${i + 1}</span>` : ''}${FD.avatar(p.name, p.color, 40, FD.scoring.rank(p.xp || 0).rank.id, p.you ? FD.store.profile().avatar : null)}<span class="lb-name"><strong>${p.name}</strong>${p.you ? html`<span class="chip chip-solid c-blue">You</span>` : ''}<small>${t.sub(p)}</small></span><span class="lb-metric">${t.metric(p)}</span><span class="lb-go" aria-hidden="true">${FD.icon('right', { size: 18 })}</span><span class="sr-only">Open profile</span></button></li>`;
@@ -52,6 +53,7 @@
             ${found.length ? html`<ol class="board">${found.map((p, i) => row(FIND, p, i, false))}</ol>` : html`<p class="muted">Nobody called that yet. Check the spelling, or try just the first few letters.</p>`}`;
         }
         const t = TABS.find((x) => x.id === tab), list = data[tab], cur = pageNow(list), from = cur * PAGE, shownNow = list.slice(from, from + PAGE);
+        if (tab === 'daily' && weekend) return html`<div class="section-head lb-head"><h2>${t.heading}</h2></div><div class="empty-state lb-none">${FD.pip('think', { size: 100 })}<p><strong>No daily challenge today</strong><br>There is no Daily Challenge on Saturdays and Sundays. The next one starts on Monday.</p><a class="btn btn-primary" href="#/free">Play Free Play</a></div>`
         return html`<div class="section-head lb-head"><h2>${t.heading}</h2><div class="lb-tools">${pager(list, cur)}${remote ? html`<button class="btn btn-ghost btn-sm" type="button" data-action="lb-refresh">${FD.icon('refresh', { size: 16 })}${loading ? 'Refreshing\u2026' : 'Refresh'}</button>` : ''}</div></div>
           ${note ? html`<p class="banner c-orange">${FD.icon('info', { size: 18 })}<span>${note}</span></p>` : ''}
           ${list.length ? html`${list.length > PAGE ? html`<p class="muted small lb-range" id="lb-range" aria-live="polite">Showing ${from + 1}\u2013${from + shownNow.length} of ${list.length} players</p>` : ''}<ol class="board">${shownNow.map((p, i) => row(t, p, from + i, true))}</ol>`
@@ -65,8 +67,8 @@
 
       function draw() {
         main.innerHTML = flat(html`<div class="container hub">
-          <header class="hub-head"><p class="eyebrow">Across the org</p><h1>Leaderboard</h1>
-            <p class="lede">See how you rank across your organisation and follow the race for the top spot. Tap anyone to see their profile.</p></header>
+          <header class="hub-head"><p class="eyebrow">Across the org</p><h1>Leaderboard <span class="soon-tag soon-tag-lg">Coming soon</span></h1>
+            <p class="lede">A shared leaderboard is on its way, so you can see how you rank across your organisation and follow the race for the top spot. Until then, this shows the players on this device.</p></header>
           ${FD.board.hidden() ? html`<p class="banner c-blue">${FD.icon('eye', { size: 18 })}<span>You\u2019re hidden from the leaderboard. You can change this in <a href="#/settings">Settings</a>.</span></p>` : FD.account.note('You\u2019re on this board as a guest. Sign in to use your own name.')}
           <div class="field lb-search"><label for="lb-q">Find a player</label><div class="search"><span aria-hidden="true">${FD.icon('search', { size: 18 })}</span><input id="lb-q" class="input" type="search" placeholder="Search by name\u2026" autocomplete="off" value="${query}"></div></div>
           <div class="tabs" role="tablist" aria-label="Leaderboards">${TABS.map((x) => html`<button class="tab" role="tab" id="tab-${x.id}" aria-controls="lb-panel" aria-selected="${String(x.id === tab && !query.trim())}" tabindex="${x.id === tab ? 0 : -1}" data-tab="${x.id}">${FD.icon(x.icon, { size: 18 })}${x.label}</button>`)}</div>

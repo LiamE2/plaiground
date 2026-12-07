@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.7.0',
+    version: '1.8.0',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -21,7 +21,6 @@
     /* the Perfect Score badge: a Daily Feature Hunt solved on hint 1 in under this many milliseconds */
     perfectScoreMs: 15000,
     /* XP (drives ranks). Points are never multiplied, so scores stay fair for everyone. */
-    difficultyXp: { Easy: 0, Medium: 10, Hard: 25, Expert: 50 },
     dailyBonusXp: 25,
     newFeatureXp: 15,
     lossXp: 5,
@@ -43,20 +42,9 @@
       { id: 'champion', name: 'Copilot Champion', xp: 20000, color: 'red' }
     ],
 
-    /* every difficulty is open from the start, in every game mode */
-    /* what each difficulty means: the About page and the "Same difficulty" explainer in the guess list both read from here */
-    difficulties: ['Easy', 'Medium', 'Hard', 'Expert'],
-    levelInfo: {
-      Easy: 'Common features most people have met',
-      Medium: 'Newer features worth knowing',
-      Hard: 'Niche or recently released functionality',
-      Expert: 'Advanced and technical features known mostly by champions and IT teams'
-    },
-
-    /* Daily Challenge: weekdays only. The difficulty of each weekday is random, but every block of 20 weekdays
-       holds exactly this mix, so Easy, Medium, Hard and Expert stay balanced over time. */
+    /* Daily Challenge: weekdays only. It only ever uses the first dailyStages learning pathways (Copilot Foundations, Everyday Copilot, Copilot Power User and Agents & Advanced AI). */
     dailyEpoch: '2026-10-23',
-    dailyMix: { Easy: 5, Medium: 5, Hard: 5, Expert: 5 },
+    dailyStages: 4,
     /* ...and its game mode. From dailyKindsFrom, every group of three weekdays holds one Feature Hunt, one Scenario Match and one Prompt Pick day, in a random order
        (so the mix stays balanced and the same mode never comes up three times running). Earlier days were all Feature Hunt, as they always were. */
     dailyKinds: ['hunt', 'match', 'prompt'],
@@ -73,153 +61,153 @@
     roundGameMin: 3,
 
     /* Prompt Pick and Scenario Match: how many rounds a game has (the player chooses on the setup screen), the points for finding the best of the four
-       options on the 1st, 2nd and 3rd pick (maxTries picks, then the answer is shown and the puzzle goes to Needs Another Look), and a bonus for a perfect
+       options on the 1st, 2nd and 3rd pick (maxTries picks, then the answer is shown and the puzzle goes to Brush Up), and a bonus for a perfect
        game (every pick right first time, with at least perfectMinRounds rounds). Every point is XP, one for one, like every other mode. The points are
        kept small because a round here is much quicker than a Feature Hunt puzzle. */
     promptPick: { rounds: { min: 1, max: 10, defaultRounds: 5 }, points: [50, 30, 10], maxTries: 3, perfectMinRounds: 3, perfectBonusPerRound: 10, perfectBadgeRounds: 5 },
     scenarioMatch: { rounds: { min: 1, max: 10, defaultRounds: 5 }, points: [50, 30, 10], maxTries: 3, perfectMinRounds: 3, perfectBonusPerRound: 10, perfectBadgeRounds: 5 },
 
-    /* "Test my knowledge" (js/67-assess.js, with its questions in js/67-assess-bank.js): a Copilot proficiency and needs assessment. It is `questions` closed questions (nothing is typed),
-       and it is not a quiz on the game: it finds out how the player works, how they use Copilot today, how far that has got, and what they want next. It is worth `xp` XP, once a month,
-       and the game offers it again on the first weekday of each month (a popup the player can put off without any penalty).
-       The first questions are about the player (their work, what they have tried, what they want from it) and the options in them follow the answers before: someone who has not used Copilot is
-       asked what has held them back, someone who has tried several of the everyday apps is asked what else they have gone on to try. Then scenario questions follow the player: they are picked
-       from the bank by the maturity the answers so far point to and by how technical the player is, so someone new to Copilot gets everyday practical scenarios (Copilot Chat, Word, Outlook,
-       Teams, PowerPoint) and an advanced or technical player gets agents, extending Copilot, automation and multi-step workflows, never the other way round. Some of the scenarios ask which
-       Copilot feature fits a job. They use the features of the library, the same ones that Feature Hunt, Scenario Match and Prompt Pick teach, and the ones that were missed lead the pack
-       made for the player. The last question is how the player sees their own use (a further scenario instead, for someone who has not used Copilot).
-       What comes out is a learner profile: a maturity (one of `levels`, and how far through it the player is) and a training pathway (one of `pathways`, with a second one to follow), where the
-       player is strong and what is worth working on (`comps`), the features worth exploring, and packs made for them under "Made for you". It gives no Feature Book cards, stats or badges. */
+    /* The Knowledge Check-in (the engine is js/67-assess.js, the screens js/98-view-assess.js and the questions js/67-assess-bank.js). It places the player on the Learning Pathway: a stage from 0 to 4,
+       which are the five learning pathways in order (FD.lib.stages; nothing here names them). Nothing is typed, and nothing says whether an answer was right. It is worth `xp` XP, once a month, and the
+       game offers it again on the first weekday of each month (a popup the player can put off without any penalty).
+       The questions about the player come first: the Copilot experiences they have used (a short list of the biggest ones; a later check-in asks only about the new ones), how they use Copilot at the moment
+       and what they want most from it (every check-in asks that, with nothing ticked: earlier goals never carry over). Their work is never asked: it is the types of work on their profile.
+       Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in the Microsoft 365 apps and meetings, 2 for
+       research, analysis or using agents, 3 for building agents), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
+       Each `self` answer has a `cap` of its own, and the lower of the two applies. Correct answers can never lift a player above the cap.
+       Whoever cannot move (the cap is where they already are) is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with a few questions from the bank that are about
+       that stage, and passed or failed, and the player is placed one stage past the highest stage they pass, never past the cap. The first check-in starts a stage below the cap and moves up or down; a later
+       one starts at the player's own stage (to confirm they still know it) and then moves up. Whoever's work switches on the IT, admin and security pathway is also asked a few scenarios about it (whatever
+       the cap), which never changes the stage. Everything is worked out again from the list of answers, so a half-finished check-in can resume.
+       What comes out is the stage, the "why" (only from what was asked), and the packs under "Made for you" (one to four, made from the gaps the answers showed). */
     assessment: {
       xp: 300,
-      questions: 10,
       maxGoals: 3,
-      /* the questions that are not scenarios */
+      /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`).
+         `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone whose work switches it on) */
+      ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3 },
+      /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`; `goals` is asked in every check-in, with nothing ticked, and earlier goals never carry over) */
       ask: {
-        role: { q: 'Which best describes your work?', hint: 'This helps me choose the examples and packs that matter in your job.' },
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once.' },
-        more: { q: 'Have you gone further with Copilot?', hint: 'Tick everything you\u2019ve tried, even once.' },
-        barriers: { q: 'What has kept you from using Copilot so far?', hint: 'Choose all that apply.' },
-        goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' },
-        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.' }
+        expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'What you ticked last time is already ticked. Tick anything new.' },
+        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.' },
+        goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
-      /* Maturity is a score from 0 to 4 and `levelAt` are the scores where the next maturity starts (so a player can be part-way through one). A scenario has a difficulty on the same
-         scale. The player starts from what they have tried: a little for each of the everyday apps, more for each thing beyond them, and a little more for IT people and builders.
-         Someone who has not used Copilot at all stays in the first maturity, however well the scenarios go. */
-      levelAt: [0.7, 1.5, 2.3, 3.1],
-      levels: [
-        { id: 'start', name: 'Getting started', text: 'You\u2019re at the start of your Copilot journey. A few simple wins will build your confidence quickly.' },
-        { id: 'explore', name: 'Exploring', text: 'You\u2019ve tried Copilot for simple questions and basic content. Next, put it to work on real tasks in your everyday apps.' },
-        { id: 'build', name: 'Building confidence', text: 'You use Copilot regularly to draft, summarise and analyse. Stronger prompts and refining what you get will lift your results.' },
-        { id: 'confident', name: 'Confident', text: 'Copilot is part of how you work across your apps. You refine what you get and check what matters.' },
-        { id: 'advanced', name: 'Advanced', text: 'You work in multi-step workflows, check your results and push Copilot further. You are ready to go deeper.' }
-      ],
-      /* what has been tried: the everyday apps (asked first, with "I haven't used Copilot yet"), then the things beyond them (asked next, only to someone who has tried several of the apps or
-         whose work is technical). Each app counts a little towards the starting maturity, each thing beyond them a bit more (and the technical ones, marked with tech, make a player more technical). */
+      /* the choice that stands for no experience (on its own), worded for the first check-in and for a later one */
+      none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new since my last check-in' },
+      /* The Copilot experiences: just the biggest ones, in one plain list in this order. There are at most 7, so that with the choice above the question never has more than 8 options.
+         `gate` is what the experience is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
+         (the packs count those as half met: still worth a look, but after the ones with nothing ticked near them), which is how the packs tell what the player has not met. `say` is a short phrase for the name,
+         for when the name itself does not read in the middle of a sentence (the "why" lists them, like "You've tried Copilot Chat, Researcher or Analyst and building agents").
+         The IT, admin and security pathway has no experiences here: it is measured by its own scenario questions. */
       exp: [
-        { id: 'chat', name: 'Copilot Chat', group: 'everyday' },
-        { id: 'teams', name: 'Microsoft Teams', group: 'everyday' },
-        { id: 'outlook', name: 'Outlook', group: 'everyday' },
-        { id: 'word', name: 'Word', group: 'everyday' },
-        { id: 'ppt', name: 'PowerPoint', group: 'everyday' },
-        { id: 'excel', name: 'Excel', group: 'everyday' },
-        { id: 'onenote', name: 'OneNote', group: 'everyday' },
-        { id: 'agents', name: 'Ready-made agents', group: 'further', tech: 0.12 },
-        { id: 'research', name: 'Researcher or Analyst', group: 'further', tech: 0.05 },
-        { id: 'pages', name: 'Copilot Pages or Notebooks', group: 'further', tech: 0 },
-        { id: 'build', name: 'Building my own agents', group: 'further', tech: 0.25 },
-        { id: 'auto', name: 'Automations or workflows that use Copilot', group: 'further', tech: 0.2 },
-        { id: 'none', name: 'I haven\u2019t used Copilot yet', group: '', exclusive: true }
+        { id: 'chat', name: 'Copilot Chat', blurb: 'On the web, in the Copilot app, on Windows or on your phone', gate: 0,
+          feats: ['copilot-chat', 'copilot-app', 'copilot-app-windows', 'copilot-key', 'copilot-in-edge', 'copilot-mobile-app', 'copilot-prompt-gallery'],
+          also: ['copilot-pages', 'copilot-create', 'copilot-search', 'copilot-memory', 'copilot-voice', 'copilot-vision', 'hey-copilot', 'copilot-plus-pc', 'click-to-do', 'windows-recall'] },
+        { id: 'word', name: 'Copilot in Word or Outlook', blurb: 'Drafting, rewriting and summarising documents and emails', gate: 1,
+          feats: ['copilot-in-word', 'copilot-in-outlook', 'outlook-summary-by-copilot', 'outlook-coaching-by-copilot', 'outlook-prioritize-my-inbox'],
+          also: ['copilot-in-onenote', 'copilot-in-loop', 'copilot-in-onedrive', 'copilot-in-sharepoint', 'copilot-in-forms', 'copilot-in-whiteboard'] },
+        { id: 'excel', name: 'Copilot in Excel', blurb: 'Making sense of your data, with formulas and charts', gate: 1, feats: ['copilot-in-excel'], also: [] },
+        { id: 'powerpoint', name: 'Copilot in PowerPoint', blurb: 'Creating and polishing slides', gate: 1, feats: ['copilot-in-powerpoint'], also: [] },
+        { id: 'teams-meet', name: 'Copilot in Teams meetings and recaps', say: 'Copilot in Teams meetings', blurb: 'Live in a meeting, or in the recap afterwards', gate: 1,
+          feats: ['copilot-in-teams-meetings', 'teams-meeting-recap'],
+          also: ['copilot-in-teams-chats-channels', 'copilot-in-teams-phone', 'teams-rooms-intelligent-speaker', 'interpreter', 'intelligent-recap', 'copilot-without-transcript', 'intelligent-call-delegation'] },
+        { id: 'researcher', name: 'Researcher or Analyst', blurb: 'Deep research, data analysis or other ready-made agents', gate: 2,
+          feats: ['researcher', 'analyst'],
+          also: ['copilot-notebooks', 'think-deeper', 'agent-mode-office-agent', 'powerpoint-narrative-builder', 'agent-store', 'facilitator', 'planner-agent', 'channel-agent-teams', 'teams-phone-agent', 'employee-self-service-agent', 'copilot-cowork', 'copilot-actions', 'autopilot-scout', 'computer-use'] },
+        { id: 'agent-builder', name: 'Building an agent in Agent Builder or Copilot Studio', say: 'building agents', blurb: 'Describe it, add knowledge, test it and share it', gate: 3,
+          feats: ['agent-builder', 'declarative-agents', 'copilot-studio-knowledge-sources', 'copilot-studio'],
+          also: ['agent-flows', 'autonomous-agents-triggers', 'copilot-connectors', 'mcp-support', 'm365-agents-toolkit', 'm365-agents-sdk', 'm365-copilot-apis', 'custom-engine-agents', 'multi-agent-orchestration', 'copilot-tuning', 'copilot-studio-github-copilot-harness'] }
       ],
-      /* the question about going further is asked after the apps, once someone has ticked this many of them (or when their work is as technical as `moreTech`) */
-      moreApps: 3,
-      moreTech: 0.45,
-      moreNone: { id: 'nomore', name: 'None of these yet' },      /* asked instead of what has been tried, when someone has not used Copilot at all */
-      barriers: [
-        { id: 'where', name: 'I\u2019m not sure where to start' },
-        { id: 'use', name: 'I don\u2019t know what it could do for my work' },
-        { id: 'trust', name: 'I\u2019m not sure it\u2019s safe to use with work information' },
-        { id: 'poor', name: 'I\u2019ve had a go, but the answers weren\u2019t useful' },
-        { id: 'time', name: 'I haven\u2019t had the time to learn' },
-        { id: 'access', name: 'I don\u2019t have access yet' },
-        { id: 'nothing', name: 'Nothing in particular, I just haven\u2019t got to it', exclusive: true }
-      ],
-      /* What the player wants. A goal is offered when the player's role is in `roles`, or when the maturity they start from is within `min` and `max` and they are at least as technical
-         as `tech`. `cats` are the categories of feature it points at (data/features.json) and `paths` the training pathways it leans towards. */
-      goals: [
-        { id: 'basics', name: 'Feel confident using Copilot day to day', cats: ['Copilot Chat', 'Adoption & Learning'], paths: ['fundamentals'], comps: ['prompting', 'limits', 'apps'], max: 2.3 },
-        { id: 'time', name: 'Save time on writing and email', cats: ['Copilot Chat', 'Microsoft 365 Apps'], paths: ['m365'], comps: ['apps', 'prompting'] },
-        { id: 'meetings', name: 'Get more from meetings and teamwork', cats: ['Teams & Meetings'], paths: ['m365'], comps: ['apps'] },
-        { id: 'data', name: 'Make sense of documents and data', cats: ['Microsoft 365 Apps', 'Copilot Chat'], paths: ['m365'], comps: ['apps', 'checking', 'limits'] },
-        { id: 'prompts', name: 'Write better prompts and get better answers', cats: ['Copilot Chat'], paths: ['prompting'], comps: ['prompting', 'refining'] },
-        { id: 'mobile', name: 'Use Copilot on the go', cats: ['Devices & Mobile'], paths: ['fundamentals'], comps: ['choosing'], max: 2.3 },
-        { id: 'workflows', name: 'Build repeatable, multi-step workflows', cats: ['Microsoft 365 Apps', 'Copilot Chat', 'Agents'], paths: ['prompting', 'advanced'], comps: ['workflows'], min: 1.4 },
-        { id: 'adopt', name: 'Help others get the most from Copilot', cats: ['Adoption & Learning'], paths: ['advanced'], comps: ['coaching'], min: 1.2, roles: ['lead', 'champion'] },
-        { id: 'agents', name: 'Build agents and automations', cats: ['Agents', 'Studio & Extensibility'], paths: ['agents'], comps: ['agents', 'automation'], min: 1.8, tech: 0.3, roles: ['maker'] },
-        { id: 'extend', name: 'Connect Copilot to our data and tools', cats: ['Studio & Extensibility', 'Agents'], paths: ['agents'], comps: ['extend'], min: 1.8, tech: 0.4, roles: ['maker'] },
-        { id: 'secure', name: 'Keep Copilot secure and well managed', cats: ['Security & Admin'], paths: ['advanced', 'agents'], comps: ['limits', 'checking', 'extend'], tech: 0.5, roles: ['it', 'champion', 'lead'] }
-      ],
-      /* how the player describes their own use (asked last, and only if they use Copilot): it moves the maturity a little towards what they say */
+      /* where an experience that an earlier version of the check-in listed went: a saved check-in that ticked one of these keeps the tick, on the experience that replaced it (the nearest gate, so the stage still counts).
+         An experience that is not here and not above (the IT ones, which are no longer asked) is let go. */
+      moved: {
+        'chat-web': 'chat', 'chat-app': 'chat', windows: 'chat', edge: 'chat', mobile: 'chat', gallery: 'chat', pages: 'chat', create: 'chat', search: 'chat', memory: 'chat', voice: 'chat', pc: 'chat',
+        outlook: 'word', onenote: 'word', loop: 'word', files: 'word', forms: 'word',
+        'teams-chat': 'teams-meet', recap: 'teams-meet', calls: 'teams-meet', 'meet-adv': 'teams-meet',
+        analyst: 'researcher', notebooks: 'researcher', think: 'researcher', edit: 'researcher', 'agent-store': 'researcher', 'agents-in': 'researcher', cowork: 'researcher', autopilot: 'researcher',
+        studio: 'agent-builder', flows: 'agent-builder', connect: 'agent-builder', procode: 'agent-builder', multi: 'agent-builder'
+      },
+      /* how they use Copilot at the moment, worded as the player would say it ("I use ..."): the "why" turns it round ("You said you use ..."). `cap` is the highest stage the answer allows; the first one skips every scenario about the stages (they would not know how to answer them) */
       self: [
-        { id: 'a', name: 'I\u2019m just getting started', level: 0.3 },
-        { id: 'b', name: 'I mainly use it for simple questions or basic content', level: 1 },
-        { id: 'c', name: 'I regularly use it to summarise, draft and analyse information', level: 2 },
-        { id: 'd', name: 'I use it across several Microsoft 365 apps as part of my workflows', level: 2.9 },
-        { id: 'e', name: 'I deliberately use it for multi-step workflows, refine my prompts and outputs, and check important results', level: 3.7 }
+        { id: 'a', name: 'I\u2019m just getting started', cap: 0 },
+        { id: 'b', name: 'I mostly use Copilot Chat for questions and quick drafts', cap: 1 },
+        { id: 'c', name: 'I use Copilot in my Microsoft 365 apps and meetings', cap: 2 },
+        { id: 'd', name: 'I use Copilot for deeper research, analysis and multi-step work', cap: 3 },
+        { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4 }
       ],
-      selfWeight: 0.2,
-      /* what the scenarios measure. `group` is how they are kept in balance (the scenarios always include writing, safe use, applying Copilot and matching a feature to a job), and `cats` points each skill at
-         the categories of feature that help most with it, which is how a skill that needs work shapes the "Close the gaps" pack. */
-      comps: [
-        { id: 'prompting', name: 'Writing prompts', short: 'writing prompts', group: 'write', cats: { 'Copilot Chat': 1, 'Adoption & Learning': 0.5, 'Microsoft 365 Apps': 0.4 } },
-        { id: 'refining', name: 'Refining answers', short: 'refining answers', group: 'write', cats: { 'Copilot Chat': 1, 'Microsoft 365 Apps': 0.6 } },
-        { id: 'checking', name: 'Checking answers before you use them', short: 'checking answers', group: 'safe', cats: { 'Copilot Chat': 0.8, 'Security & Admin': 0.5, 'Adoption & Learning': 0.5 } },
-        { id: 'limits', name: 'Knowing what Copilot can and can\u2019t do', short: 'knowing Copilot\u2019s limits', group: 'safe', cats: { 'Security & Admin': 0.9, 'Copilot Chat': 0.6, 'Adoption & Learning': 0.5 } },
-        { id: 'apps', name: 'Copilot in everyday apps', short: 'using Copilot in everyday apps', group: 'apply', cats: { 'Microsoft 365 Apps': 1, 'Teams & Meetings': 0.9, 'Devices & Mobile': 0.3 } },
-        { id: 'choosing', name: 'Choosing the right Copilot for the job', short: 'choosing the right Copilot', group: 'apply', cats: { 'Copilot Chat': 0.8, 'Microsoft 365 Apps': 0.8, 'Agents': 0.6, 'Teams & Meetings': 0.5, 'Devices & Mobile': 0.4 } },
-        { id: 'workflows', name: 'Multi-step workflows', short: 'multi-step workflows', group: 'apply', cats: { 'Microsoft 365 Apps': 0.8, 'Copilot Chat': 0.8, 'Agents': 0.5, 'Teams & Meetings': 0.5 } },
-        { id: 'agents', name: 'Using and building agents', short: 'using and building agents', group: 'apply', cats: { 'Agents': 1, 'Studio & Extensibility': 0.8 } },
-        { id: 'extend', name: 'Extending Copilot', short: 'extending Copilot', group: 'apply', cats: { 'Studio & Extensibility': 1, 'Agents': 0.7, 'Security & Admin': 0.5 } },
-        { id: 'automation', name: 'Automating work', short: 'automating work', group: 'apply', cats: { 'Agents': 0.8, 'Studio & Extensibility': 0.8, 'Microsoft 365 Apps': 0.3 } },
-        { id: 'coaching', name: 'Helping others adopt Copilot', short: 'helping others adopt Copilot', group: 'apply', cats: { 'Adoption & Learning': 1, 'Copilot Chat': 0.5 } },
-        { id: 'features', name: 'Matching features to tasks', short: 'matching features to tasks', group: 'match', cats: { 'Copilot Chat': 0.7, 'Microsoft 365 Apps': 0.7, 'Teams & Meetings': 0.6, 'Agents': 0.5, 'Studio & Extensibility': 0.4, 'Devices & Mobile': 0.3 } }
+      /* what they want most. `paths` are the learning pathways it points at (the packs weigh them), `sk` the skills (see below) the check-in leans towards when picking questions, `min` and `max` the caps
+         it is offered between (so nobody just starting out is offered agents), and `work` the types of work it is always offered to. A goal is worded as an imperative that starts with a verb, because the "why" reads it back as "you most want to ..." (my and our become your) */
+      goals: [
+        { id: 'basics', name: 'Feel confident using Copilot day to day', paths: ['foundations', 'everyday'], sk: ['limits', 'safe', 'check'], max: 2 },
+        { id: 'time', name: 'Save time on writing and email', paths: ['everyday', 'foundations'], sk: ['apps', 'prompt'] },
+        { id: 'meetings', name: 'Get more from meetings and teamwork', paths: ['everyday', 'power'], sk: ['meet'] },
+        { id: 'data', name: 'Make sense of documents, data and research', paths: ['everyday', 'power'], sk: ['research', 'apps'] },
+        { id: 'prompts', name: 'Write better prompts and get better answers', paths: ['foundations', 'everyday', 'power'], sk: ['prompt', 'check'] },
+        { id: 'mobile', name: 'Use Copilot on the go, by voice or on my phone', paths: ['foundations', 'power'], sk: ['choose'] },
+        { id: 'workflows', name: 'Hand multi-step jobs to Copilot and agents', paths: ['agents', 'power'], sk: ['agents', 'reason'], min: 2 },
+        { id: 'agents', name: 'Build my own agents', paths: ['agents', 'studio'], sk: ['build', 'agents'], min: 2, work: ['build'] },
+        { id: 'extend', name: 'Connect Copilot to our data and tools', paths: ['studio', 'agents'], sk: ['extend', 'build'], min: 3, work: ['build', 'it'] },
+        { id: 'adopt', name: 'Help my team get the most from Copilot', paths: ['foundations', 'it'], sk: ['choose', 'safe'], work: ['lead', 'champion', 'it'] },
+        { id: 'secure', name: 'Keep Copilot safe and well governed', paths: ['it'], sk: ['gov', 'safe'], work: ['it'] }
       ],
-      /* The training pathways: one for each maturity (`level` is the id of the maturity it belongs to, so someone at Getting started follows Copilot fundamentals, someone Exploring follows Microsoft 365\n         productivity, and so on, however far through the maturity they are). `aim` is how much harder or easier than the player's maturity its pack is pitched, and `cats` how much each category of\n         feature matters on it. `lead` is the one line about it and `fit` says why it suits a player at that maturity. */
-      pathways: [
-        { id: 'fundamentals', name: 'Copilot fundamentals', colour: 'green', icon: 'graduation', level: 'start', aim: -0.2,
-          blurb: 'Get comfortable with Copilot Chat, write clear prompts and learn how to check what it gives you.', lead: 'The essentials come first: asking well, checking what you get and knowing what Copilot can and can\u2019t do.', fit: 'It suits where you are now: new to Copilot, or still finding your feet.',
-          cats: { 'Copilot Chat': 1, 'Adoption & Learning': 0.5, 'Microsoft 365 Apps': 0.5, 'Teams & Meetings': 0.4, 'Devices & Mobile': 0.4 } },
-        { id: 'm365', name: 'Microsoft 365 productivity', colour: 'blue', icon: 'apps', level: 'explore', aim: 0,
-          blurb: 'Use Copilot in Word, Outlook, Teams, PowerPoint and Excel to get everyday work done faster.', lead: 'Put Copilot to work in the apps you already use every day.', fit: 'It suits where you are now: you have the basics, and there is more of Microsoft 365 to put Copilot to work in.',
-          cats: { 'Microsoft 365 Apps': 1, 'Teams & Meetings': 0.9, 'Copilot Chat': 0.5, 'Devices & Mobile': 0.3 } },
-        { id: 'prompting', name: 'Prompting and workflows', colour: 'purple', icon: 'chat', level: 'build', aim: 0.1,
-          blurb: 'Write stronger prompts, refine what you get and link steps into repeatable workflows.', lead: 'Better prompts and a habit of refining turn good results into great ones.', fit: 'It suits where you are now: you use Copilot regularly, so better prompts lift every result.',
-          cats: { 'Copilot Chat': 1, 'Microsoft 365 Apps': 0.7, 'Adoption & Learning': 0.4, 'Agents': 0.2 } },
-        { id: 'advanced', name: 'Advanced Copilot usage', colour: 'orange', icon: 'bolt', level: 'confident', aim: 0.3,
-          blurb: 'Go deeper with research and analysis, pages and notebooks, grounded answers and checking your results with care.', lead: 'Go deeper: research and analysis, richer sources and carefully checked results.', fit: 'It suits where you are now: you are comfortable with Copilot, so the next gains are in depth and care.',
-          cats: { 'Copilot Chat': 0.9, 'Agents': 0.6, 'Microsoft 365 Apps': 0.7, 'Adoption & Learning': 0.5, 'Security & Admin': 0.3, 'Studio & Extensibility': 0.3 } },
-        { id: 'agents', name: 'Agents and automation', colour: 'red', icon: 'agent', level: 'advanced', aim: 0.4,
-          blurb: 'Build and use agents, extend Copilot with your own data and tools, and automate repeatable work.', lead: 'Build, extend and automate: agents, connected data and safeguards that keep it dependable.', fit: 'It suits where you are now: you are ready to build on Copilot, not just use it.',
-          cats: { 'Agents': 1, 'Studio & Extensibility': 1, 'Security & Admin': 0.5, 'Copilot Chat': 0.3, 'Microsoft 365 Apps': 0.2 } }
+      /* what each skill is called in the "why" (a question is tagged with one in the bank) */
+      skills: {
+        prompt: 'writing prompts',
+        check: 'checking what Copilot gives you',
+        limits: 'knowing what Copilot can see and do',
+        safe: 'using Copilot safely with work information',
+        choose: 'picking the right Copilot experience for a job',
+        apps: 'using Copilot inside your Microsoft 365 apps',
+        meet: 'getting more from meetings',
+        research: 'research and analysis',
+        reason: 'deeper reasoning',
+        create: 'creating and refining content',
+        agents: 'using agents',
+        build: 'building agents',
+        extend: 'connecting Copilot to your data and tools',
+        gov: 'managing and securing Copilot'
+      },
+      /* what is missing when the experiences are what holds the player back (the cap is the stage on the same line as the sentence), for the "why" */
+      capNote: [
+        'You haven\u2019t used Copilot Chat yet',
+        'You haven\u2019t used Copilot in your Microsoft 365 apps or meetings yet',
+        'You haven\u2019t tried Researcher or Analyst yet',
+        'You haven\u2019t built an agent yet'
       ],
-      /* Each role says how much each category of feature matters in that job (0 to 1, from data/features.json), how technical the job is (0 to 1), and which apps it lives in. */
-      roles: [
-        { id: 'everyday', name: 'Everyday office work', blurb: 'Writing, email, documents and meetings', pack: 'Your everyday toolkit', focus: 'everyday office work', tech: 0.05, apps: ['outlook', 'word'],
-          weights: { 'Copilot Chat': 1, 'Microsoft 365 Apps': 1, 'Teams & Meetings': 0.8, 'Devices & Mobile': 0.4, 'Adoption & Learning': 0.3, 'Agents': 0.3, 'Security & Admin': 0.2, 'Studio & Extensibility': 0.1 } },
-        { id: 'lead', name: 'Manager or team lead', blurb: 'Running a team, projects and meetings', pack: 'Made for team leads', focus: 'leading a team', tech: 0.15, apps: ['teams', 'outlook'],
-          weights: { 'Teams & Meetings': 1, 'Copilot Chat': 0.9, 'Microsoft 365 Apps': 0.8, 'Adoption & Learning': 0.6, 'Agents': 0.5, 'Security & Admin': 0.3, 'Devices & Mobile': 0.3, 'Studio & Extensibility': 0.1 } },
-        { id: 'customer', name: 'Sales, marketing or customer-facing', blurb: 'Pitches, campaigns, proposals and customer calls', pack: 'Made for customer-facing work', focus: 'customer-facing work', tech: 0.1, apps: ['outlook', 'ppt'],
-          weights: { 'Copilot Chat': 1, 'Microsoft 365 Apps': 0.9, 'Teams & Meetings': 0.7, 'Agents': 0.6, 'Devices & Mobile': 0.5, 'Adoption & Learning': 0.3, 'Studio & Extensibility': 0.2, 'Security & Admin': 0.2 } },
-        { id: 'data', name: 'Analyst, finance or data', blurb: 'Spreadsheets, reports and numbers', pack: 'Made for analysts', focus: 'analysis and reporting', tech: 0.25, apps: ['excel'],
-          weights: { 'Microsoft 365 Apps': 1, 'Copilot Chat': 0.9, 'Agents': 0.5, 'Studio & Extensibility': 0.4, 'Security & Admin': 0.4, 'Teams & Meetings': 0.4, 'Adoption & Learning': 0.2, 'Devices & Mobile': 0.2 } },
-        { id: 'it', name: 'IT, security or admin', blurb: 'Managing, securing and rolling out technology', pack: 'Made for IT and security', focus: 'IT, security and administration', tech: 0.55, apps: ['teams', 'outlook'],
-          weights: { 'Security & Admin': 1, 'Agents': 0.7, 'Studio & Extensibility': 0.6, 'Adoption & Learning': 0.6, 'Copilot Chat': 0.5, 'Devices & Mobile': 0.5, 'Microsoft 365 Apps': 0.4, 'Teams & Meetings': 0.4 } },
-        { id: 'maker', name: 'Developer or builder', blurb: 'Creating agents, apps and automations', pack: 'Made for builders', focus: 'building agents and solutions', tech: 0.9, apps: ['word', 'teams'],
-          weights: { 'Agents': 1, 'Studio & Extensibility': 1, 'Copilot Chat': 0.5, 'Security & Admin': 0.5, 'Microsoft 365 Apps': 0.4, 'Teams & Meetings': 0.3, 'Adoption & Learning': 0.2, 'Devices & Mobile': 0.2 } },
-        { id: 'champion', name: 'Adoption or training champion', blurb: 'Helping other people use Copilot well', pack: 'Made for champions', focus: 'helping others adopt Copilot', tech: 0.2, apps: ['teams', 'word', 'ppt'],
-          weights: { 'Adoption & Learning': 1, 'Copilot Chat': 0.8, 'Microsoft 365 Apps': 0.7, 'Teams & Meetings': 0.6, 'Agents': 0.6, 'Security & Admin': 0.4, 'Devices & Mobile': 0.4, 'Studio & Extensibility': 0.3 } }
-      ]
+      /* the topics (the tags on features) that suit the apps the player's work lives in and how technical it is, for the pack made for their work */
+      appTopics: { outlook: ['email'], word: ['creation'], ppt: ['creation'], excel: ['data', 'analysis', 'analytics'], teams: ['teams', 'meetings', 'collaboration'], tech: ['builders', 'developers', 'extensibility', 'automation', 'build'], it: ['admin', 'governance', 'security'] }
     },
+    /* What kind of work the player does (chosen after their name on the first welcome, and editable on Your profile). It is the kind of work, never the industry, and a player can choose as many
+       as fit. The Knowledge Check-in reads it to pick examples and to build packs; several choices are combined into one description by FD.work.of in js/45-pathway.js (the highest `weights`
+       for each learning pathway, the highest `tech`, every app in `apps`). `weights` says how much each learning pathway matters in that work (0 to 1), `tech` how technical it is (0 to 1),
+       `apps` which apps it lives in, and `pathway` switches on an optional pathway beside the stages (the IT, admin and security one). */
+    work: [
+      { id: 'write', name: 'Writing and communicating', blurb: 'Emails, documents, reports and messages', pack: 'Made for writers and communicators', focus: 'writing and communicating', tech: 0.05, apps: ['outlook', 'word'],
+        weights: { foundations: 1, everyday: 1, power: 0.6, agents: 0.3, studio: 0.1, it: 0 } },
+      { id: 'present', name: 'Presenting and persuading', blurb: 'Pitches, slides, proposals and campaigns', pack: 'Made for presenters', focus: 'presenting and persuading', tech: 0.1, apps: ['ppt', 'outlook'],
+        weights: { foundations: 0.9, everyday: 1, power: 0.7, agents: 0.5, studio: 0.2, it: 0 } },
+      { id: 'data', name: 'Working with data and numbers', blurb: 'Spreadsheets, budgets, reports and analysis', pack: 'Made for analysts', focus: 'analysis and reporting', tech: 0.25, apps: ['excel'],
+        weights: { foundations: 0.8, everyday: 1, power: 0.9, agents: 0.5, studio: 0.4, it: 0.1 } },
+      { id: 'research', name: 'Researching and advising', blurb: 'Reading, finding facts and giving advice', pack: 'Made for researchers and advisers', focus: 'research and advice', tech: 0.1, apps: ['word', 'outlook'],
+        weights: { foundations: 0.9, everyday: 0.9, power: 0.8, agents: 0.4, studio: 0.1, it: 0.1 } },
+      { id: 'lead', name: 'Leading people and projects', blurb: 'Planning, running meetings and keeping work moving', pack: 'Made for team leads', focus: 'leading a team', tech: 0.15, apps: ['teams', 'outlook'],
+        weights: { foundations: 0.9, everyday: 1, power: 0.7, agents: 0.5, studio: 0.1, it: 0 } },
+      { id: 'support', name: 'Supporting, teaching or caring for people', blurb: 'Customers, students, patients and colleagues', pack: 'Made for people-focused work', focus: 'supporting people', tech: 0.1, apps: ['teams', 'outlook', 'word'],
+        weights: { foundations: 1, everyday: 0.9, power: 0.5, agents: 0.3, studio: 0.1, it: 0.1 } },
+      { id: 'field', name: 'Hands-on or on-the-move work', blurb: 'On the floor, in the field or away from a desk', pack: 'Made for frontline work', focus: 'frontline work', tech: 0.05, apps: ['teams'],
+        weights: { foundations: 1, everyday: 0.6, power: 0.3, agents: 0.3, studio: 0, it: 0 } },
+      { id: 'build', name: 'Building solutions', blurb: 'Creating agents, apps, automations and code', pack: 'Made for builders', focus: 'building agents and solutions', tech: 0.9, apps: ['word', 'teams'],
+        weights: { foundations: 0.4, everyday: 0.4, power: 0.5, agents: 1, studio: 1, it: 0.4 } },
+      { id: 'it', name: 'Managing and securing technology', blurb: 'IT, security, admin and governance', pack: 'Made for IT and security', focus: 'IT, security and administration', tech: 0.55, apps: ['teams', 'outlook'], pathway: 'it',
+        weights: { foundations: 0.6, everyday: 0.5, power: 0.5, agents: 0.7, studio: 0.6, it: 1 } },
+      { id: 'champion', name: 'Helping others use Copilot', blurb: 'Training, coaching and driving adoption', pack: 'Made for champions', focus: 'helping others adopt Copilot', tech: 0.2, apps: ['teams', 'word', 'ppt'],
+        weights: { foundations: 1, everyday: 0.8, power: 0.7, agents: 0.6, studio: 0.3, it: 0.3 } }
+    ],
+
+    /* Locks for new players (turned off by the test page). Play opens once the player has attempted their first Daily Challenge (on a weekend, when there is no Daily, and for anyone who has already
+       played, it is open); the Feature Library and the Leaderboard open once the player has finished `unlockPuzzles` puzzles. */
+    gates: { enabled: true, unlockPuzzles: 5 },
     /* Microsoft sign-in (see the README, "Microsoft sign-in"). Everything needed is public, so it is safe to keep here.
        Leave clientId empty and the game is guest-only, exactly as before. */
     auth: {

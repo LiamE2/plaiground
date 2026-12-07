@@ -1,4 +1,4 @@
-/* PLAIGROUND - hub pages: the play modes (Free Play, Feature Hunt, Scenario Match, Prompt Pick, Packs), Feature Book, stats, leaderboard, about, settings, packs */
+/* PLAIGROUND - hub pages: the play modes (Free Play, Feature Hunt, Scenario Match, Prompt Pick, Packs), Feature Library, stats, leaderboard, about, settings, packs */
 
 .hub { padding-top: 2rem; }
 .hub-head { margin-bottom: .5rem; }
@@ -67,12 +67,14 @@
   .met-go { grid-column: 1; }
 }
 
-/* ---------- feature book ---------- */
+/* ---------- feature library ---------- */
 .book-head { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
 .master-card { margin: 1rem 0 1.5rem; }
 .master-card h2 { font-size: 1.3rem; }
 /* the Feature Tracker: the categories are buttons, and the one that is open shows how its puzzles are done in each game mode */
-.master-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: .6rem; }
+.master-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+@media (max-width: 760px) { .master-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .master-list { grid-template-columns: minmax(0, 1fr); } }
 .mtile { width: 100%; height: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .3rem .65rem; padding: .7rem .9rem; border: 2px solid transparent; border-radius: var(--r-md); background: var(--c-tint); color: var(--navy); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .mtile:hover { border-color: var(--c); }
 .mtile.is-master { border-color: var(--c); }
@@ -111,8 +113,10 @@
 }
 .book-filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin: 1.25rem 0 .5rem; }
 .book-filters .field { margin: 0; min-width: 160px; }
+.book-filters .field.grow { flex: 0 1 17rem; }
+@media (max-width: 640px) { .book-filters .field.grow { flex: 1 1 100%; } }
 .fgrid { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
-/* A feature you have done nothing with is plain white and grey (Not collected). Spotted (its answer was shown) has a bolder dashed grey outline. Collected (any puzzle done) takes a wash of
+/* A feature you have done nothing with is plain white and grey (Not collected). Collected (any puzzle done) takes a wash of
    its category colour. Mastered (every puzzle done) is the Collected card plus gold: a gold border with a soft gold halo and a gold Mastered chip, so it is clear at a
    glance without a block of strong colour. The status always sits above the pies, and the pies always sit below the text. */
 .fcard { position: relative; --card-c: var(--c); --card-ink: var(--c-ink); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; text-align: left; padding: 1.1rem 1.2rem 1.2rem; border-radius: var(--r-lg); border: 2px solid var(--line); background: #fff; color: var(--navy); transition: transform .18s, box-shadow .18s; }
@@ -120,7 +124,6 @@
 .fcard-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px 16px 16px 4px; background: var(--navy-10); color: var(--grey); }
 .fcard-name { font: 700 1.05rem/1.25 var(--font-head); min-height: 2.5em; }
 .fcard-foot { display: grid; justify-items: start; gap: .55rem; }
-.fcard.is-spotted { border: 3px dashed var(--navy-50); padding: calc(1.1rem - 1px) calc(1.2rem - 1px) calc(1.2rem - 1px); }
 .fcard.is-collected { background: var(--c-tint); border-color: var(--c); }
 .fcard.is-collected .fcard-ic { background: var(--c); color: var(--c-ink); }
 .fcard.is-mastered { background: var(--c-tint); border: 3px solid var(--yellow); padding: calc(1.1rem - 1px) calc(1.2rem - 1px) calc(1.2rem - 1px); box-shadow: 0 0 0 3px rgba(243, 176, 41, .25); }
@@ -129,7 +132,6 @@
 /* the four statuses share one look: same size and shape, told apart by outline, fill and icon (a card, its popup and the tracker all use it) */
 .fstate { display: inline-flex; align-items: center; gap: .35rem; min-height: 28px; padding: .1rem .8rem .1rem .6rem; border: 2px solid transparent; border-radius: var(--r-pill); font: 700 .8rem/1.2 var(--font-head); white-space: nowrap; }
 .fstate.is-new { background: #fff; border-color: var(--navy-10); color: var(--grey); }
-.fstate.is-spotted { background: #fff; border: 2px dashed var(--navy-50); color: var(--navy); }
 .fstate.is-collected { background: var(--c); border-color: var(--c); color: var(--c-ink); }
 .fstate.is-mastered { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
 .fstate.is-mastered .ic { color: var(--navy); }
@@ -172,7 +174,7 @@
 @media (max-width: 560px) {
   .layer-row { grid-template-columns: minmax(0, 1fr); }
 }
-[data-contrast="high"] .fcard.is-spotted, [data-contrast="high"] .fstate.is-spotted, [data-contrast="high"] .fcard.is-mastered { border-color: #000; }
+[data-contrast="high"] .fcard.is-mastered { border-color: #000; }
 [data-contrast="high"] .pie { box-shadow: inset 0 0 0 2px #000; }
 
 /* ---------- stats ---------- */
@@ -336,12 +338,14 @@
 /* the four difficulties: a pill column as wide as the widest pill, so every explanation starts in the same place (stacked on a phone) */
 .about-diffs { grid-template-columns: max-content minmax(0, 1fr); gap: .7rem 1rem; align-items: start; }
 .about-diffs li { display: contents; }
-.about-diffs li > .chip { justify-self: start; min-height: 1.6rem; }
+.about-diffs li > .chip { justify-self: start; min-height: 1.6rem; max-width: 100%; white-space: normal; }   /* the longest pathway name can wrap on the narrowest phone with larger text instead of pushing the page sideways */
 .about-diffs li > span:last-child { line-height: 1.6rem; }   /* the tag is as tall as one line of its description, so it sits level with that first line however long the description is */
 @media (max-width: 480px) { .about-diffs { grid-template-columns: minmax(0, 1fr); } .about-diffs li { display: grid; gap: .3rem; } }
 
 /* ---------- settings ---------- */
-.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; align-items: start; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.settings-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+@media (max-width: 820px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
 .settings-grid h2 { font-size: 1.35rem; margin-bottom: .8rem; }
 .settings-grid .field { margin-bottom: 1rem; }
 
@@ -378,13 +382,13 @@
 .sp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
 .sp-row, .rv-row { display: grid; grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr) auto; align-items: center; gap: .75rem 1.5rem; padding: 1rem 1.5rem 1rem 1.75rem; border: 2px solid transparent; border-radius: var(--r-xl); background: var(--c-tint); }
 .sp-row.is-now { border-color: var(--c); }
-/* Needs Another Look is a slim row: no progress bar, so it needs a lot less height than a spotlight row */
+/* Brush Up is a slim row: no progress bar, so it needs a lot less height than a spotlight row */
 .rv-row { min-height: 0; padding-block: .7rem; }
 .sp-month { font: 800 1.1rem var(--font-head); color: var(--navy); }
 .sp-body { min-width: 0; }
 .sp-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin: 0 0 .2rem; font-size: 1.1rem; }
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
-/* Needs Another Look has nothing under its text (no progress bar), so it keeps no spare space below it, and the text sits in the middle of the row, level with the icon and the button */
+/* Brush Up has nothing under its text (no progress bar), so it keeps no spare space below it, and the text sits in the middle of the row, level with the icon and the button */
 .rv-row .sp-body > :last-child { margin-bottom: 0; }
 .sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 8rem; }   /* the same width in every row, so the lines of text beside it end level (Play 2 and Play 10 are not the same width) */
 .sp-row .btn-dark, .rv-row .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
@@ -454,7 +458,7 @@
   .lb-metric strong { font-size: 1.25rem; }
 }
 
-/* ---------- Needs Another Look (in Packs) ---------- */
+/* ---------- Brush Up (in Packs) ---------- */
 .rv-row .rv-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
 @media (max-width: 760px) {
   .rv-row { min-height: 0; }
@@ -464,7 +468,7 @@
 /* ---------- Prompt Pick ---------- */
 /* "What makes a good prompt?" fills the slot Difficulty has in Feature Hunt and Scenario Match, so Category sits at the same place on the screen in all three. The box is as tall as
    that row: an invisible copy of it (the label and the pills) sets the height, and the link sits in the middle of the box. */
-.pl-recipe { position: relative; display: grid; align-items: center; border-radius: var(--r-md); background: var(--blue-10); }
+.pl-recipe { position: relative; display: grid; align-items: center; min-height: 3.25rem; border-radius: var(--r-md); background: var(--blue-10); }
 .pl-recipe-sizer { grid-area: 1 / 1; visibility: hidden; pointer-events: none; user-select: none; }
 .pl-recipe-link { grid-area: 1 / 1; justify-self: start; display: inline-flex; align-items: center; gap: .5rem; margin-left: 1.1rem; padding: .35rem 0; border: 0; background: none; color: var(--blue); font: 700 1rem/1.3 var(--font-head); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .pl-recipe-link:hover { color: var(--navy); }
@@ -499,7 +503,7 @@
 .pl-scn-label { margin: 0; padding: .3rem .9rem; border-radius: var(--r-pill); background: var(--blue); color: #fff; font: 800 .8rem/1.3 var(--font-head); letter-spacing: .1em; text-transform: uppercase; }
 .pl-using-feat { color: var(--blue); font-weight: 800; overflow-wrap: anywhere; }
 [data-contrast="high"] .pl-using-feat { color: #0A2F9E; }
-/* a feature as a pill, with the same coloured icon tile it has in the Feature Book (the four features of a Scenario Match question, and the Prompt Pick results) */
+/* a feature as a pill, with the same coloured icon tile it has in the Feature Library (the four features of a Scenario Match question, and the Prompt Pick results) */
 .pl-feat { display: inline-flex; align-items: center; gap: .7rem; max-width: 100%; padding: .3rem 1.1rem .3rem .3rem; border-radius: 18px; background: #fff; color: var(--navy); font: 700 1.02rem/1.25 var(--font-head); }
 .pl-feat-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px 14px 14px 4px; background: var(--c); color: var(--c-ink); }
 .pl-feat-name { min-width: 0; overflow-wrap: anywhere; }
@@ -546,7 +550,7 @@
 .pl-recap-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 .pl-recap-item { padding: 1rem 1.2rem; border-radius: var(--r-lg); background: var(--c-tint); border: 2px solid var(--c-mid); }
 .pl-recap-top { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
-/* a Prompt Pick round: the feature and how it went on the left, Copy prompt in the top right corner of the box (the same place a Feature Book prompt has it) */
+/* a Prompt Pick round: the feature and how it went on the left, Copy prompt in the top right corner of the box (the same place a Feature Library prompt has it) */
 .pl-recap-tags { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; min-width: 0; }
 .pl-recap-copy { flex: none; margin-left: auto; }
 .pl-recap-item .chip:not(.chip-solid) { background: #fff; }
@@ -578,26 +582,37 @@
 .more-signin p { margin: 0 0 .6rem; }
 .gate .btn-row { margin: 1.25rem 0 .75rem; }
 
-/* ---------- Test my knowledge (js/98-view-assess.js): the intro, the questions and the snapshot ---------- */
+/* ---------- Knowledge Check-in (js/98-view-assess.js): the intro, the questions and the result ---------- */
 .kt { max-width: 860px; }
 .kt-card { margin: 0 0 1.25rem; padding: 1.5rem 1.6rem; }
 .kt-card h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
 .kt-card h3 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font-size: 1.1rem; }
 .kt-card h3 .ic { color: var(--blue); }
+.kt-card h2.kt-h { display: flex; align-items: center; gap: .55rem; }
+.kt-card h2.kt-h .ic { flex: none; color: var(--blue-t, var(--blue)); }
 .kt-list { list-style: none; margin: 1rem 0 1.5rem; padding: 0; display: grid; gap: .9rem; }
 .kt-list li { display: flex; align-items: flex-start; gap: .8rem; }
 .kt-list .ic { flex: none; margin-top: .15rem; color: var(--blue); }
+/* "Question N" and a bar for how far along the check-in is: an estimate, as the number of questions depends on the answers */
+.kt-prog { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.25rem; margin: .25rem 0 1.1rem; padding: .6rem 1.25rem; border-radius: var(--r-pill); background: var(--blue-10); }
+[data-contrast="high"] .kt-prog { box-shadow: inset 0 0 0 2px var(--navy); }
+.kt-prog-n { flex: none; margin: 0; font: 700 1.1rem/1.3 var(--font-head); color: var(--navy); }
+.kt-bar { flex: 1 1 9rem; height: .75rem; overflow: hidden; border-radius: var(--r-pill); background: var(--d-well, #fff); box-shadow: inset 0 0 0 2px var(--blue-50); }
+.kt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--blue); transition: width .35s ease; }
+/* a question: one choice or several, nothing typed */
 .kt-set { min-width: 0; margin: 0 0 1rem; padding: 0; border: 0; }
 .kt-q { padding: 0; margin: 0 0 .3rem; font: 700 1.35rem/1.3 var(--font-head); color: var(--navy); }
+.kt-q:focus { outline: none; box-shadow: none; }
 .kt-hint { margin: 0 0 1rem; color: var(--grey); }
+.kt-nb { white-space: nowrap; }
 .kt-opts { display: grid; gap: .65rem; }
-.kt-opt { display: flex; align-items: center; gap: .85rem; padding: .85rem 1.1rem; border: 2px solid var(--navy-10); border-radius: var(--r-lg); background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.kt-opt { display: flex; align-items: center; gap: .85rem; min-height: 48px; padding: .85rem 1.1rem; border: 2px solid var(--navy-10); border-radius: var(--r-lg); background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
 .kt-opt:hover { border-color: var(--blue); background: var(--blue-10); }
 .kt-opt.is-on { border-color: var(--blue); background: var(--blue-10); box-shadow: 0 0 0 2px var(--blue); }
 .kt-opt.is-off { opacity: .6; cursor: not-allowed; }
 .kt-opt:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
 .kt-opt input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--blue); }
-.kt-opt-t { display: grid; gap: .1rem; }
+.kt-opt-t { display: grid; gap: .1rem; min-width: 0; }
 .kt-opt-t strong { font: 700 1rem var(--font-head); }
 .kt-opt-t span { font-size: .92rem; color: var(--grey); }
 .kt-msg { min-height: 1.4rem; margin: .6rem 0 0; font-weight: 600; color: var(--red); }
@@ -606,63 +621,62 @@
 .kt-opts.is-sentences .kt-opt { align-items: flex-start; }
 .kt-opt-line { font: 500 1rem/1.45 var(--font-body); color: var(--navy); }
 .kt-opts.is-sentences .kt-opt input { margin-top: .15rem; }
-/* the learning profile: one card for your maturity and its training pathway (they are one thing: the stage you are at is the pathway you follow), then a few sections that open and close */
-.kt-level { background: var(--c-tint); border: 2px solid var(--c-mid); }
-.kt-text { margin: .9rem 0 .75rem; }
-.kt-why { list-style: none; display: grid; gap: .45rem; margin: .8rem 0 0; padding: 0; }
-.kt-why li { display: flex; align-items: flex-start; gap: .55rem; }
-.kt-why .ic { flex: none; margin-top: .15rem; color: var(--navy); }
-.kt-more { border-top: 2px solid var(--line); }
-.kt-more > summary { display: flex; align-items: center; gap: .6rem; padding: .9rem 0; list-style: none; cursor: pointer; font: 800 1.02rem var(--font-head); color: var(--navy); }
-.kt-more > summary::-webkit-details-marker { display: none; }
-.kt-more > summary > .ic:first-child { flex: none; color: var(--blue); }
-.kt-more > summary:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; border-radius: 6px; }
-.kt-more-t { flex: 1 1 auto; min-width: 0; }
-.kt-count { flex: none; min-width: 1.7rem; padding: .1rem .55rem; border-radius: var(--r-pill); background: var(--blue-10); font: 800 .85rem var(--font-head); text-align: center; }
-.kt-more-caret { flex: none; color: var(--navy); transition: transform .2s ease; }
-.kt-more[open] > summary .kt-more-caret { transform: rotate(180deg); }
-.kt-more-body { padding: 0 0 1.1rem; }
-.kt-more-body > p { margin: 0 0 .75rem; }
-.kt-more-body > :last-child { margin-bottom: 0; }
-.kt-level .kt-more { border-top-color: rgba(18, 19, 75, .14); margin-top: .5rem; }
-.kt-level .kt-more > summary { padding-block: .75rem .25rem; }
-.kt-level .kt-more-body { padding-top: .5rem; padding-bottom: 0; }
-.kt-detail { padding-block: 0; }
-.kt-detail > .kt-more:first-child { border-top: 0; }
 .pl-item.is-chosen { border-color: var(--blue); background: var(--blue-10); box-shadow: 0 0 0 2px var(--blue); }
 .pl-item.is-chosen .pl-letter { background: var(--blue); color: #fff; }
+/* the Copilot experiences: grouped by learning pathway, a quieter row each. Ones an earlier check-in chose (or goals it carried over) stay ticked, greyed, with a small label. */
+.kt-opts.is-compact { gap: .5rem; }
+.kt-opts.is-compact .kt-opt { padding: .6rem 1rem; }
+.kt-group { margin: 0 0 1.25rem; }
+.kt-card .kt-group-h { display: flex; align-items: center; gap: .55rem; margin: 0 0 .6rem; font: 800 1rem/1.3 var(--font-head); color: var(--navy); }
+.kt-gdot { flex: none; width: .85rem; height: .85rem; border-radius: 50%; background: var(--c, var(--blue)); }
+.kt-opt.is-locked, .kt-opt.is-locked:hover, .kt-opt.is-locked.is-on { border-color: transparent; background: var(--navy-10); box-shadow: none; cursor: default; }
+.kt-opt.is-locked input { cursor: default; }
+.kt-opt.is-locked .kt-opt-line, .kt-opt.is-locked .kt-opt-t strong, .kt-opt.is-locked .kt-opt-t span { color: var(--grey); }
+.kt-opt .kt-tag { display: inline-block; margin-left: .35rem; padding: .05rem .55rem; border: 1.5px solid var(--navy-50); border-radius: var(--r-pill); font: 700 .72rem/1.5 var(--font-head); letter-spacing: .02em; color: var(--grey); white-space: nowrap; vertical-align: .08em; }
+/* the result: the pathway they are on, why, and the packs made for them */
 .kt-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 0 0 1rem; }
 .kt-head-text { flex: 1 1 16rem; min-width: 0; }
-.kt-head-text h2 { margin: 0 0 .1rem; font-size: clamp(1.4rem, 1.15rem + 1vw, 1.8rem); }
-.kt-head-text h2:focus { outline: none; }
+.kt-head-text h1 { margin: 0 0 .1rem; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); }
 .kt-head-text p { margin: 0; }
-.kt-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kt-head-text .eyebrow { margin-bottom: .3rem; }
 .kt-pip { flex: none; padding: .75rem .75rem 0; border-radius: 50% 50% var(--r-lg) var(--r-lg); background: var(--yellow-10); }
 .kt-note { margin: 0 0 1.25rem; }
-.kt-card h3.kt-lv-h { display: block; margin: .1rem 0 .4rem; font-size: 1.9rem; }
-.kt-meter-wrap { margin: 0 0 .4rem; }
-.kt-meter { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .9rem 0 0; padding: 0; }
-.kt-meter li { display: grid; align-content: start; gap: .15rem; overflow-wrap: anywhere; }
-.kt-meter .kt-seg { margin-bottom: .4rem; }
-.kt-seg-name { font: 800 .85rem/1.25 var(--font-head); color: var(--navy); }
-.kt-seg-path { font: 500 .78rem/1.3 var(--font-body); color: var(--navy); }
-.kt-meter li:not(.is-full):not(.is-part) .kt-seg-name, .kt-meter li:not(.is-full):not(.is-part) .kt-seg-path { color: var(--grey); }
-.kt-seg { position: relative; display: block; height: .7rem; border-radius: var(--r-pill); background: var(--navy-10); }
-.kt-seg i { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); border-radius: inherit; background: var(--blue); }
-.kt-mark { position: absolute; top: 50%; left: calc(var(--m, 0) * 100%); width: 1.05rem; height: 1.05rem; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; border: 3px solid var(--navy); box-shadow: 0 0 0 2px #fff; }
-.kt-last { display: flex; align-items: center; gap: .5rem; margin: 0 0 1rem; font-size: .92rem; color: var(--grey); }
-.kt-last-mark { flex: none; width: .85rem; height: .85rem; border-radius: 50%; background: #fff; border: 3px solid var(--navy); }
-.kt-profile { margin: 1.5rem 0 1.25rem; }
-.kt-chips a.chip { text-decoration: none; }
-.kt-chips a.chip:hover { text-decoration: underline; }
-/* a question with one answer moves on by itself when the answer is picked with the mouse or a finger: its Next button is only there for the keyboard, and shows when it has focus */
-.kt-next-key:not(:focus) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.kt-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
-.kt-chips li { min-width: 0; max-width: 100%; }
-.kt-chips .chip { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.kt-why { list-style: none; display: grid; gap: .55rem; margin: .8rem 0 0; padding: 0; }
+.kt-why li { display: flex; align-items: flex-start; gap: .55rem; }
+.kt-why .ic { flex: none; margin-top: .15rem; color: var(--navy); }
+.kt-card.lp-card { background: var(--c-tint); border-color: var(--c-mid); }
+.lp-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1.1rem; align-items: center; }
+.lp-ic { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
+.lp-top .eyebrow { margin: 0 0 .15rem; }
+.lp-top h2 { margin: 0 0 .25rem; font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.1rem); }
+.lp-blurb { margin: 0; color: var(--navy); }
+.lp-move { display: inline-flex; align-items: center; gap: .45rem; margin: 1rem 0 0; padding: .3rem .85rem; border: 2px solid var(--c); border-radius: var(--r-pill); background: var(--d-well, #fff); font: 700 .85rem/1.3 var(--font-head); color: var(--navy); }
+.lp-steps { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; }
+.lp-step { display: grid; justify-items: center; align-content: start; gap: .35rem; padding: .8rem .45rem; border: 2px solid var(--navy-10); border-radius: var(--r-md); background: var(--d-well, #fff); text-align: center; }
+.lp-dot { display: grid; place-items: center; width: 42px; height: 42px; border: 2px solid var(--c); border-radius: 50%; background: var(--c-tint); color: var(--navy); }
+.lp-step.is-done .lp-dot, .lp-step.is-now .lp-dot { background: var(--c); color: var(--c-ink); }
+.lp-step.is-now { border-color: var(--c); box-shadow: 0 0 0 3px var(--c-tint); }
+.lp-step.is-todo { opacity: .85; }
+.lp-step.is-todo .lp-dot { border-style: dashed; border-color: var(--navy-50); background: var(--d-well, #fff); color: var(--navy-50); }
+.lp-name { font: 700 .88rem/1.2 var(--font-head); color: var(--navy); }
+.lp-state { font: 700 .7rem/1 var(--font-head); color: var(--grey); letter-spacing: .05em; text-transform: uppercase; }
+.lp-step.is-now .lp-state { color: var(--navy); }
+.lp-it { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 0; padding: .7rem .9rem; border-radius: var(--r-md); background: var(--c-tint); }
+.lp-it-dot { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
+.lp-packs { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .65rem; }
+.lp-pack { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; padding: .8rem .95rem; border-radius: var(--r-md); background: var(--c-tint); }
+.lp-pack-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
+.lp-pack strong { display: block; font: 700 1rem/1.3 var(--font-head); color: var(--navy); }
+.lp-pack div span { display: block; font-size: .92rem; line-height: 1.45; color: var(--navy); }
+.lp-pack small { display: block; margin-top: .25rem; font: 700 .78rem/1.3 var(--font-head); color: var(--grey); }
+.lp-cta { margin: 0 0 .75rem; }
+.lp-after { margin: 0 0 1.5rem; }
+@media (prefers-reduced-motion: reduce) { .kt-bar i, .kt-opt { transition: none; } }
 @media (max-width: 640px) {
-  .kt-card { padding: 1.1rem; } .kt-q { font-size: 1.2rem; } .kt-detail { padding-inline: 1.1rem; }
-  .kt-meter { grid-template-columns: 1fr; gap: .7rem; } .kt-meter li { grid-template-columns: 5rem minmax(0, 1fr); grid-template-areas: "seg name" "seg path"; align-items: center; column-gap: .75rem; row-gap: 0; }
-  .kt-meter .kt-seg { grid-area: seg; margin: 0; } .kt-seg-name { grid-area: name; } .kt-seg-path { grid-area: path; }
-  .kt-card h3.kt-lv-h { font-size: 1.6rem; }
+  .kt-card { padding: 1.1rem; } .kt-q { font-size: 1.2rem; }
+  .kt-prog { padding: .55rem 1rem; }
+  .kt-actions .btn { flex: 1 1 auto; justify-content: center; } .kt-actions .btn-primary { flex-basis: 100%; }
+  .lp-ic { width: 56px; height: 56px; }
+  .lp-steps { grid-template-columns: 1fr; gap: .5rem; }
+  .lp-step { grid-template-columns: auto minmax(0, 1fr) auto; justify-items: start; align-items: center; gap: .75rem; padding: .6rem .8rem; text-align: left; }
 }

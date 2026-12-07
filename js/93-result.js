@@ -1,7 +1,7 @@
-/* PLAIGROUND · the result screen, and the Learn layers the Feature Book's popup shows
+/* PLAIGROUND · the result screen, and the Learn layers the Feature Library's popup shows
    Completion order, top to bottom: the answer block (acknowledgement, the answer in plain words and the score) -> the hints and guesses behind one click -> the way on, with an
    About button for the feature (the same ending a Scenario Match or Prompt Pick question has).
-   The Feature Book's popup shows the three layers of a feature, built here: where you stand with the feature in each layer (Know it, Use it, Prompt it),
+   The Feature Library's popup shows the three layers of a feature, built here: where you stand with the feature in each layer (Know it, Use it, Prompt it),
    then a section for each layer, then a link to Microsoft Learn. */
 (function () {
   'use strict';
@@ -11,9 +11,10 @@
 
   const WIN_LINES = { 1: ['Wow \u2013 first hint!', 'You sniffed that one out straight away.'], 2: ['Brilliant!', 'Two hints and you had it.'], 3: ['Nailed it!', 'Right on the money.'], 4: ['Nice work!', 'A little tricky, but you got there.'], 5: ['Phew, just in time!', 'The last hint came through for you.'] };
   const LOSS_LINES = ['So close!', 'Not this time \u2013 but now you know it for next time.'];
+  const NO_GUESS_LINES = ['Maybe next time!', 'Now you know it for next time.'];
   const EXPIRED_LINES = ['Time\u2019s up!', 'The day ended before you finished. Here\u2019s the answer, so you still learn something.'];
 
-  /* ---------- the three layers of a feature: Know it, Use it and Prompt it (shown in the Feature Book popup) ---------- */
+  /* ---------- the three layers of a feature: Know it, Use it and Prompt it (shown in the Feature Library popup) ---------- */
   const META = (kind) => FD.puzzles.META[kind];
   /* how far along a layer is, for the pie and the words beside it */
   const progressOf = (kind, L) => (kind === 'hunt' ? { done: L.know ? 1 : 0, total: 1 } : kind === 'match' ? { done: L.use.done, total: L.use.total } : { done: L.prompt.done, total: L.prompt.total });
@@ -47,7 +48,7 @@
     return html`<section class="dsec" aria-labelledby="${idp}use">${sectionHead('match', idp + 'use')}
       ${list.length ? html`<h4 class="dsec-sub">Example scenarios</h4>
         <ol class="usecases usecases-book">${shown.map((u, i) => html`<li><span class="uc-n" aria-hidden="true">${i + 1}</span><div>${u.title ? html`<strong>${u.title}</strong>` : ''}<p>${u.text}</p></div></li>`)}</ol>
-        ${shown.length < list.length ? html`<p class="dsec-more"><button class="btn btn-link btn-sm" type="button" data-action="met-open" data-id="${f.id}">See all ${list.length} in the Feature Book</button></p>` : ''}`
+        ${shown.length < list.length ? html`<p class="dsec-more"><button class="btn btn-link btn-sm" type="button" data-action="met-open" data-id="${f.id}">See all ${list.length} in the Feature Library</button></p>` : ''}`
         : html`<p class="muted">Example scenarios for this feature are on their way.</p>`}</section>`;
   }
   /* Prompt it: one list of prompts, and every one of them is shown: the feature's starter prompt, then the best prompt from each of its Prompt Pick scenarios.
@@ -86,16 +87,16 @@
   /* ---------- full result: the answer block goes in `host`, the way on (the buttons) in o.learnHost ---------- */
   function render(host, d, o = {}) {
     const f = d.feature, won = d.won;
-    const lines = won ? WIN_LINES[Math.min(5, Math.max(1, d.hintsUsed))] : d.expired ? EXPIRED_LINES : LOSS_LINES;
+    const lines = won ? WIN_LINES[Math.min(5, Math.max(1, d.hintsUsed))] : d.expired ? EXPIRED_LINES : (d.guesses || []).some((g) => g.id) ? LOSS_LINES : NO_GUESS_LINES;
     const rk = FD.scoring.rank(FD.store.profile().xp);
     const b = d.breakdown;
     const eyebrow = d.mode === 'daily' ? FD.puzzles.META.hunt.name : (o.eyebrow || 'Free Play');
     const pk = d.pack;
     const notes = [
-      d.firstTime ? html`<p class="note c-green">${FD.icon('book', { size: 18 })} New in your Feature Book!</p>` : '',
-      d.review === 'cleared' ? html`<p class="note c-green">${FD.icon('check', { size: 18 })} Off your Needs Another Look list. Nicely done!</p>` : '',
-      d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Needs Another Look. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
-      d.review === 'stays' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })} Still on your Needs Another Look list. Get it right next time and it comes off.</p>` : '',
+      d.firstTime ? html`<p class="note c-green">${FD.icon('book', { size: 18 })} New in your Feature Library!</p>` : '',
+      d.review === 'cleared' ? html`<p class="note c-green">${FD.icon('check', { size: 18 })} Off your Brush Up list. Nicely done!</p>` : '',
+      d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
+      d.review === 'stays' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })} Still on your Brush Up list. Get it right next time and it comes off.</p>` : '',
       d.dailyStreak > 0 ? html`<p class="note c-orange">${FD.icon('flame', { size: 18 })} ${d.dailyStreak}-day Daily Challenge streak${FD.daily.weekendSafeDay() ? ' \u00B7 weekends won\u2019t reset it' : ''}</p>` : '',
       pk ? html`<p class="note c-purple">${FD.icon('package', { size: 18 })}<span>${pk.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve completed everything in it.` : html`${pk.name}: <strong>${pk.done} of ${pk.total}</strong> completed`}</span></p>` : '',
       d.mode === 'daily' ? html`<p class="next-daily">${FD.icon('calendar', { size: 18 })} Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong></p>` : ''
@@ -111,7 +112,7 @@
             <h1 id="res-h" class="result-title">${lines[0]}</h1>
             <p class="result-sub">${won ? html`${lines[1]} <strong>${d.hintsUsed} ${d.hintsUsed === 1 ? 'hint' : 'hints'}</strong>${d.mode === 'daily' && d.timeMs != null ? html` in <strong>${FD.u.fmtSeconds(d.timeMs)}</strong>` : ''}.` : lines[1]}</p>
             ${answerLine(f)}
-            <div class="chips">${ui.diffChip(f.difficulty)}${ui.catChip(f.category)}</div>
+            <div class="chips">${ui.pathChip(f.pathway)}</div>
           </div>
           <div class="result-score">
             <h2 class="mini-h">${won ? 'Your score' : 'What you earned'}</h2>
@@ -119,7 +120,7 @@
               <dl class="score-table">
                 <div><dt>Hint ${d.hintsUsed} of ${FD.config.maxAttempts}</dt><dd>+${b.base}</dd></div>
                 ${b.speed ? html`<div><dt>Speed bonus <small>(${FD.u.fmtSeconds(d.timeMs)})</small></dt><dd>+${b.speed}</dd></div>` : ''}
-              </dl>` : html`<p class="muted rs-none">${d.revisit ? 'No points for this one.' : html`No points this time, but you still earned a little XP${FD.scoring.bookState(FD.store.profile(), f) === 'spotted' ? html` and the feature is now in your Feature Book as <strong>spotted</strong>` : ''}.`}</p>`}
+              </dl>` : html`<p class="muted rs-none">${d.revisit ? 'No points for this one.' : 'No points this time, but you still earned a little XP.'}</p>`}
             ${d.xp ? html`<div class="xp-row"><span class="xp-pill">${FD.icon('bolt', { size: 18 })}+${d.xp} XP</span>${(d.bonusXp || []).map(([l, v]) => html`<span class="chip">${l} +${v}</span>`)}</div>` : ''}
             <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
           </div>
@@ -138,7 +139,7 @@
     const lines = won ? Q_WIN_LINES[tries] : d.expired ? EXPIRED_LINES : LOSS_LINES;
     const rk = FD.scoring.rank(FD.store.profile().xp);
     const notes = [
-      d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Needs Another Look. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
+      d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
       d.dailyStreak > 0 ? html`<p class="note c-orange">${FD.icon('flame', { size: 18 })} ${d.dailyStreak}-day Daily Challenge streak${FD.daily.weekendSafeDay() ? ' \u00B7 weekends won\u2019t reset it' : ''}</p>` : '',
       html`<p class="next-daily">${FD.icon('calendar', { size: 18 })} Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong></p>`
     ].filter(Boolean);
@@ -152,7 +153,7 @@
             <h1 id="res-h" class="result-title">${lines[0]}</h1>
             <p class="result-sub">${won ? html`${lines[1]} <strong>${tries} ${tries === 1 ? 'pick' : 'picks'}</strong>${d.timeMs != null ? html` in <strong>${FD.u.fmtSeconds(d.timeMs)}</strong>` : ''}.` : lines[1]}</p>
             ${answerLine(f)}
-            <div class="chips">${ui.kindChip(d.kind)}${ui.diffChip(f.difficulty)}${ui.catChip(f.category)}</div>
+            <div class="chips">${ui.kindChip(d.kind)}${ui.pathChip(f.pathway)}</div>
           </div>
           <div class="result-score">
             <h2 class="mini-h">${won ? 'Your score' : 'What you earned'}</h2>

@@ -1,7 +1,7 @@
 <#
   PLAIGROUND - tiny local web server (no Node or Python needed)
 
-  Usage (from the copilot-feature-dle folder):
+  Usage (from the PLAIGROUND folder):
     powershell -ExecutionPolicy Bypass -File tools\serve.ps1                # http://localhost:8080
     powershell -ExecutionPolicy Bypass -File tools\serve.ps1 -Port 9000 -Open
     powershell -ExecutionPolicy Bypass -File tools\serve.ps1 -Lan           # let phones on your Wi-Fi join (run as administrator)
@@ -72,6 +72,7 @@ $allowedColors = 'blue', 'red', 'purple', 'orange', 'green', 'pink', 'yellow', '
 $maxBody = 8KB; $maxEvents = 50; $maxPlayersPerEvent = 500
 function Clean-Id([string]$s, [int]$max) { $c = $s -replace '[^A-Za-z0-9_-]', ''; if ($c.Length -gt $max) { $c.Substring(0, $max) } else { $c } }
 function Clean-Name([string]$s) { $c = ($s -replace '[\x00-\x1F\x7F<>]', '').Trim(); if ($c.Length -gt 24) { $c.Substring(0, 24) } else { $c } }
+function Clean-FullName([string]$s) { $c = ($s -replace '[\x00-\x1F\x7F<>]', '').Trim(); if ($c.Length -gt 60) { $c.Substring(0, 60) } else { $c } }
 function Clamp-Int($v, [int]$min, [int]$max) {
   $n = [double]0
   if (-not [double]::TryParse([string]$v, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$n) -or [double]::IsNaN($n)) { return $min }
@@ -165,7 +166,7 @@ try {
           $today = $null
           if ($b.today) { $today = [pscustomobject]@{ score = Clamp-Int $b.today.score 0 2000; hints = Clamp-Int $b.today.hints 0 5; timeMs = Clamp-Int $b.today.timeMs 0 86400000; won = [bool]$b.today.won; date = $date } }
           $board[$code][$playerId] = [pscustomobject]@{
-            name = Clean-Name ([string]$b.name); color = $(if ($allowedColors -contains [string]$b.color) { [string]$b.color } else { 'blue' }); today = $today
+            name = Clean-Name ([string]$b.name); fullName = $(if ($b.fullName) { Clean-FullName ([string]$b.fullName) } else { Clean-Name ([string]$b.name) }); color = $(if ($allowedColors -contains [string]$b.color) { [string]$b.color } else { 'blue' }); today = $today
             maxStreak = Clamp-Int $b.maxStreak 0 10000; totalScore = Clamp-Int $b.totalScore 0 10000000; bestScore = Clamp-Int $b.bestScore 0 2000; played = Clamp-Int $b.played 0 100000
             xp = Clamp-Int $b.xp 0 10000000; collected = Clamp-Int $b.collected 0 1000; mastered = Clamp-Int $b.mastered 0 1000; achievements = Clamp-Int $b.achievements 0 200
           }
@@ -178,7 +179,7 @@ try {
             foreach ($k in $board[$code].Keys) {
               $p = $board[$code][$k]
               $today = if ($p.today -and $p.today.date -eq $date) { $p.today } else { $null }
-              $players += [pscustomobject]@{ playerId = $k; name = $p.name; color = $p.color; today = $today; maxStreak = $p.maxStreak; totalScore = $p.totalScore; bestScore = $p.bestScore; played = $p.played; xp = [int]$p.xp; collected = [int]$p.collected; mastered = [int]$p.mastered; achievements = [int]$p.achievements }
+              $players += [pscustomobject]@{ playerId = $k; name = $p.name; fullName = $p.fullName; color = $p.color; today = $today; maxStreak = $p.maxStreak; totalScore = $p.totalScore; bestScore = $p.bestScore; played = $p.played; xp = [int]$p.xp; collected = [int]$p.collected; mastered = [int]$p.mastered; achievements = [int]$p.achievements }
             }
           }
           Send-Text $res 200 (@{ players = $players } | ConvertTo-Json -Depth 6 -Compress) 'application/json; charset=utf-8'

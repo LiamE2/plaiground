@@ -4,7 +4,7 @@
      match  (Scenario Match) pick the feature that fits a first-person need   -> Use it
      prompt (Prompt Pick)     pick the best of four prompts for a scenario     -> Prompt it
    Free Play (a game of rounds, from any game mode), Feature Hunt (a game of rounds, hunts only), Packs and the Daily Challenge choose from these; every puzzle belongs to a feature, so the same filters
-   (difficulty, categories) work for each kind. This file has no screens: it only knows what the kinds are and how to pick one. */
+   (learning pathways) work for each kind. This file has no screens: it only knows what the kinds are and how to pick one. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -24,15 +24,14 @@
     return want.length ? want : KINDS.slice();
   }
 
-  /* everything a filter allows, by kind (every difficulty level is open from the start).
-     filters.category is the categories allowed (a list, or nothing for all of them). */
+  /* everything a filter allows, by kind. filters.pathway is the learning pathways allowed (a list of ids, or nothing for all of them). */
   function pool(filters = {}) {
     const out = { hunt: [], match: [], prompt: [] };
     const want = kindsOf(filters);
     if (want.includes('hunt')) out.hunt = FD.freeplay.pool(filters);
     ['match', 'prompt'].forEach((k) => {
       if (!want.includes(k) || !engine(k) || !engine(k).ready) return;
-      out[k] = engine(k).pool({ category: filters.category, difficulty: filters.difficulty }).filter((s) => !!FD.lib.byId[s.feature]);
+      out[k] = engine(k).pool({ pathway: filters.pathway }).filter((s) => !!FD.lib.byId[s.feature]);
     });
     return out;
   }

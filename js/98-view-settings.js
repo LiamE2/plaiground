@@ -16,8 +16,11 @@
         main.innerHTML = flat(html`<div class="container hub">
           <header class="hub-head"><p class="eyebrow">Make it yours</p><h1>Settings</h1><p class="lede">Comfort, accessibility and profile options</p></header>
           <div class="settings-grid">
+            <div class="settings-col">
             ${FD.account.card()}
             <section class="card" aria-labelledby="s-comfort"><h2 id="s-comfort">Comfort &amp; accessibility</h2>
+              <fieldset class="field"><legend>Appearance</legend><div class="pill-radios">
+                ${radio('theme', 'system', 'Match my device', (s.theme || 'system') === 'system')}${radio('theme', 'light', 'Light', s.theme === 'light')}${radio('theme', 'dark', 'Dark', s.theme === 'dark')}</div></fieldset>
               <fieldset class="field"><legend>Motion &amp; animation</legend><div class="pill-radios">
                 ${radio('motion', 'system', 'Match my device', s.motion === 'system')}${radio('motion', 'reduce', 'Reduce motion', s.motion === 'reduce')}${radio('motion', 'full', 'Full motion', s.motion === 'full')}</div></fieldset>
               <fieldset class="field"><legend>Text size</legend><div class="pill-radios">
@@ -25,7 +28,9 @@
               ${sw('contrast', 'High contrast', 'Stronger borders and plain navy-on-white colours.', s.contrast)}
               ${sw('colourShift', 'Moving colours', 'Some ranks cause shifting colours throughout the game. Turn off to keep them still.', s.colourShift !== false)}
             </section>
+            </div>
 
+            <div class="settings-col">
             <section class="card" aria-labelledby="s-feel"><h2 id="s-feel">Sound &amp; feedback</h2>
               ${sw('sound', 'Sound effects', 'Tiny blips for hints, wins and badges.', s.sound)}
               ${sw('haptics', 'Vibration (phones)', 'A gentle buzz on guesses and wins.', s.haptics)}
@@ -43,13 +48,15 @@
                 <label class="btn btn-ghost" for="import-file">${FD.icon('upload', { size: 20 })}Import backup</label><input id="import-file" class="sr-only" type="file" accept="application/json,.json">
               </div>
               <div class="btn-row">
-                <button class="btn btn-danger-ghost" type="button" data-action="data-erase">${FD.icon('trash', { size: 20 })}Erase account data</button>
+                <button class="btn btn-danger-ghost" type="button" data-action="data-erase">${FD.icon('trash', { size: 20 })}Erase my data</button>
               </div></section>
+            </div>
           </div></div>`);
         bind();
       };
       function bind() {
         $$('[data-setting]', main).forEach((el) => el.addEventListener('change', () => { FD.store.setSetting(el.dataset.setting, el.checked); if (el.dataset.setting === 'sound' && el.checked) FD.fx.play('hint'); }));
+        $$('input[name="theme"]', main).forEach((el) => el.addEventListener('change', () => { FD.store.setSetting('theme', el.value); if (el.value === 'dark') ui.celebrate({ newBadges: FD.store.bump('darkMode') }); }));
         $$('input[name="motion"]', main).forEach((el) => el.addEventListener('change', () => FD.store.setSetting('motion', el.value)));
         $$('input[name="textScale"]', main).forEach((el) => el.addEventListener('change', () => FD.store.setSetting('textScale', +el.value)));
         $('#import-file', main).addEventListener('change', (e) => {
@@ -60,7 +67,7 @@
         });
       }
       ui.actions['data-export'] = () => { FD.u.download(FD.store.exportJSON(), 'plaiground-backup.json', 'application/json'); ui.toast('Backup downloaded', { icon: 'check' }); };
-      ui.actions['data-erase'] = async () => { if (await ui.confirm('Erase your account data?', 'This removes your progress, stats, badges, settings and sign-in from this device. It can\u2019t be undone (unless you exported a backup).', 'Erase account data', true)) { FD.store.resetAll(); ui.toast('Account data erased', { icon: 'check' }); ui.render(); } };
+      ui.actions['data-erase'] = async () => { if (await ui.confirm('Erase your data?', 'This removes your progress, stats, badges and settings from this device. It can\u2019t be undone (unless you exported a backup).', 'Erase my data', true)) { FD.store.resetAll(); ui.toast('Your data has been erased', { icon: 'check' }); ui.render(); } };
       draw();
     }
   };

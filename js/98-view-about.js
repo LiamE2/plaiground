@@ -9,7 +9,6 @@
     title: 'About',
     render(main) {
       const cfg = FD.config, lib = FD.lib;
-      const byDiff = Object.fromEntries(cfg.difficulties.map((d) => [d, lib.features.filter((f) => f.difficulty === d).length]));
       const top = cfg.ranks[cfg.ranks.length - 1];
       const hintStep = cfg.points[0] - cfg.points[1], pk = cfg.promptPick.points, mins = Math.round(FD.scoring.speedWindowMs / 60000);
 
@@ -17,7 +16,7 @@
         <header class="hub-head about-head">
           <div><h1>About ${FD.nameHtml()}</h1>
           <p class="lede">Build Microsoft Copilot knowledge and skills through short, interactive games. Discover features, tackle real work scenarios and practice better prompting techniques across multiple game modes.</p></div>
-          <div class="about-art" aria-hidden="true">${FD.pip('hello', { size: 170 })}</div>
+          <div class="about-art" aria-hidden="true">${FD.pip('hello', { size: 170, plain: true })}</div>
         </header>
 
         ${ui.section('Three ways to build your Copilot skills', html`<div class="about-cols">
@@ -28,8 +27,8 @@
 
         ${ui.section('How Feature Hunt works', html`<ol class="steps">
           <li class="c-blue"><span class="step-n">1</span><h3>Read the hint</h3><p>You start with the sneakiest clue. It\u2019s deliberately obscure but always accurate.</p></li>
-          <li class="c-purple"><span class="step-n">2</span><h3>Make a guess</h3><p>Type a feature name. Full names, short names and even typos all work, and suggestions pop up as you type.</p></li>
-          <li class="c-green"><span class="step-n">3</span><h3>Read the clue</h3><p>A wrong guess shows <strong>hot, warm or cold</strong>, whether the category matches, and if the answer is easier or harder. Pip\u2019s Hints unlock as you go.</p></li>
+          <li class="c-purple"><span class="step-n">2</span><h3>Make a guess</h3><p>Start typing a feature name, pick it from the list that pops up, then press Enter. Only features from the list count, so there are no typos to worry about.</p></li>
+          <li class="c-green"><span class="step-n">3</span><h3>Read the clue</h3><p>A wrong guess shows <strong>hot, warm or cold</strong>, and whether the learning pathway matches. Pip\u2019s Hints unlock as you go.</p></li>
         </ol>`, { id: 'a-how' })}
 
         ${ui.section('How Scenario Match and Prompt Pick work', html`<ol class="steps">
@@ -42,22 +41,22 @@
           <div class="card"><h3>Daily Challenge speed bonus</h3><p>Answer quickly in the Daily Challenge to earn up to <strong>+${cfg.speedBonus.max} bonus points</strong>. The bonus drops by 1 point every ${cfg.speedBonus.secondsPerPoint} seconds and reaches 0 after ${mins} minutes. Once started, the timer keeps running even if you leave the challenge.</p></div>
           <div class="card"><h3>Feature Hunt points</h3><p>The fewer hints you need, the more points you earn. Score ${cfg.points[0]} points with one hint, decreasing by ${hintStep} points for each additional hint used.</p><table class="table"><thead><tr><th scope="col">Hints used</th><th scope="col">Points</th></tr></thead><tbody>${cfg.points.map((p, i) => html`<tr><th scope="row">${i + 1}</th><td>${p}</td></tr>`)}</tbody></table></div>
           <div class="card"><h3>Scenario Match &amp; Prompt Pick points</h3><p>You have three chances to find the best answer. Score ${pk[0]} points on your first pick, ${pk[1]} on your second or ${pk[2]} on your third. If all three picks are incorrect, the answer is revealed and no points are awarded.</p><table class="table"><thead><tr><th scope="col">Correct Pick</th><th scope="col">Points</th></tr></thead><tbody>${pk.map((p, i) => html`<tr><th scope="row">${['1st', '2nd', '3rd'][i]}</th><td>${p}</td></tr>`)}</tbody></table></div>
-          <div class="card"><h3>XP &amp; ranks</h3><p>Every point you earn becomes 1 XP. Earn bonus XP for harder features, new discoveries and Daily Challenge streaks. Build your XP to climb the ranks from <strong>${cfg.ranks[0].name}</strong> to <strong>${top.name}</strong>.</p></div>
+          <div class="card"><h3>XP &amp; ranks</h3><p>Every point you earn becomes 1 XP. Earn bonus XP for new discoveries and Daily Challenge streaks. Build your XP to climb the ranks from <strong>${cfg.ranks[0].name}</strong> to <strong>${top.name}</strong>.</p></div>
         </div>`, { id: 'a-score' })}
 
-        ${ui.section('Difficulty & the Daily Challenge', html`<div class="about-cols">
-          <div class="card"><h3>Four difficulties</h3><ul class="plain about-diffs">
-            ${cfg.difficulties.map((d) => html`<li>${ui.diffChip(d)}<span>${cfg.levelInfo[d]} (${byDiff[d]}).</span></li>`)}</ul></div>
-          <div class="card"><h3>The Daily Challenge</h3><p>Everyone gets the same Daily Challenge each weekday. The game mode and difficulty are randomly selected, with a mix of Feature Hunt, Scenario Match and Prompt Pick challenges.</p><ul class="plain">
+        ${ui.section('Learning pathways & the Daily Challenge', html`<div class="about-cols">
+          <div class="card"><h3>Learning pathways</h3><p>Every feature and puzzle belongs to a learning pathway, from your first steps with Copilot to building your own. Games start on your own pathway, and you can explore the others whenever you like.</p><ul class="plain about-diffs">
+            ${lib.pathways.map((pw) => html`<li>${ui.pathChip(pw.id)}<span>${pw.blurb}.</span></li>`)}</ul>
+            <p class="muted small">Take a Knowledge Check-in in the <a href="#/library">Feature Library</a> to find your place on the pathway.</p></div>
+          <div class="card"><h3>The Daily Challenge</h3><p>Everyone gets the same Daily Challenge each weekday. The game mode is randomly selected, with a mix of Feature Hunt, Scenario Match and Prompt Pick challenges, and it only uses the first four learning pathways.</p><ul class="plain">
             <li>${FD.icon('target', { size: 18 })}<span>Fail to complete the puzzle in the number of allowed guesses, Feature Hunt (${cfg.maxAttempts}) / Scenario Match (${cfg.scenarioMatch.maxTries}) / Prompt Pick (${cfg.promptPick.maxTries}), counts as a missed day.</span></li>
             <li>${FD.icon('calendar', { size: 18 })}<span>No Daily Challenges on weekends. Weekends don\u2019t break your streak.</span></li>
             <li>${FD.icon('timer', { size: 18 })}<span>A new challenge starts at midnight local time. If the day ends before you finish, that challenge closes.</span></li></ul></div>
-        </div>`, { id: 'a-diff' })}
-
+        </div>`, { id: 'a-path' })}
         ${ui.section('More ways to play', html`<div class="about-cols">
-          <div class="card"><h3>Free Play</h3><p>Mix and match one, two or all three game modes. Choose your difficulty, categories and number of rounds, then play your way.</p></div>
-          <div class="card"><h3>Packs</h3><p>Explore Official Packs focused on specific Copilot topics, plus Monthly Spotlights featuring new features and the latest Microsoft updates.</p></div>
-          <div class="card"><h3>Needs Another Look</h3><p>Find it in <a href="#/packs">Packs</a>. Revisit puzzles you\u2019ve missed and try them again.</p></div>
+          <div class="card"><h3>Free Play</h3><p>Mix and match one, two or all three game modes. Choose your learning pathways and number of rounds, then play your way.</p></div>
+          <div class="card"><h3>Packs</h3><p>Explore Monthly Spotlights featuring new features and the latest Microsoft updates, plus packs made for you after a Knowledge Check-in.</p></div>
+          <div class="card"><h3>Brush Up</h3><p>Find it in <a href="#/packs">Packs</a>. Revisit puzzles you\u2019ve missed and try them again.</p></div>
         </div>`, { id: 'a-more' })}
 
         ${ui.section('Accessibility & privacy', html`<div class="about-cols">

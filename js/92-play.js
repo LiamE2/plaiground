@@ -12,7 +12,7 @@
   const TEMP_MSG = {
     hot: (g) => `Ooh, ${g.name} is in the same family. Very warm!`,
     warm: (g) => `Warm! ${g.name} lives in the same neighbourhood.`,
-    cold: (g) => `Brrr, ${g.name} is a different category. Fresh hint coming up.`
+    cold: (g) => `Brrr, ${g.name} is in a different learning pathway. Fresh hint coming up.`
   };
 
   /**
@@ -59,18 +59,18 @@
               <label class="label" for="guess-input" id="guess-label">Your guess</label>
               <div class="guess-row">
                 <div class="combo">
-                  <input id="guess-input" class="input input-lg" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" aria-describedby="guess-help guess-msg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type a Copilot feature\u2026" enterkeyhint="go">
+                  <input id="guess-input" class="input input-lg" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" aria-describedby="guess-help guess-msg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Start typing, then pick a feature\u2026" enterkeyhint="go">
                   <ul id="suggest" class="suggest" role="listbox" aria-label="Suggested features" hidden></ul>
                 </div>
                 <button class="btn btn-primary btn-lg" type="submit" id="guess-btn">Guess</button>
               </div>
-              <p id="guess-help" class="help">Typos are fine, and you can skip the word \u201CCopilot\u201D if you like.</p>
+              <p id="guess-help" class="help">Pick a feature from the list as you type, then press Enter.</p>
               <p id="guess-msg" class="guess-msg" role="status" aria-live="polite"></p>
               <div class="guess-actions" id="guess-actions"></div>
             </form>
             <section class="history" id="history" aria-labelledby="hist-h"></section>
           </div>
-          <aside class="play-side" id="play-side" aria-label="Pip's Hints">
+          <aside class="play-side" id="play-side" aria-label="Pip\u2019s Hints">
             <section class="card extras" id="extras" aria-labelledby="extras-h"></section>
           </aside>
         </div>
@@ -81,7 +81,7 @@
     const input = q('#guess-input'), list = q('#suggest'), msgEl = q('#guess-msg'), form = q('#guess-form');
 
     /* ---------- pieces ---------- */
-    /* top right: only the Daily Challenge has anything here, the Speed Bonus countdown (the difficulty and category are not shown: the category is one of Pip's Hints) */
+    /* top right: only the Daily Challenge has anything here, the Speed Bonus countdown (the learning pathway is not shown: it is one of Pip's Hints) */
     function chipsHtml() {
       return showClock && !game.over ? ui.bonusChip(game.startedAt, game.pausedMs) : '';
     }
@@ -102,17 +102,17 @@
     function allHintsHtml() {
       return html`<h3 class="mini-h">The hints</h3><ol class="earlier-list">${game.hints.slice(0, game.won ? game.hintsUsed : cfg.maxAttempts).map((h, i) => html`<li class="c-${hintColor(i + 1)}"><span class="e-n" aria-hidden="true">${i + 1}</span><span class="sr-only">Hint ${i + 1}: </span><span class="e-t">${h}</span></li>`)}</ol>`;
     }
-    /* Pip's Hints: three unlocks (category, name shape, first letters), each with a clear locked state.
+    /* Pip's Hints: three unlocks (learning pathway, name shape, first letters), each with a clear locked state.
        The first letters are shown on the name-shape tiles, so once unlocked their row is just a tick and its label. */
     function extrasHtml(isNew) {
       const n = game.over ? 5 : game.hintsShown, lvl = FD.hints.level(n);
-      const unlocked = [lvl.category, lvl.shape, lvl.first].filter(Boolean).length;
+      const unlocked = [lvl.pathway, lvl.shape, lvl.first].filter(Boolean).length;
       const row = (open, at, label, verb, body) => html`<li class="x-row ${open ? 'is-open' : 'is-locked'} ${open && isNew && !game.over && n === at ? 'is-new' : ''}">
         <span class="x-label">${FD.icon(open ? 'check' : 'lock', { size: 16 })}${label}${open && isNew && !game.over && n === at ? html`<span class="x-new">New!</span>` : ''}</span>
         ${open ? body : html`<small class="x-lock">${label} ${verb} at hint ${at}</small>`}</li>`;
       return html`<h2 class="mini-h extras-h" id="extras-h">${FD.icon('sparkle', { size: 18 })}Pip\u2019s Hints <span class="x-count">${unlocked} of 3 unlocked</span></h2>
         <ul class="extras-list">
-          ${row(lvl.category, 3, 'Category', 'unlocks', ui.catChip(f.category))}
+          ${row(lvl.pathway, 3, 'Learning pathway', 'unlocks', ui.pathChip(f.pathway))}
           ${row(lvl.shape, 4, 'Name shape', 'unlocks', html`<div>${ui.nameTiles(f.name, lvl, false)}<small>One tile for every letter in each word</small></div>`)}
           ${row(lvl.first, 5, 'First letters', 'unlock', '')}
         </ul>`;
@@ -131,8 +131,7 @@
     const guessItems = () => game.guesses.map((g, i) => g.k === 's'
       ? html`<li class="guess is-skip"><span class="g-n">${i + 1}</span><span class="g-name">Nudge used</span><span class="g-chips">${ui.tempChip('skip')}<span class="chip">Next hint revealed</span></span></li>`
       : html`<li class="guess is-${g.temp}"><span class="g-n">${i + 1}</span><span class="g-name">${g.name}</span><span class="g-chips">${ui.tempChip(g.temp)}
-          ${g.temp === 'correct' ? '' : html`${ui.defChip(g.sameCat ? 'check' : 'x', g.sameCat ? 'Same category' : 'Different category', 'category')}
-          ${ui.defChip(g.dir === 'up' ? 'up' : g.dir === 'down' ? 'down' : 'equals', g.dir === 'up' ? 'Answer is harder' : g.dir === 'down' ? 'Answer is easier' : 'Same difficulty', 'level')}`}</span></li>`);
+          ${g.temp === 'correct' ? '' : html`${ui.defChip(g.samePath ? 'check' : 'x', g.samePath ? 'Same pathway' : 'Different pathway', 'pathway')}`}</span></li>`);
     /* after the round: the hints and guesses wait behind one click, so the answer and the way on are what you see first. Hint N and guess N share a row, so the two lists line up. */
     function recapHtml() {
       const hints = game.won ? game.hintsUsed : cfg.maxAttempts, rows = 1 + Math.max(hints, game.guesses.length), g = game.guesses.length;
@@ -170,10 +169,8 @@
       const v = input.value.trim();
       sugList = v.length ? FD.match.suggest(v, FD.lib.features, 5, game.guessedIds()) : [];
       if (!sugList.length) { closeList(); return; }
-      list.innerHTML = flat(sugList.map((s, i) => html`<li role="option" id="sg-${i}" data-i="${i}" aria-selected="false"><span class="sg-name">${s.name}</span><span class="sg-meta">${s.category}</span></li>`));
+      list.innerHTML = flat(sugList.map((s, i) => html`<li role="option" id="sg-${i}" data-i="${i}" aria-selected="false"><span class="sg-name">${s.name}</span></li>`));
       list.hidden = false; input.setAttribute('aria-expanded', 'true'); sugIdx = -1;
-      const vv = window.visualViewport, room = (vv ? vv.height + vv.offsetTop : innerHeight) - input.getBoundingClientRect().bottom;
-      list.classList.toggle('up', room < 250);
     }
     function highlight(i) {
       $$('#suggest li', container).forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
@@ -183,8 +180,10 @@
     function pickSuggestion(i) { const s = sugList[i]; if (!s) return; input.value = s.name; closeList(); input.focus(); }
 
     input.addEventListener('input', openList);
-    input.addEventListener('focus', () => { if (input.value.trim()) openList(); });
-    input.addEventListener('blur', () => setTimeout(closeList, 120));
+    const playEl = container.querySelector('.play');
+    /* on a phone, while the guess box is being used the clue stays in view and the suggestions sit under the box (see .is-typing in css/views.css) */
+    input.addEventListener('focus', () => { if (playEl) playEl.classList.add('is-typing'); if (input.value.trim()) openList(); });
+    input.addEventListener('blur', () => { if (playEl) playEl.classList.remove('is-typing'); setTimeout(closeList, 120); });
     input.addEventListener('keydown', (e) => {
       const open = !list.hidden;
       if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openList(); if (sugList.length) highlight((sugIdx + 1) % sugList.length); }
@@ -204,10 +203,9 @@
       if (game.over) return;
       const res = game.submit(input.value);
       if (!res.ok) {
-        if (res.reason === 'empty') say('Type a feature name first.', 'warn');
-        else if (res.reason === 'duplicate') say(`You've already tried ${res.feature.name}. Pick something new!`, 'warn');
-        else if (res.reason === 'ambiguous') say(`That could be ${res.options.slice(0, 3).map((o) => o.name).join(' or ')}. Be a little more specific!`, 'warn');
-        else say('Hmm, I don\u2019t know that one. Try picking from the suggestions as you type.', 'warn');
+        if (res.reason === 'empty') say('Start typing, then pick a feature from the list.', 'warn');
+        else if (res.reason === 'duplicate') say(`You\u2019ve already tried ${res.feature.name}. Pick something new!`, 'warn');
+        else say('Pick a feature from the list first, then press Enter.', 'warn');
         shake(); input.focus(); return;
       }
       input.value = ''; closeList();
@@ -215,7 +213,7 @@
       persist();
       if (game.over) { finish(); return; }
       FD.fx.play('wrong'); FD.fx.haptic(40);
-      say(`${TEMP_MSG[res.guess.temp](res.guess)} ${res.guess.dir === 'up' ? 'The answer is a bit harder.' : res.guess.dir === 'down' ? 'The answer is a bit easier.' : ''}`.trim(), res.guess.temp);
+      say(TEMP_MSG[res.guess.temp](res.guess), res.guess.temp);
       afterStep();
     }
     function afterStep(focus = true) {
@@ -265,7 +263,7 @@
       if (destroyed) return;
       clearInterval(timerId);
       const data = { feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: Math.round(game.activeMs), guesses: game.guesses, mode: opts.mode, dateKey: opts.dateKey, number: opts.number };
-      const out = FD.store.recordGame({ mode: opts.mode, dateKey: opts.dateKey, feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: data.timeMs, guesses: game.guesses, typo: game.typo });
+      const out = FD.store.recordGame({ mode: opts.mode, dateKey: opts.dateKey, feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: data.timeMs, guesses: game.guesses });
       Object.assign(data, out);
       if (opts.persistKey && opts.mode !== 'daily') FD.store.clearActive(opts.persistKey);
       FD.fx.play(game.won ? 'win' : 'lose'); FD.fx.haptic(game.won ? [30, 40, 60] : 120);

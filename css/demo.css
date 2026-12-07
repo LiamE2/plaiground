@@ -1,0 +1,176 @@
+/* PLAIGROUND demo styles: the worked examples (js/90-demo.js) and the demo stops of Pip's tour (js/90-tour.js).
+   The mock-up screens use the game's own classes (.card, .chip, .hint-card, .pl-opt ...), so they follow the theme; everything written here uses the design tokens
+   (never a fixed white or black for a surface or for text), so it also looks right in dark mode. */
+
+/* ---------- the stage: a small mock screen, Pip's caption under it, and the controls ---------- */
+/* the wash and the tint are the brand blue (#165AF1) at 8% and 11%, written as rgba() so a contrast checker reads their real alpha; they sit on a light or a dark card alike */
+.demo-stage { --demo-wash: rgba(22, 90, 241, .08); --demo-tint: rgba(22, 90, 241, .11); --demo-veil: rgba(255, 255, 255, .8); display: grid; gap: .65rem; min-width: 0; color: var(--navy); text-align: left; }
+/* the frame and, on top of it, the Start / Watch again layer share one grid cell */
+.demo-view, .demo-cover { grid-area: 1 / 1; }
+.demo-view { position: relative; overflow: hidden; height: clamp(15rem, 43vh, 26rem); border: 2px solid var(--line); border-radius: var(--r-lg); background: var(--demo-wash); overscroll-behavior: contain; }
+.demo-screen { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; align-content: start; padding: .85rem 1rem 1.1rem; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.demo-screen [hidden] { display: none !important; }
+.demo-screen .pl-scenario, .demo-screen .pl-options, .demo-screen .pl-win { margin: 0; }
+.demo-screen .combo { min-width: 0; }
+
+/* the real Feature Hunt pieces, a little smaller so a whole round fits in the frame */
+.demo-head { display: grid; gap: .1rem; }
+.demo-head .eyebrow { margin: 0; }
+.demo-q { margin: 0; font: 800 clamp(1.1rem, 1rem + .6vw, 1.4rem)/1.2 var(--font-head); color: var(--navy); }
+.demo-screen .hint-card { gap: .7rem; }
+.demo-screen .hint-pip .pip { display: block; width: 68px; height: auto; }
+.demo-screen .hint-bubble { padding: .75rem 1.1rem .85rem; }
+.demo-screen .hint-label { margin-bottom: .3rem; }
+.demo-screen .hint-text { font-size: clamp(1.02rem, .95rem + .35vw, 1.2rem); line-height: 1.4; }
+.demo-screen .guess-form { padding: .65rem 1rem .5rem; }
+.demo-screen .label { margin-bottom: .25rem; }
+.demo-screen .input-lg { min-height: 46px; font-size: 1.02rem; padding-inline: 1.2rem; }
+.demo-screen .btn-lg { min-height: 46px; padding: .6rem 1.5rem; font-size: 1rem; }
+.demo-screen .help { margin-top: .3rem; }
+.demo-screen .guess-msg { margin-top: .3rem; }
+.demo-screen .suggest li { min-height: 40px; padding: .4rem .9rem; }
+.demo-screen .guess { padding: .5rem .9rem; }
+.demo-screen .chip-def { cursor: default; }
+.demo-screen .empty { margin: 0; font-size: .92rem; }
+/* the guess box is drawn, not a real input: it shows a placeholder, the letters typed so far and a blinking caret */
+.demo-input { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-align: left; }
+/* --navy-75 and not --grey-50: the grey is only 3.9:1 on the white box (4.5:1 needed) */
+.demo-ph { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--navy-75); }
+.demo-input.has-text .demo-ph { display: none; }
+.demo-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.demo-caret { display: none; flex: none; width: 2px; height: 1.25em; margin-left: 2px; background: var(--navy); animation: demo-blink 1s steps(1) infinite; }
+.demo-input.is-focus .demo-caret { display: block; }
+.demo-input.is-focus { border-color: var(--blue); outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 2px var(--white); }
+
+/* the real Scenario Match and Prompt Pick pieces */
+.demo-screen .pl-scenario { padding: .85rem 1.1rem; }
+.demo-screen .pl-scn-top { margin-bottom: .55rem; }
+.demo-screen .pl-sit { font-size: clamp(1rem, .95rem + .3vw, 1.15rem); }
+.demo-screen .pl-options { gap: .6rem; }
+.demo-screen .pl-opt { padding: .7rem 1rem; gap: .75rem; cursor: default; }
+.demo-screen .pl-letter { width: 34px; height: 34px; font-size: .95rem; }
+.demo-screen .pl-text { font-size: .98rem; line-height: 1.45; }
+.demo-screen .pl-feat { gap: .6rem; font-size: .98rem; }
+.demo-screen .pl-feat-ic { width: 38px; height: 38px; }
+.demo-screen .pl-fb { padding: 0 1rem .75rem calc(1rem + 34px + .75rem); }
+.demo-screen .pl-win { padding: .85rem 1.1rem; }
+.demo-screen .pl-tip { margin-top: .6rem; }
+.demo-legend { padding: .7rem .9rem .75rem; border-radius: var(--r-md); background: var(--demo-tint); }
+.demo-legend .mini-h { margin-bottom: .4rem; }
+.demo-legend .pl-strip { margin: 0; }
+.demo-note { margin: .5rem 0 0; min-height: 2.9em; font-size: .92rem; line-height: 1.45; }
+.demo-seg { transition: background-color .3s, box-shadow .3s; }
+
+/* the win panel: the answer (Feature Hunt) and the points ladder */
+.demo-ans { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .7rem; margin: .4rem 0 0; }
+.demo-ans .ra-label { flex-basis: 100%; }
+.demo-ans strong { font: 900 clamp(1.2rem, 1rem + 1vw, 1.65rem)/1.15 var(--font-head); color: var(--navy); }
+.demo-small { margin: .7rem 0 .35rem; font-size: .9rem; color: var(--grey); }
+.demo-ladder { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.demo-ladder .chip { padding: .3rem .85rem; }
+.demo-ladder .chip strong { font-size: 1rem; }
+.demo-ladder .chip.is-on { box-shadow: 0 0 0 2px var(--navy); }
+
+/* the pretend player: a mouse pointer that glides to what it clicks */
+.demo-cursor { position: absolute; left: 0; top: 0; z-index: 40; width: 28px; height: 28px; margin: -3px 0 0 -5px; pointer-events: none; transition: transform calc(.8s * var(--demo-pace, 1)) cubic-bezier(.4, 0, .2, 1); will-change: transform; filter: drop-shadow(0 2px 2px rgba(18, 19, 75, .35)); }
+.demo-cursor.is-jump { transition: none; }
+.demo-cursor[hidden] { display: none; }
+.demo-arrow { display: block; fill: var(--yellow); stroke: var(--navy); stroke-width: 1.5; stroke-linejoin: round; }
+.demo-cursor::after { content: ""; position: absolute; left: -12px; top: -13px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--blue); opacity: 0; transform: scale(.3); }
+.demo-cursor.is-click::after { animation: demo-ripple .45s ease-out; }
+.demo-press { transform: scale(.97); }
+.demo-pop { animation: demo-pop calc(.5s * var(--demo-pace, 1)) cubic-bezier(.2, 1.15, .3, 1) both; }
+.demo-in.demo-pop { animation-delay: calc(var(--i, 0) * 120ms * var(--demo-pace, 1)); }
+.demo-stage.is-paused .demo-pop, .demo-stage.is-paused .demo-caret, .demo-stage.is-paused .demo-cursor::after { animation-play-state: paused; }
+@keyframes demo-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes demo-blink { 50% { opacity: 0; } }
+@keyframes demo-ripple { from { opacity: .9; transform: scale(.3); } to { opacity: 0; transform: scale(1.5); } }
+
+/* Pip's caption: all the steps' captions sit in one grid cell, so the box never changes height as the steps change */
+.demo-say { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .9rem; align-items: center; padding: .7rem 1rem; border-radius: var(--r-lg); background: var(--c-tint, var(--demo-tint)); }
+.demo-say-pip .pip { display: block; width: 64px; height: auto; }
+.demo-say-body { display: grid; gap: .4rem; min-width: 0; }
+.demo-dots { align-items: center; gap: .35rem; }
+.demo-dots li { width: .5rem; height: .5rem; }
+.demo-caps { display: grid; }
+.demo-cap { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.demo-cap.is-on { visibility: visible; }
+.demo-cap-h { margin: 0 0 .15rem; font: 800 1.05rem/1.25 var(--font-head); color: var(--navy); }
+.demo-cap-t { margin: 0; font-size: .96rem; line-height: 1.5; }
+
+/* Play / Pause, Replay, and the steps */
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.demo-sp { flex: 1 1 0; min-width: 0; }
+.demo-bar .btn { white-space: nowrap; }
+.demo-bar .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; pointer-events: none; }
+/* --blue-t is the blue for text (the dark theme defines it); in light mode it falls back to the brand blue */
+.demo-stage.is-done [data-demo="replay"] { border-color: var(--blue-t, var(--blue)); color: var(--blue-t, var(--blue)); }
+/* the Start button (before the demo runs) and the Watch again button (when it is over): big, in the middle of the frame, above the mock screen.
+   The layer starts under what is on the screen (js/90-demo.js sets its margin-top), so the mode name, the hint, the scenario or the result stay readable; when the result fills the whole frame, .is-over puts a veil behind the button. */
+.demo-cover { position: relative; z-index: 5; display: flex; align-items: center; justify-content: center; margin: 2px; border-radius: calc(var(--r-lg) - 2px); pointer-events: none; }
+.demo-cover .btn { pointer-events: auto; }
+.demo-cover.is-over { background: var(--demo-veil); }
+.demo-big { gap: .6rem; min-height: 60px; padding: .75rem 2rem; font-size: 1.2rem; box-shadow: 0 8px 22px rgba(18, 19, 75, .28); }
+.demo-stage.is-waiting .demo-big { animation: demo-nudge 2.4s ease-in-out infinite; }
+@keyframes demo-nudge {
+  0%, 100% { box-shadow: 0 8px 22px rgba(18, 19, 75, .28), 0 0 0 0 rgba(22, 90, 241, .5); }
+  60% { box-shadow: 0 8px 22px rgba(18, 19, 75, .28), 0 0 0 14px rgba(22, 90, 241, 0); }
+}
+/* the demo bar stays out of the way (but keeps its room, so nothing jumps) until the demo has been started; at the end Watch again takes the place of its Play and Replay */
+.demo-stage.is-waiting .demo-bar { visibility: hidden; }
+.demo-stage:not(.is-still).is-done [data-demo="play"], .demo-stage:not(.is-still).is-done [data-demo="replay"] { display: none; }
+/* a ring round the chip the pointer is showing */
+.demo-ring { outline: 3px solid var(--blue-t, var(--blue)); outline-offset: 3px; }
+html[data-theme="dark"] .demo-stage { --demo-veil: rgba(15, 19, 48, .8); }
+/* with reduced motion nothing moves: no pointer, and the steps are panels to step through */
+.demo-stage.is-still .demo-cursor { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .demo-cursor { display: none; }
+  .demo-pop, .demo-caret, .demo-stage.is-waiting .demo-big { animation: none; }
+}
+
+/* ---------- the three game demos inside Pip's tour: a taller panel, the page behind dimmed ---------- */
+dialog.dlg-tour.is-stage { width: min(860px, calc(100vw - 1.5rem)); }
+dialog.dlg-tour.is-stage::backdrop { background: rgba(18, 19, 75, .6); }
+dialog.dlg-tour.is-stage .tour-card { display: flex; flex-direction: column; align-items: stretch; gap: 0; overflow: hidden; max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem); }
+dialog.dlg-tour.is-stage .tour-pip { display: none; }
+dialog.dlg-tour.is-stage .tour-main, dialog.dlg-tour.is-stage .tour-foot { flex: none; }
+.tour-stage { flex: 1 1 auto; min-width: 0; min-height: 0; margin: 1px -8px -2px; padding: 6px 8px 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.tour-stage[hidden] { display: none; }
+@media (max-width: 920px) {
+  dialog.dlg-tour.is-stage .tour-card { max-height: calc(100vh - var(--nav-h) - 1.5rem - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - var(--nav-h) - 1.5rem - env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- one example on its own (FD.demo.start) ---------- */
+.dlg-demo .demo-lede { margin: 0 0 .8rem; }
+.dlg-demo .dlg-body { overflow-x: hidden; }
+
+/* ---------- phones ---------- */
+@media (max-width: 560px) {
+  .demo-view { height: clamp(11rem, calc(62vh - 14rem), 21rem); height: clamp(11rem, calc(62dvh - 14rem), 21rem); }
+  .dlg-demo .demo-view { height: clamp(10rem, calc(55vh - 12rem), 21rem); height: clamp(10rem, calc(55dvh - 12rem), 21rem); }
+  .demo-screen { padding: .7rem .75rem .9rem; }
+  .demo-screen .hint-pip .pip { width: 56px; }
+  .demo-screen .hint-bubble { padding-top: 1.1rem; }
+  .demo-say { gap: .2rem .7rem; padding: .6rem .8rem; }
+  .demo-say-pip .pip { width: 48px; }
+  .demo-cap-h { font-size: 1rem; }
+  .demo-cap-t { font-size: .92rem; line-height: 1.45; }
+  .demo-screen .pl-fb { padding-left: 1rem; }
+  .demo-screen .pl-opt { padding: .65rem .8rem; }
+  .demo-screen .guess-form { padding: .7rem .8rem .5rem; }
+  .demo-bar { flex-wrap: nowrap; gap: .4rem; }
+  .demo-bar .btn { padding-inline: .85rem; }
+  .demo-bar [data-demo="prev"] span, .demo-stage:not(.is-still) .demo-bar [data-demo="next"] span, .dlg-demo .demo-lede-rule { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .demo-big { width: min(100%, 20rem); min-height: 56px; padding: .65rem 1.25rem; font-size: 1.1rem; }
+  /* waiting for Start: Pip's own line stays (it says what the mode is), and the caption and the controls come once the demo runs */
+  .demo-stage.is-waiting .demo-say, .demo-stage.is-waiting .demo-bar { display: none; }
+  dialog.dlg-tour.is-stage:has(.demo-stage:not(.is-waiting)) #tour-t { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+}
+
+/* a short phone (about 700px tall or less): the caption is tighter so the controls stay in sight */
+@media (max-width: 560px) and (max-height: 720px) {
+  .demo-stage { gap: .45rem; }
+  .demo-say { padding: .45rem .7rem; }
+  .demo-cap-t { font-size: .88rem; line-height: 1.4; }
+}

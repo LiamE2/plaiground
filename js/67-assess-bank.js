@@ -1,521 +1,405 @@
-/* PLAIGROUND · "Test my knowledge": the question bank (the engine is js/67-assess.js, the setup is `assessment` in js/05-config.js).
-   These are the scenario questions the check-in picks from. Nobody sees all of them: each person gets five or six, chosen for their maturity and for how technical they are, and one of
-   them always asks which Copilot feature fits a job.
-   They are about how people really use Copilot (writing a prompt, refining an answer, picking the right Copilot, checking a result, knowing what it can and can't do, using it in the
-   everyday apps, building multi-step workflows, agents, extending Copilot, automating, and which feature fits which job) and they are never about the games themselves. The "which feature"
-   questions use the features of the library (data/features.json) by id, which are the same ones Feature Hunt, Scenario Match and Prompt Pick teach. Every question is closed: pick one,
-   or pick all that apply.
-
-   A question has:
-     id     a unique id (letters, numbers and dashes), which is what is saved when a question has been asked
-     comp   what it measures (one of `comps` in js/05-config.js; the "which feature" questions are `features`)
-     lv     how hard it is, 0 to 4, on the same scale as maturity: 0.5 is a first week with Copilot, 2 is a regular user, 3.5 is someone who builds with it
-     kind   'single' (each option is worth `s`, 0 to 1: the best answer is 1 and a sensible second best is part marks) or 'multi' (each option is `ok` or not: ticking what is right
-            earns marks, ticking what is wrong takes some away, so ticking everything is not the best answer)
-     q      the question, o the options (shown in a random order)
-     feat   (a "which feature" question) the id of the feature that fits best. Its options are features of the library, by id: [id, s] (the name shown is the library's own).
-   and, when needed:
-     apps   which apps it is about (so it is a better fit for someone who works in them)
-     roles  the roles it suits best
-     only   { roles, goals }: it is only asked when the role or a goal matches
-     min / max   the maturity it is asked at (otherwise from lv - 1.8 up to lv + 1.6; the everyday-apps questions stop at lv + 1.3, so nobody advanced is asked about summarising an email)
-     tech   the least technical lean it is asked at (0 to 1), so a beginner is never asked about agents they have not met */
+/* PLAIGROUND · Knowledge Check-in: the question bank (the engine is js/67-assess.js, the screens js/98-view-assess.js, the setup `assessment` in js/05-config.js).
+   Every question is about Copilot itself: what a Copilot experience does, which one fits a job, how to ask Copilot well, what it can and cannot see or do, agents, Copilot Studio, and managing
+   Copilot. They are told as small scenarios, and the options are alike in length and style, so the best one cannot be picked out by its shape. Nothing here tells the player what was right.
+   A question has the pathway it tests, `st`: a stage 0 to 4 (the learning pathways in order: Foundations, Everyday, Power User, Agents, Studio) or 'it' (Governance & Security). The engine tests the
+   player's own stage first and then the ones above, so what matters is that a question really belongs to its stage. `sk` is the skill it shows (named in `assessment.skills` in the config) and
+   `f` the features of the library it is about, which the packs made for the player use when it is missed.
+   The options are in the order written here and are shuffled on screen (seeded by the check-in). Each is worth `s`: 1 is the best answer, 0.5 is a fair answer that is not the best, 0 is a miss.
+   A question that asks "which Copilot experience fits" lists library features; the option text is the feature's own name (see the engine), so it can never drift from the Feature Library.
+   A "choose all that apply" question marks the options that are right with `ok`. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
 
-  const single = (id, comp, lv, q, o, x) => Object.assign({ id, comp, lv, kind: 'single', q, o: o.map(([t, s]) => ({ t, s })) }, x);
-  const multi = (id, comp, lv, q, o, x) => Object.assign({ id, comp, lv, kind: 'multi', q, o: o.map(([t, ok]) => ({ t, ok: !!ok })) }, x);
-  /* a "which feature fits this job?" question: the best option first, then the others with what they are worth (a feature that would half do the job earns part marks) */
-  const feat = (id, lv, q, best, others, x) => Object.assign({ id, comp: 'features', lv, kind: 'single', q, feat: best, o: [[best, 1]].concat(others).map(([f, s]) => ({ f, t: '', s })) }, x);
+  /* Q(id, stage, skill, text, [[option, mark], ...], features): one choice */
+  const Q = (id, st, sk, q, o, f) => ({ id, st, sk, q, kind: 'single', o: o.map((x) => ({ t: x[0], s: x[1] })), f: f || [] });
+  /* M(id, stage, skill, text, [[option, right], ...], features): choose all that apply */
+  const M = (id, st, sk, q, o, f) => ({ id, st, sk, q, kind: 'multi', o: o.map((x) => ({ t: x[0], ok: !!x[1] })), f: f || [] });
+  /* W(id, stage, skill, the job, the feature that fits best, [[another feature, mark], ...]): which Copilot experience fits */
+  const W = (id, st, sk, q, best, others) => ({ id, st, sk, q, kind: 'single', feat: best, o: [{ f: best, s: 1 }].concat(others.map((x) => ({ f: x[0], s: x[1] }))), f: [best] });
 
   FD.assessBank = [
-    /* ---------- Copilot in everyday apps (apps) ---------- */
-    single('ap-outlook-thread', 'apps', 0.5, 'You\u2019ve come back to a very long email thread. How could Copilot help you catch up?', [
-      ['Ask Copilot in Outlook to summarise the thread, then check the key points', 1],
-      ['Ask Copilot to reply to everyone so that you don\u2019t have to read the thread', 0],
-      ['Read every message from the top, because Copilot can\u2019t work with email threads', 0.2],
-      ['Delete the thread and wait for anyone who needs you to chase you again', 0]
-    ], { apps: ['outlook'], max: 1.8 }),
-    single('ap-word-tighten', 'apps', 0.6, 'You\u2019ve written a rough first draft of a report in Word, and it\u2019s a bit long-winded. What\u2019s a good way to use Copilot?', [
-      ['Ask Copilot in Word to tighten selected sections, then keep the changes that work', 1],
-      ['Ask Copilot to rewrite the whole report and send it on without reading it first', 0],
-      ['Start again in a new document and write the whole report from scratch by hand', 0.1],
-      ['Copy the report into another app, because Copilot can\u2019t edit Word documents', 0.1]
-    ], { apps: ['word'], max: 1.9 }),
-    single('ap-teams-missed', 'apps', 0.7, 'You couldn\u2019t join a team meeting this morning. What could you do with Copilot?', [
-      ['Ask Copilot for a recap of the key points and actions, if a transcript is available', 1],
-      ['Ask Copilot for a recap, and assume it caught every word that was said in the room', 0.4],
-      ['Ask Copilot to approve the meeting\u2019s decisions on your behalf while you catch up', 0],
-      ['Do nothing, because Copilot can\u2019t help with a meeting that you didn\u2019t attend', 0.1]
-    ], { apps: ['teams'], max: 2 }),
-    single('ap-ppt-notes', 'apps', 0.9, 'You\u2019ve typed up rough notes after a customer workshop and need a short slide deck. What\u2019s a sensible way to use Copilot?', [
-      ['Ask Copilot in PowerPoint to build a draft deck from your notes, then edit the slides', 1],
-      ['Retype every point from your notes onto a slide, so the deck is all your own work', 0.3],
-      ['Ask Copilot for slides without giving it your notes or saying what the workshop was about', 0.2],
-      ['Have Copilot build the deck and send it to the customer without reading it first', 0]
-    ], { apps: ['ppt'], max: 2.2, roles: ['customer'] }),
-    single('ap-onenote-notes', 'apps', 1.1, 'Your OneNote has pages of messy meeting notes. What could Copilot do for you?', [
-      ['Ask Copilot to summarise the notes and list the actions, then check them', 1],
-      ['Let Copilot delete any notes it thinks are unimportant, to keep the notebook tidy', 0],
-      ['Do nothing, because Copilot can\u2019t read the notes that are stored in OneNote', 0.1],
-      ['Ask Copilot to replace your notes with its own version, without asking you first', 0]
-    ], { apps: ['onenote'], max: 2.4 }),
-    single('ap-excel-trends', 'apps', 1.3, 'You have a table of monthly sales figures and want to spot the trends. What\u2019s a good way to use Copilot?', [
-      ['Ask Copilot in Excel to point out the trends, then check the figures it refers to', 1],
-      ['Sort and filter the table by hand, because Copilot can\u2019t work with spreadsheets', 0.3],
-      ['Ask Copilot to make up next year\u2019s figures so that the chart looks complete', 0],
-      ['Delete columns one at a time until a pattern becomes obvious by itself', 0.1]
-    ], { apps: ['excel'], max: 2.6, roles: ['data'] }),
-    multi('ap-teams-help', 'apps', 1.5, 'Which of these could Copilot help you with in Microsoft Teams?', [
-      ['Catching up on a long chat', true],
-      ['Recapping a meeting, where a transcript or recap is available', true],
-      ['Drafting a reply to a message', true],
-      ['Listing questions that were left open in a meeting', true],
-      ['Attending a meeting for you and making the decisions', false],
-      ['Guaranteeing that every action item was captured', false]
-    ], { apps: ['teams'], max: 2.8, roles: ['lead'] }),
-    multi('ap-outlook-tone', 'apps', 1.6, 'You\u2019re writing a sensitive email to a customer. Which of these are sensible ways to use Copilot?', [
-      ['Draft a first version from your key points', true],
-      ['Adjust the tone to be warmer or more formal', true],
-      ['Ask for a clearer, shorter version', true],
-      ['Read the final email yourself before you send it', true],
-      ['Send it straight away without reading it', false],
-      ['Include details you\u2019re not allowed to share, because Copilot will keep them private', false]
-    ], { apps: ['outlook'], max: 2.9, roles: ['customer'] }),
-    single('ap-excel-formula', 'apps', 2.1, 'Copilot in Excel suggests a formula for your budget workbook. What\u2019s the best way to use it?', [
-      ['Try it on a few rows where you know the answer, and check how it works first', 1],
-      ['Apply it to the whole sheet straight away, so you can see how it performs', 0.1],
-      ['Ask Copilot to confirm that the formula is right, and trust whatever it replies', 0.3],
-      ['Never use a formula that Copilot suggests, because every one of them is a guess', 0.3]
-    ], { apps: ['excel'], max: 3.2, roles: ['data'] }),
+    /* ------------------------------ stage 0 · Copilot Foundations ------------------------------ */
+    Q('f-draft', 0, 'prompt', 'You need a short note telling your team that Friday\u2019s workshop has moved to Monday. You open Copilot Chat. Which first prompt is most likely to give you something you can send?', [
+      ['Write a friendly two-line note saying the Friday workshop moved to Monday at 10am, and ask for replies if people can\u2019t come.', 1],
+      ['Write a note to my team about the workshop change. Make it friendly, professional and not too long, and let them know it has been moved.', 0.5],
+      ['Draft a team announcement about the workshop, and use whatever you already know about our calendar and our usual style to fill in what has changed.', 0],
+      ['Write a thorough announcement about the workshop that covers everything my team could possibly want to know about the change.', 0]
+    ], ['copilot-chat', 'copilot-prompt-gallery']),
+    Q('f-audience', 0, 'prompt', 'You have attached a 20-page report and want a version for a busy executive. Which request is likely to get the most useful answer?', [
+      ['Summarise the attached report for a busy executive in five bullets of under 20 words each, then add one clear recommended next step.', 1],
+            ['Summarise the attached report in a way that an executive would find helpful, and make sure that you keep it short and to the point.', 0.5],
+      ['Summarise the attached report in as much detail as you can so that nothing important gets left out of the summary.', 0],
+      ['Make the attached report shorter and more professional so that it suits a senior reader better than the original does.', 0]
+    ], ['copilot-chat', 'copilot-prompt-gallery']),
+    Q('f-follow', 0, 'prompt', 'Copilot\u2019s first answer is close, but the tone is too formal for your team. What\u2019s the most effective next step?', [
+      ['Reply in the same chat: \u2018Make it warmer and more casual, and keep it under 100 words.\u2019', 1],
+      ['Start a new chat and paste the whole request in again, with the word \u2018casual\u2019 added at the end of it.', 0.5],
+      ['Edit the answer by hand, because Copilot can\u2019t change something that it has already written for you.', 0],
+      ['Press the thumbs-down button on the answer and then wait for Copilot to try again by itself.', 0]
+    ], ['copilot-chat']),
+    M('f-better', 0, 'prompt', 'Which of these usually make Copilot\u2019s answer better?', [
+      ['Saying who the answer is for, such as a new customer or your manager', true],
+      ['Telling Copilot the format and length you want, such as a table or 100 words', true],
+      ['Attaching or pointing to the file or notes that Copilot should work from', true],
+      ['Typing the whole request in capital letters so that Copilot knows it is urgent', false],
+      ['Repeating the same request three times in a row to make Copilot try harder', false]
+    ], ['copilot-prompt-gallery', 'copilot-chat']),
+    Q('f-gallery', 0, 'prompt', 'You want Copilot to help with a weekly status update, but you\u2019re not sure how to word the request. Where\u2019s a good place to start?', [
+      ['Open the Prompt Gallery, pick a status update prompt, then fill in the blanks with your own project details.', 1],
+      ['Ask a colleague which prompt they use for status updates and copy it word for word, without changing anything in it.', 0.5],
+      ['Type just the word \u2018status\u2019 and let Copilot work out from your calendar and your recent files what it is you meant.', 0],
+            ['Wait until you can book a Copilot Academy course on status updates before you try anything on your own at work.', 0]
+    ], ['copilot-prompt-gallery']),
+    Q('f-check', 0, 'check', 'Copilot Chat summarises a policy for you, and one of the figures looks too high. What should you do before you share it?', [
+      ['Check the figure against the policy itself, or the source Copilot links to, and fix any mismatch.', 1],
+      ['Ask Copilot whether it is sure about the figure, and go ahead and share the summary if it confirms the number is right.', 0.5],
+      ['Share it as it is, because a summary only repeats what\u2019s in the document and can\u2019t get a number wrong.', 0],
+      ['Rewrite the summary in your own words so nobody can tell that Copilot helped, and then send it out.', 0]
+    ], ['copilot-chat']),
+    Q('f-cite', 0, 'check', 'You need to quote a regulation in a client report. Copilot Chat gives you a confident paragraph with no references. What\u2019s the safest way forward?', [
+      ['Ask Copilot for its sources, open them to confirm the wording, and cite the original documents, not Copilot.', 1],
+      ['Ask Copilot to double-check its own paragraph, and quote it if the second answer matches the first one it gave.', 0.5],
+            ['Quote the paragraph and name Copilot as the source, since it states the regulation so clearly and in such detail.', 0],
+      ['Leave the regulation out of the report altogether so that there\u2019s nothing in it that needs to be checked.', 0]
+    ], ['copilot-chat']),
+    Q('f-access', 0, 'limits', 'Copilot Chat answers a question using a planning document that you have never opened. A colleague asks how that\u2019s possible. What\u2019s the most likely explanation?', [
+      ['It\u2019s stored somewhere you already have permission to see, so Copilot can draw on it when it answers you.', 1],
+      ['Copilot can read every file in the organisation, whether or not you\u2019re allowed to open them yourself.', 0],
+      ['Copilot found the document on the public web, because it can\u2019t see anything that\u2019s inside your organisation.', 0],
+      ['Copilot copied the document into your account the first time that you mentioned it in a chat.', 0]
+    ], ['copilot-chat']),
+    Q('f-what', 0, 'limits', 'A teammate says, \u2018Copilot Chat only knows what\u2019s on the internet.\u2019 What\u2019s the best reply?', [
+      ['It can use the web, and with a work account it can also use work content you have permission to see.', 1],
+            ['That\u2019s right, which is why it can\u2019t help with anything that is stored inside your own organisation or tenant.', 0],
+      ['It can use work content too, but only files that you attach to the chat yourself in that conversation.', 0.5],
+      ['It only knows what it was trained on, and it never looks anything up on the web or in your own files at all.', 0]
+    ], ['copilot-chat']),
+    Q('f-safe', 0, 'safe', 'You want Copilot\u2019s help with a customer contract that\u2019s marked confidential. Which approach fits best?', [
+      ['Use Copilot with your work account, so that your prompts and files stay under your organisation\u2019s protections.', 1],
+      ['Remove the customer\u2019s name and paste the clauses into any free AI chatbot, since the text is then no longer identifiable.', 0],
+      ['Use Copilot, but keep the contract text out of your prompt and describe what you need in general terms only, with no names.', 0.5],
+      ['Ask Copilot to ignore the confidentiality label so that it can summarise the whole contract for you.', 0]
+    ], ['copilot-chat']),
+    Q('f-train', 0, 'safe', 'A colleague worries that what they type into Copilot Chat at work will be used to train Microsoft\u2019s AI models. What\u2019s accurate?', [
+      ['With a work account, prompts and responses are covered by Enterprise Data Protection and aren\u2019t used to train the models.', 1],
+            ['Everything typed into any Copilot is used to train the models, so nobody should type work details into it at all, ever.', 0],
+      ['Only prompts that you give a thumbs up to are used for training, so avoid rating any answers about work.', 0],
+      ['It depends on your device: prompts typed on a phone are used for training, but ones from a laptop aren\u2019t.', 0]
+    ], ['copilot-chat']),
+    Q('f-vs-word', 0, 'apps', 'What\u2019s the main difference between asking Copilot Chat a question and asking Copilot inside Word?', [
+      ['Chat answers in a conversation from the web and your work content, while Word\u2019s Copilot works on the document you have open.', 1],
+            ['Chat is for quick questions, while Word\u2019s Copilot is only for changing fonts, margins, styles and other formatting.', 0.5],
+            ['Word\u2019s Copilot is a different AI that can\u2019t see any of your files, while Chat can see everything in the organisation.', 0],
+      ['There\u2019s no real difference, because both are the same assistant in a different spot and do the same things.', 0]
+    ], ['copilot-chat', 'copilot-in-word']),
+    W('f-edge', 0, 'choose', 'You\u2019re reading a long article in your browser and want the main points before a meeting.', 'copilot-in-edge', [['copilot-chat', 0.5], ['copilot-key', 0], ['copilot-prompt-gallery', 0]]),
+    W('f-mobile', 0, 'choose', 'You\u2019re walking between sites and want to talk an idea through hands free, then show Copilot a photo of a whiteboard.', 'copilot-mobile-app', [['copilot-chat', 0.5], ['copilot-app-windows', 0], ['copilot-in-edge', 0]]),
 
-    /* ---------- writing prompts (prompting) ---------- */
-    single('pr-generic', 'prompting', 0.6, 'You ask Copilot to \u201Ccreate a project update,\u201D but the result is too generic. What would you do next?', [
-      ['Give Copilot more context about the project and who the update is for', 1],
-      ['Start a completely new conversation and ask for the same thing again', 0.2],
-      ['Copy the answer into a document and rewrite the whole update by hand', 0.2],
-      ['Ask the exact same question again, in case the next answer is better', 0.1],
-      ['Assume Copilot can\u2019t do this kind of task and give up on it', 0]
-    ]),
-    multi('pr-ingredients', 'prompting', 1.1, 'Which of these can make a Copilot prompt more effective?', [
-      ['The goal you want to achieve', true],
-      ['Relevant context', true],
-      ['Who the result is for', true],
-      ['The format you want back', true],
-      ['Source material to work from', true],
-      ['Making the prompt as short as possible', false]
-    ]),
-    single('pr-email-context', 'prompting', 1.6, 'You ask Copilot, \u201CWrite an email to a customer about a delayed order,\u201D and the draft is bland. Which follow-up would improve it most?', [
-      ['Say who the customer is, why the order is late, and what you can offer them', 1],
-      ['Ask it to \u201Cmake it better\u201D a few times and keep repeating that until you like it', 0.1],
-      ['Ask it to make the email much longer, so that it sounds a lot more thorough', 0.2],
-      ['Tell it to use much more formal language, whatever the customer is like', 0.3]
-    ], { roles: ['customer', 'everyday'] }),
-    multi('pr-briefing', 'prompting', 2.2, 'You want Copilot to prepare a briefing for your manager from three project documents. Which of these would improve the result?', [
-      ['Point Copilot to the three documents', true],
-      ['Say who the briefing is for and what decision it supports', true],
-      ['Ask for a specific length and format, such as one page with headings', true],
-      ['Ask it to flag anything it couldn\u2019t find or wasn\u2019t sure about', true],
-      ['Ask for the longest possible answer so nothing is missed', false],
-      ['Leave out the audience so the answer stays general', false]
-    ], { roles: ['lead', 'data'] }),
-    single('pr-reuse', 'prompting', 2.8, 'Every Friday you ask Copilot for a status update from the week\u2019s project notes, and the results vary a lot. What would make them more consistent?', [
-      ['Save a tested prompt that names the sources, structure and tone, and reuse it', 1],
-      ['Ask Copilot to \u201Cbe more consistent\u201D each week without saying what that should mean', 0.3],
-      ['Write a brand-new prompt from scratch each week, based on whatever you remember', 0.1],
-      ['Ask for a much longer answer each time, so that more of the notes get covered', 0.1],
-      ['Stop using Copilot for status updates, because the results are never the same', 0.1]
-    ]),
-    single('pr-compare', 'prompting', 3.4, 'You need Copilot to compare three supplier proposals against your criteria and recommend one. What\u2019s the strongest approach?', [
-      ['Share the proposals and criteria, ask for a comparison table, then a reasoned recommendation', 1],
-      ['Ask \u201CWhich supplier is best?\u201D and go with the first one that it names in its answer', 0.1],
-      ['Ask for a one-line recommendation only, so the answer is short and easy to forward to others', 0.2],
-      ['Paste the proposals in one at a time without saying what you\u2019re comparing them on', 0.2]
-    ]),
-    multi('pr-instructions', 'prompting', 3.7, 'You\u2019re writing instructions that a team will reuse every day, in a saved prompt or an agent. Which of these make them stronger?', [
-      ['State the purpose and who it is for', true],
-      ['Say what it should not do', true],
-      ['Describe the format of the answer', true],
-      ['Include a few examples of a good answer', true],
-      ['Test with real questions and refine', true],
-      ['Keep it vague so it works for anything', false],
-      ['Write it once and never revisit it', false]
-    ], { min: 2.6 }),
+    /* ------------------------------ stage 1 · Everyday Copilot ------------------------------ */
+    Q('e-word', 1, 'apps', 'You have last year\u2019s proposal and need a new one for a different client. In Word, what\u2019s the smartest way to use Copilot?', [
+      ['Ask Copilot to draft a new proposal from last year\u2019s file, then tell it which details and figures to change.', 1],
+      ['Open last year\u2019s file and ask Copilot to rewrite it one paragraph at a time, starting from the top of it.', 0.5],
+            ['Ask Copilot to write a proposal from a one-line description alone, then correct the client details by hand afterwards.', 0],
+      ['Paste last year\u2019s proposal into a web chatbot and ask it to swap in the new client\u2019s name for the old one.', 0]
+    ], ['copilot-in-word']),
+    Q('e-thread', 1, 'apps', 'A 60-message email thread landed while you were away. You need to know where it stands and send a reply. Which approach works best in Outlook?', [
+      ['Use Summary by Copilot at the top of the thread, check the emails it cites, then ask Copilot to draft a reply.', 1],
+            ['Ask Copilot to draft a reply straight away, and only read through the thread yourself if the draft doesn\u2019t look right.', 0.5],
+            ['Forward the whole thread to a colleague and ask them to tell you what the main points are before you write a reply.', 0],
+      ['Scroll to the first email and ask Copilot to summarise it, because it can\u2019t read a whole thread at once.', 0]
+    ], ['copilot-in-outlook', 'outlook-summary-by-copilot']),
+    Q('e-recap', 1, 'meet', 'You missed a 45-minute Teams meeting that was recorded and transcribed. What\u2019s the quickest way to catch up and find your own tasks?', [
+      ['Open the recap in the meeting chat to read the AI notes and tasks, then ask Copilot about anything unclear.', 1],
+      ['Ask a few attendees for a spoken summary, then read through the meeting chat to fill in any gaps that remain.', 0.5],
+            ['Look in the calendar invite, where Copilot adds its summary a few minutes before each meeting starts or ends.', 0],
+      ['Wait for the organiser to send minutes, because Copilot can\u2019t summarise a meeting you didn\u2019t attend.', 0]
+    ], ['teams-meeting-recap', 'copilot-in-teams-meetings']),
+    Q('e-late', 1, 'meet', 'You join a Teams meeting 20 minutes late. Transcription is on, and you want to catch up without interrupting anyone. What do you do?', [
+      ['Ask Copilot in the meeting what you\u2019ve missed so far, as the answer is private to you and disturbs nobody else.', 1],
+      ['Read the live captions from the beginning, then ask the organiser to fill in whatever you still don\u2019t follow.', 0.5],
+      ['Wait for the recap, because Copilot can only summarise a meeting once it has finished and been saved.', 0],
+      ['Ask the organiser to pause so that Copilot can read its summary out to the whole room before you carry on.', 0]
+    ], ['copilot-in-teams-meetings']),
+    Q('e-excel', 1, 'apps', 'Your sales workbook has a messy table. You want Copilot\u2019s help in Excel, but you want to see its plan before it changes anything. What do you choose?', [
+      ['Plan mode, so that Copilot lays out the steps it intends to take before it touches your sheet at all.', 1],
+      ['Chat mode, so that Copilot only analyses the data, and then you make any changes to the sheet yourself.', 0.5],
+      ['Edit mode, so that you can watch Copilot make the changes on the sheet itself and undo them afterwards.', 0],
+      ['Turn on Think Deeper, which makes Copilot show you a plan before every single change that it makes in Excel.', 0]
+    ], ['copilot-in-excel']),
+    Q('e-slides', 1, 'apps', 'You have a 12-page Word report and a meeting in an hour. You need a short presentation of its main points. What\u2019s the best way to start?', [
+      ['In PowerPoint, ask Copilot to create a presentation from the Word file, then review and tidy the slides.', 1],
+      ['Ask Copilot Chat to list the main points, then build each slide by hand in PowerPoint from that list.', 0.5],
+      ['Ask Copilot to build a deck from just the report\u2019s title, then check the slides against the report afterwards.', 0],
+      ['Copy the whole report onto a single slide and ask Copilot to shorten the text until it fits on the slide.', 0]
+    ], ['copilot-in-powerpoint']),
+    W('e-pages', 1, 'create', 'Copilot Chat has just written a comparison table that\u2019s nearly right. You want to keep improving it with two colleagues, and not lose it in the chat.', 'copilot-pages', [['copilot-in-loop', 0.5], ['copilot-in-onenote', 0], ['copilot-create', 0]]),
+    Q('e-teams', 1, 'apps', 'A busy Teams channel has 200 new messages, and you need to know what was decided and who owns what. What\u2019s the best approach?', [
+      ['Ask Copilot in the channel for decisions and action items, then use the links back to check them.', 1],
+      ['Scroll through the channel yourself, then ask Copilot to tidy your own notes into a short list of bullets.', 0.5],
+      ['Search the channel for the word \u2018decision\u2019 and rely on whichever message comes up first as the answer.', 0],
+      ['Ask Copilot to post a summary to the channel every Friday on its own, so that nobody has to ask it again.', 0]
+    ], ['copilot-in-teams-chats-channels']),
+    W('e-create', 1, 'create', 'You need a simple poster for a team event, and you have no design skills.', 'copilot-create', [['copilot-in-powerpoint', 0.5], ['copilot-in-whiteboard', 0], ['copilot-in-forms', 0]]),
+    Q('e-coach', 1, 'apps', 'You\u2019re about to send a firm email to a customer who is already frustrated. What can Copilot in Outlook do before you hit send?', [
+      ['Review your draft and suggest changes to tone and clarity, which you can apply one by one or all at once.', 1],
+      ['Rewrite your draft in a calmer tone if you ask, and then you compare its version with your own.', 0.5],
+      ['Check the customer\u2019s history of complaints and warn you if the email could make the situation any worse for you.', 0],
+            ['Hold the email until your manager has approved the wording, then send it for you automatically once they have approved.', 0]
+    ], ['outlook-coaching-by-copilot']),
+    Q('e-priority', 1, 'apps', 'Your inbox has 150 unread messages and only a few of them matter. How does Prioritize My Inbox decide what\u2019s important?', [
+      ['From the topics, keywords and people you tell Copilot matter, marking new mail high, normal or low.', 1],
+            ['From how quickly you usually reply to each sender and how often you open their messages, with nothing to set up.', 0],
+            ['From the red exclamation mark that senders add when they flag their own message as important to them.', 0],
+      ['From which folders you move messages into, which Copilot picks up over about a week of use.', 0]
+    ], ['outlook-prioritize-my-inbox']),
+    Q('e-label', 1, 'safe', 'You ask Copilot in Word to draft from a file that carries a Confidential sensitivity label. Which statement is true?', [
+      ['Copilot respects the label and your permissions, so it can use the file only if you\u2019re allowed to open it.', 1],
+            ['Copilot ignores labels, because they only control who can open the file, and not what Copilot reads from it.', 0],
+            ['Copilot refuses every labelled file, so you have to remove the label first before it can help you with the file at all.', 0],
+            ['Copilot can use the file if you have access, but you\u2019ll need to add the label to the new draft yourself afterwards.', 0.5]
+    ], ['copilot-in-word']),
+    W('e-compare', 1, 'choose', 'You have three supplier quotes saved in OneDrive and want a quick comparison of the prices and terms.', 'copilot-in-onedrive', [['copilot-chat', 0.5], ['copilot-in-forms', 0], ['copilot-in-whiteboard', 0]]),
+    Q('e-onenote', 1, 'apps', 'You want Copilot in OneNote to turn one section of your workshop notes into action items, not the whole notebook. What do you do?', [
+      ['Open that section or page, or select the text, so that Copilot works on just what you point it at.', 1],
+      ['Ask Copilot to turn the notebook into action items and tell it to ignore anything that isn\u2019t about the workshop.', 0.5],
+      ['Delete the other sections first, because Copilot can only read an entire notebook at a time, never one page.', 0],
+      ['Copy the section into Copilot Chat, because OneNote has no Copilot of its own to work on your notes.', 0]
+    ], ['copilot-in-onenote']),
 
-    /* ---------- refining answers (refining) ---------- */
-    multi('rf-reasons', 'refining', 1.2, 'Which of these are good reasons to refine a Copilot prompt?', [
-      ['The response is too generic', true],
-      ['The tone is wrong for the audience', true],
-      ['Important context wasn\u2019t considered', true],
-      ['You need the response in a different format', true],
-      ['You want Copilot to focus on a specific source', true],
-      ['A first response should never be changed', false]
-    ]),
-    single('rf-too-long', 'refining', 1.7, 'Copilot\u2019s summary of a long report is accurate but too long for busy executives. What\u2019s the most effective next step?', [
-      ['Ask Copilot to cut it to five bullets for executives, starting with the decision', 1],
-      ['Delete the summary and write a shorter one yourself from the original report', 0.3],
-      ['Cut and paste just the first paragraph and hope that it covers the main points', 0.3],
-      ['Ask the same question again, and hope that the answer comes back shorter this time', 0.1],
-      ['Tell Copilot that its summary is wrong, without saying what you would change', 0.1]
-    ]),
-    multi('rf-tone', 'refining', 2.3, 'Copilot\u2019s draft is close, but the tone is too formal for your team. Which follow-ups would help?', [
-      ['Ask it to rewrite in a friendlier, more conversational tone', true],
-      ['Give it a short example of how your team writes', true],
-      ['Tell it who the audience is', true],
-      ['Ask for two versions with different tones to compare', true],
-      ['Ask for the same draft again, hoping the tone changes', false],
-      ['Accept the formal tone, as Copilot can\u2019t change it', false]
-    ]),
-    single('rf-survey', 'refining', 2.7, 'You asked Copilot to analyse survey comments, and the themes it gives are too broad to act on. What\u2019s your next step?', [
-      ['Ask it to split the themes by team and quote the comments behind each one', 1],
-      ['Ask it for \u201Cmore insight\u201D and \u201Cdeeper analysis\u201D without saying what you need', 0.3],
-      ['Accept the themes as they are, and write the actions from them anyway', 0.1],
-      ['Ask it to ignore the negative comments so that the themes look more positive', 0]
-    ], { roles: ['data', 'lead', 'champion'] }),
-    single('rf-drift', 'refining', 3, 'You\u2019ve been refining a long document with Copilot over many follow-ups, and it\u2019s drifting from your original brief. What\u2019s the best fix?', [
-      ['Restate the goal, audience and requirements, then ask Copilot to revise against them', 1],
-      ['Start a new chat with a short, combined brief and the latest version of the draft', 0.9],
-      ['Keep adding more follow-ups and hope that it corrects itself in time', 0.1],
-      ['Assume Copilot has stopped working properly and switch to writing it yourself', 0.1],
-      ['Delete the whole draft and rewrite the document yourself from the start', 0.2]
-    ]),
+    /* ------------------------------ stage 2 · Copilot Power User ------------------------------ */
+    Q('p-market', 2, 'research', 'You have an afternoon to get on top of a new market. The material is spread across SharePoint files, old emails and public websites. Which approach suits?', [
+      ['Ask Researcher for a report with a clear scope and the format you want, then check the sources it cites.', 1],
+      ['Ask Copilot Chat a series of short questions and stitch the answers together into one document by yourself.', 0.5],
+            ['Ask Copilot Chat for a quick overview and paste it straight into your report as the finished market section.', 0],
+      ['Ask Analyst, since it\u2019s the agent designed for questions that need web pages and emails as its sources.', 0]
+    ], ['researcher']),
+    Q('p-tickets', 2, 'research', 'You\u2019ve exported 8,000 support tickets to a CSV and want monthly trends with a chart. What\u2019s the best way to start?', [
+      ['Attach the CSV to Analyst and ask for the monthly trend, as it shows the steps and Python it ran so you can check them.', 1],
+            ['Open the CSV in Excel and ask Copilot in Excel to build a chart of the number of tickets raised in each month.', 0.5],
+            ['Paste the first few hundred rows into Copilot Chat and ask it to work out the likely trend for the rest of them.', 0],
+      ['Ask Researcher to find the trend, because it searches every file you have access to for patterns.', 0]
+    ], ['analyst', 'copilot-in-excel']),
+    Q('p-think', 2, 'reason', 'Which request would benefit most from Think Deeper?', [
+      ['Weighing two supplier bids against cost, delivery risk and contract terms, then recommending one.', 1],
+      ['Checking a long contract clause by clause to see where it conflicts with our own company policies.', 0.5],
+      ['Rewriting a paragraph of your weekly update so that it sounds a little friendlier and is a bit shorter.', 0],
+      ['Finding the planning spreadsheet that you saved somewhere in your documents folder yesterday afternoon.', 0]
+    ], ['think-deeper']),
+    Q('p-notebook', 2, 'research', 'You\u2019re starting a six-month project. You want Copilot to answer only from your project documents, meeting notes and a few web links. What do you set up?', [
+      ['A Copilot Notebook, with those items added as references, so you can ask questions and draft from them.', 1],
+            ['One long Copilot Chat conversation, attaching each document as you need it and asking questions as you go along.', 0.5],
+            ['Copilot Memory, so that it remembers all of your project files and uses them in every answer from now on.', 0],
+      ['A Researcher report each week, since Researcher only searches the sources that you have listed for it.', 0]
+    ], ['copilot-notebooks']),
+    Q('p-memory', 2, 'limits', 'Copilot keeps suggesting a very formal tone, and you\u2019d rather it wrote more casually. A colleague says you can tell it once. What\u2019s the best advice?', [
+      ['Tell Copilot your preferred tone so it saves it to Memory, and review or edit what it remembers in Settings.', 1],
+      ['Add the tone to every prompt you write, because Copilot can\u2019t carry any preferences from one chat to the next.', 0.5],
+      ['Ask your admin to retrain the model on all of your sent emails so that it picks up your style automatically.', 0],
+      ['Delete your chat history each week, which resets Copilot\u2019s tone for good until you next change it.', 0]
+    ], ['copilot-memory']),
+    Q('p-research-prompt', 2, 'prompt', 'You ask Researcher for \u2018a report about our competitors\u2019 and get something generic. How do you improve the request?', [
+      ['Name the competitors, the questions to answer, the time frame and the audience, and the format you want.', 1],
+            ['Attach last year\u2019s competitor report and ask for \u2018something similar\u2019, so that it can copy the layout and headings.', 0.5],
+      ['Ask for a longer report, so that there is more material to choose from when you edit it down later on.', 0],
+      ['Run the same request again word for word until a better version eventually comes back from Researcher.', 0]
+    ], ['researcher']),
+    Q('p-chart', 2, 'check', 'Analyst returns a chart showing that sales doubled in March. It looks too good to be true. What do you do?', [
+      ['Open its steps and the Python it ran, check the filters and columns used, and rerun the numbers if needed.', 1],
+            ['Ask Analyst the same question again and see whether the second chart matches the first one that it made for you.', 0.5],
+            ['Trust the chart, because the answer came from running real code, and code can\u2019t make a mistake with your data.', 0],
+      ['Ask Copilot Chat to confirm it, since Chat can see the same data and will give an independent view.', 0]
+    ], ['analyst']),
+    Q('p-edit', 2, 'apps', 'You have a 20-slide deck that needs a consistent tone and shorter text throughout, and you want to review each change. What\u2019s the best approach?', [
+      ['Use Edit with Copilot in PowerPoint to change the open deck in one go, then review what it changed.', 1],
+      ['Ask Copilot to rewrite one slide at a time, and copy each new version across by hand into your deck.', 0.5],
+      ['Ask Copilot Chat to write a brand new deck on the same topic and use that in place of the old one for the meeting.', 0],
+      ['Ask Copilot to turn the deck into a Word document first, since text is easier for Copilot to edit there.', 0]
+    ], ['agent-mode-office-agent']),
+    W('p-interpreter', 2, 'meet', 'Your team is meeting a supplier overseas, and half the people on the call speak a different language.', 'interpreter', [['copilot-in-teams-meetings', 0.5], ['copilot-without-transcript', 0], ['copilot-in-teams-phone', 0]]),
+    Q('p-vision', 2, 'limits', 'A teammate shares their screen with Copilot Vision and asks it to fill in a long web form. What happens?', [
+      ['Vision explains what it sees and guides your teammate step by step, though they still click and type themselves.', 1],
+            ['Vision fills in the form on its own, since it can see every field on the screen that your teammate has shared.', 0],
+            ['Vision fills in the fields it\u2019s sure about, then asks your teammate to complete the ones that are left over.', 0],
+      ['Vision only works on Copilot+ PCs, so it won\u2019t be able to see the shared screen at all.', 0]
+    ], ['copilot-vision']),
+    W('p-search', 2, 'choose', 'You can\u2019t remember where a pricing sheet was shared: in an email, a Teams chat or a SharePoint folder.', 'copilot-search', [['copilot-chat', 0.5], ['copilot-in-onedrive', 0], ['copilot-in-outlook', 0]]),
+    Q('p-transcript', 2, 'meet', 'A manager is running a sensitive HR meeting. They don\u2019t want a recording or a transcript saved, but they still want Copilot\u2019s help with notes. What can they do?', [
+      ['Set Copilot to work only during the meeting, so people can use it live without a recording or transcript.', 1],
+            ['Record and transcribe the meeting as normal, then delete both files once Copilot has made its notes for you.', 0.5],
+            ['Nothing: Copilot can only help in a meeting if a transcript is being saved somewhere while the meeting runs.', 0],
+      ['Turn on live captions, since Copilot builds its notes from the captions alone and stores nothing.', 0]
+    ], ['copilot-without-transcript']),
+    Q('p-recall', 2, 'safe', 'A colleague wants to turn on Windows Recall on a Copilot+ PC and asks whether it sends their screen history to Microsoft. What\u2019s accurate?', [
+      ['It\u2019s opt-in and keeps encrypted snapshots on the device, and Windows Hello must verify you before you can search.', 1],
+            ['It\u2019s switched on for everyone by default, but the snapshots never leave the PC, so there is nothing to change.', 0.5],
+            ['Snapshots are stored in the cloud so that you can search your timeline from any device you sign in to later.', 0],
+      ['It\u2019s opt-in, but anyone who uses the PC can search your snapshots once the screen is unlocked.', 0]
+    ], ['windows-recall', 'copilot-plus-pc']),
+    M('p-analyst', 2, 'research', 'Which of these are good jobs for Analyst?', [
+      ['Spotting outliers in an exported CSV and showing the steps it took to find them', true],
+      ['Turning a spreadsheet of monthly sales into charts and a short written summary', true],
+      ['Comparing two quarters of figures in a file and explaining what has changed', true],
+      ['Finding the Teams chat where a decision was made last month and who agreed to it', false],
+      ['Drafting a client proposal in your company\u2019s house style from last year\u2019s file', false]
+    ], ['analyst']),
 
-    /* ---------- choosing the right Copilot (choosing) ---------- */
-    single('ch-ideas', 'choosing', 0.7, 'You want ideas for a team lunch and have no document open. Where could you ask Copilot?', [
-      ['In Copilot Chat, where you can ask without opening anything first', 1],
-      ['In a new Word document, with Copilot open on the side', 0.5],
-      ['In Outlook, by writing yourself an email and asking Copilot there', 0.4],
-      ['In Excel, by typing the idea into a blank cell and asking Copilot', 0.1],
-      ['Nowhere, because Copilot only works once a document is open', 0]
-    ], { max: 2 }),
-    single('ch-in-app', 'choosing', 1.2, 'You\u2019re halfway through a Word document and want a paragraph reworded. What\u2019s the quickest way to get Copilot\u2019s help?', [
-      ['Use Copilot in Word, on the paragraph itself, right where you are working', 1],
-      ['Copy the paragraph into Copilot Chat, then paste the new version back in', 0.6],
-      ['Ask a colleague to reword the paragraph for you when they have time', 0.1],
-      ['Close the document and start the whole thing again from the beginning', 0]
-    ], { apps: ['word'], max: 2.5 }),
-    single('ch-find-info', 'choosing', 2.1, 'You need to find out what was decided about a project, across emails, chats and files from the past month. Where\u2019s the best place to start?', [
-      ['Copilot Chat using your work content, naming the project and the dates', 1],
-      ['A web search for the project name, then reading through the top results', 0.2],
-      ['Copilot in PowerPoint, by creating a new deck and asking it there', 0.1],
-      ['Copilot in Excel, by pasting a list of the project\u2019s emails into a sheet', 0.1]
-    ], { roles: ['lead', 'data'] }),
-    single('ch-research', 'choosing', 2.6, 'You need a well-sourced report on a new market, with competitors, trends and detailed analysis. What fits best?', [
-      ['Researcher, or a similar deep research experience, with a clear brief', 1],
-      ['One quick question in Copilot Chat, then using the first answer as it is', 0.4],
-      ['Copilot in Outlook, by emailing yourself a list of competitors to expand', 0.1],
-      ['Copilot in OneNote, by jotting down the topic and asking for a summary', 0.1]
-    ], { roles: ['customer', 'data', 'lead'] }),
-    single('ch-agent-or-prompt', 'choosing', 3, 'Your team answers the same HR policy questions every week from a set of documents. What\u2019s the best way to use Copilot?', [
-      ['Use an agent that answers from the policy documents, with clear instructions', 1],
-      ['Ask everyone to write their own prompts each time they have a question', 0.3],
-      ['Ask Copilot Chat each question, without giving it the policies to work from', 0.1],
-      ['Email the policy documents to everyone again and ask them to read them', 0.1]
-    ], { min: 2.2, tech: 0.2 }),
+    /* ------------------------------ stage 3 · Agents & Advanced AI ------------------------------ */
+    Q('a-when', 3, 'agents', 'Which of these jobs is the best candidate for an agent, rather than asking Copilot Chat each time?', [
+      ['Answering the same expense and leave questions from one set of policy documents, for lots of people, every week.', 1],
+            ['Summarising a different long report each time you receive one, just for yourself and a few close colleagues at work.', 0.5],
+            ['Rewriting one awkward email so that it sounds warmer and clearer before you send it on to a client of yours.', 0],
+            ['Brainstorming a few names for a one-off team event that you\u2019re organising for next month, with two colleagues.', 0]
+    ], ['agent-builder', 'agent-store']),
+    Q('a-store', 3, 'agents', 'You want to add an agent from the Agent Store, but the one you found isn\u2019t available to you at work. What\u2019s the most likely reason?', [
+      ['Your admin decides which agents are approved, blocked or removed, so it may not be allowed in your organisation.', 1],
+      ['It needs a different licence from the one you have, so check what your Copilot plan includes before asking your admin.', 0.5],
+            ['Agents only appear in the store once you have used Copilot every working day for thirty days in a row.', 0],
+            ['Only the person who built an agent can add it to Copilot, so you would need to ask them to do it for you.', 0]
+    ], ['agent-store']),
+    Q('a-cowork', 3, 'agents', 'You ask Copilot Cowork to organise a customer visit: book the meeting, email the attendees and draft an agenda. What should you expect?', [
+      ['It plans the steps and does the work across your apps, pausing for your approval before sensitive actions.', 1],
+      ['It drafts everything and then leaves all of the booking and sending for you to do by hand yourself.', 0.5],
+      ['It sends everything straight away, because you asked it to organise the visit and it never needs to check.', 0],
+      ['It can only answer questions about the visit, because Cowork can\u2019t take any action in Microsoft 365.', 0]
+    ], ['copilot-cowork']),
+    Q('a-test', 3, 'build', 'You\u2019ve built an agent in Agent Builder for your team\u2019s onboarding questions. What should you do before you share it?', [
+      ['Test it with real questions, including ones it should decline, and refine its instructions as you go.', 1],
+      ['Share it with a small group first and wait for their feedback to tell you what needs to be fixed.', 0.5],
+      ['Add as many knowledge sources as you can, because more content always makes an agent\u2019s answers better.', 0],
+            ['Publish it to everyone straight away and fix any problems as people report them to you over the first week.', 0]
+    ], ['agent-builder']),
+    Q('a-scope', 3, 'build', 'An agent you built keeps answering questions that are outside its job. What\u2019s the best fix?', [
+      ['Tighten its instructions: say what it\u2019s for, what to decline, and that it must answer only from its knowledge sources.', 1],
+            ['Ask everybody who uses it to begin each chat with \u2018stay on topic\u2019, which helps to keep it on track for them.', 0.5],
+            ['Add more documents to its knowledge, so that it has plenty to say about every topic that people might ask about.', 0],
+      ['Give the agent a longer and more specific name so that people only ask it about its own subject.', 0]
+    ], ['agent-builder']),
+    Q('a-access', 3, 'limits', 'Your agent uses a SharePoint site as its knowledge. A user who can\u2019t open that site asks a question that the site could answer. What happens?', [
+      ['The agent can\u2019t use that content for this user, so it answers from other sources, or says that it doesn\u2019t know.', 1],
+      ['The agent answers anyway, because it uses its maker\u2019s access to the site and not the access of the user.', 0],
+            ['The agent asks the user to request access first, and answers once the site owner has approved that request.', 0],
+      ['The agent answers but leaves out the file names, so the content is protected well enough to share.', 0]
+    ], ['copilot-studio-knowledge-sources', 'agent-builder']),
+    W('a-facilitator', 3, 'agents', 'Your weekly project meeting overruns, and it often ends without clear notes or actions.', 'facilitator', [['copilot-in-teams-meetings', 0.5], ['teams-meeting-recap', 0.5], ['planner-agent', 0]]),
+    W('a-planner', 3, 'agents', 'A project lead wants to assign tasks in their Planner plan to an agent that drafts the work for review and writes the weekly status report from the plan.', 'planner-agent', [['channel-agent-teams', 0.5], ['copilot-cowork', 0.5], ['teams-phone-agent', 0]]),
+    W('a-computer', 3, 'agents', 'Staff re-key invoice data every day into a legacy finance system that has no API and no connector.', 'computer-use', [['agent-flows', 0.5], ['copilot-connectors', 0], ['mcp-support', 0]]),
+    M('a-instr', 3, 'build', 'Which of these belong in the instructions for an agent that answers staff questions about HR policy?', [
+      ['What the agent is for and who will be asking it questions', true],
+      ['What it should decline, such as legal advice or other people\u2019s records', true],
+      ['How to word its answers, and when to point people to the HR team', true],
+      ['A list of every employee\u2019s name and salary band for it to quote from', false],
+      ['A promise that its answers are always correct, so that people trust it', false]
+    ], ['agent-builder']),
+    Q('a-oversight', 3, 'safe', 'An agent could send replies to customer complaints on its own. What\u2019s a sensible way to start?', [
+      ['Have a person approve each reply at first, and let it do more by itself as it proves reliable.', 1],
+      ['Let it draft each reply and have a person send it, however well it performs as time goes on.', 0.5],
+      ['Let it send replies by itself and read a sample of them at the end of each month.', 0],
+      ['Let it send replies by itself, because agents are always tested thoroughly before they are released.', 0]
+    ], ['copilot-cowork', 'autopilot-scout']),
+    Q('a-sources', 3, 'build', 'Your agent answers from a SharePoint site where half of the pages are out of date. What\u2019s the most useful change?', [
+      ['Point the agent at current, approved content only, or tidy the site, since its answers rely on its sources.', 1],
+            ['Add a line to its instructions telling it to ignore the old pages, and leave the site exactly as it is for now.', 0.5],
+            ['Add the public web as another source too, so that it can check its answers against other sites that it finds.', 0],
+      ['Switch to a bigger AI model, since wrong answers mostly come from the model and not from the sources.', 0]
+    ], ['copilot-studio-knowledge-sources']),
+    Q('a-diff', 3, 'agents', 'How is an agent different from a prompt that you\u2019ve saved in the Prompt Gallery?', [
+      ['An agent bundles instructions, knowledge and sometimes actions for anyone to use, while a saved prompt is a single request.', 1],
+            ['An agent can run on a schedule or on its own, while a saved prompt always needs a person to press go every time.', 0.5],
+            ['A saved prompt can use your work files, but an agent can only use what is on the public web, so it knows less.', 0],
+            ['An agent is simply Copilot Chat under a different name, and it only appears inside the Agent Store, never in a chat.', 0]
+    ], ['agent-builder', 'declarative-agents']),
+    W('a-faq', 3, 'build', 'A team lead wants a simple agent that answers HR questions from the approved policy documents and can be shared with the whole team.', 'agent-builder', [['copilot-studio', 0.5], ['copilot-prompt-gallery', 0], ['copilot-pages', 0]]),
 
-    /* ---------- checking answers (checking) ---------- */
-    single('ck-statistic', 'checking', 0.8, 'Copilot gives you a statistic to use in an important client presentation. What\u2019s the best next step?', [
-      ['Check the statistic against the source that it came from', 1],
-      ['Never use a number that came from Copilot, in any presentation', 0.3],
-      ['Ask Copilot if it\u2019s confident, and use it if it says yes', 0.2],
-      ['Use it, as long as the number looks reasonable to you', 0.1],
-      ['Use it, because Copilot will already have checked it for you', 0]
-    ]),
-    multi('ck-true', 'checking', 1.4, 'Which of these statements about Copilot answers are true?', [
-      ['Copilot can produce incorrect information', true],
-      ['Important results should be reviewed before you use them', true],
-      ['Giving better context can improve the answer', true],
-      ['What Copilot can use depends on the information it has access to', true],
-      ['Human judgement is still important', true],
-      ['If an answer sounds confident, you can assume it\u2019s correct', false]
-    ]),
-    single('ck-contract', 'checking', 2.2, 'Copilot\u2019s summary of a supplier contract mentions a clause you don\u2019t remember. What do you do?', [
-      ['Open the contract itself, or the source Copilot cites, and read the clause', 1],
-      ['Ask Copilot whether it is sure about the clause, then move on if it says yes', 0.2],
-      ['Trust the summary, because it names a specific clause and sounds precise', 0],
-      ['Leave the clause out of your notes, because you don\u2019t remember it', 0.1]
-    ]),
-    multi('ck-leaders', 'checking', 3, 'You\u2019re about to share an analysis that Copilot helped you prepare with senior leaders. Which checks are worth doing?', [
-      ['Check the key numbers against the source data', true],
-      ['Make sure each claim traces back to a source', true],
-      ['Ask a colleague who knows the topic to review it', true],
-      ['Check it doesn\u2019t include anything that shouldn\u2019t be shared', true],
-      ['Skip the checks, because Copilot was used', false],
-      ['Remove the sources so the analysis looks cleaner', false]
-    ]),
-    single('ck-ready', 'checking', 3.6, 'You\u2019ve built an agent that answers staff questions. How should you decide whether it\u2019s ready for wider use?', [
-      ['Test it with real and awkward questions, check the answers, then pilot it', 1],
-      ['Check that it replies quickly, and that people like the way that it sounds', 0.1],
-      ['Release it to everyone at once, then see whether anyone complains about it', 0.1],
-      ['Ask the agent itself whether it thinks that it is ready for a full release', 0]
-    ], { min: 2.4, tech: 0.3 }),
+    /* ------------------------------ stage 4 · Copilot Studio & Extensibility ------------------------------ */
+    Q('s-trigger', 4, 'extend', 'You want a Copilot Studio agent to start working by itself whenever a new item lands in a SharePoint list. What do you set up?', [
+      ['An event trigger on the agent, with generative orchestration turned on, so it starts when an item is created.', 1],
+            ['An agent flow with its own trigger, which then calls the agent to handle each new list item as one of its tools.', 0.5],
+            ['A scheduled prompt in Copilot Chat that asks the agent to check the list every morning for any new items.', 0],
+      ['Instructions telling the agent to keep an eye on the list and speak up as soon as anything new appears.', 0]
+    ], ['autonomous-agents-triggers']),
+    Q('s-flow', 4, 'build', 'A refund process must follow exactly the same steps every time, with a manager\u2019s approval at one step. How should you build it?', [
+      ['As an agent flow with a human approval step, which the agent can then call as a tool when it\u2019s needed.', 1],
+      ['As step-by-step instructions in the agent, trusting it to follow the same steps in the same order each time.', 0.5],
+      ['As a knowledge source holding the refund policy, and let the agent decide each time how to apply it to a refund.', 0],
+      ['As a goal that the agent works out freely each time, because reasoning adapts better than a fixed process.', 0]
+    ], ['agent-flows']),
+    Q('s-mcp', 4, 'extend', 'Your team already runs an internal service that exposes tools through the Model Context Protocol (MCP). How can a Copilot Studio agent use it?', [
+      ['Add the existing MCP server, so that the agent can discover and call the tools that the server exposes.', 1],
+      ['Rebuild each tool as a custom connector first, because MCP servers can\u2019t be used directly in Copilot Studio.', 0.5],
+      ['Upload the service\u2019s documentation as a knowledge source, and the agent will operate the tools from that.', 0],
+      ['Use the Agents SDK instead, since MCP only works with agents that are written entirely in code by developers.', 0]
+    ], ['mcp-support']),
+    W('s-connector', 4, 'extend', 'Staff want Copilot to answer from a ticketing system and a file share that aren\u2019t part of Microsoft 365, while still respecting each person\u2019s permissions.', 'copilot-connectors', [['mcp-support', 0.5], ['copilot-studio-knowledge-sources', 0.5], ['copilot-tuning', 0]]),
+    Q('s-engine', 4, 'build', 'A developer needs full control of the orchestration and wants to use their own models in an agent that appears in Teams and Copilot. What fits best?', [
+      ['A custom engine agent, which brings its own orchestration and models into Microsoft 365, Teams and more.', 1],
+            ['A pro-code agent built with the Agents SDK, which hosts its own logic and connects to Microsoft 365 and other channels.', 0.5],
+      ['A declarative agent with detailed instructions, which runs on Copilot\u2019s own orchestrator and models.', 0],
+      ['Agent Builder with a different model picked from its list, which hands you control of the orchestration.', 0]
+    ], ['custom-engine-agents', 'declarative-agents']),
+    Q('s-sdk', 4, 'build', 'A team wants to build one agent in C# or Python and serve it in Teams, Copilot and on their website, using an AI service of their choice. What fits?', [
+      ['The Microsoft 365 Agents SDK, which handles channels, state and sign-in so one agent can serve all three.', 1],
+      ['The Agents Toolkit on its own, to build, debug and publish the agent, with the code written for each channel.', 0.5],
+      ['Agent Builder, which generates the code for each channel as soon as you describe what the agent should do.', 0],
+      ['The Copilot APIs, which host the finished agent in the cloud and connect it to each channel for you.', 0]
+    ], ['m365-agents-sdk', 'm365-agents-toolkit']),
+    Q('s-multi', 4, 'agents', 'A trip-planning agent needs flights, hotels and expense checks, each handled by a different specialist agent. How should it be built?', [
+      ['With multi-agent orchestration, so that a main agent hands each part to a specialist agent and combines all of the results.', 1],
+            ['As one agent with a long list of instructions covering every step, so that a single agent handles the lot by itself.', 0.5],
+            ['As three separate agents that people switch between by hand, each one finishing its own part before the next one begins.', 0],
+      ['As three agents that each start on an event trigger once the one before it has finished its part.', 0]
+    ], ['multi-agent-orchestration']),
+    W('s-tuning', 4, 'build', 'A law firm wants Copilot to write in its exact house style, learned from thousands of past documents, without the data leaving the Microsoft 365 boundary.', 'copilot-tuning', [['declarative-agents', 0.5], ['copilot-studio-knowledge-sources', 0.5], ['m365-copilot-apis', 0]]),
+    W('s-apis', 4, 'extend', 'A developer wants their own web app to use Copilot capabilities, such as grounded retrieval and meeting insights, while respecting each user\u2019s permissions.', 'm365-copilot-apis', [['m365-agents-sdk', 0.5], ['copilot-connectors', 0], ['mcp-support', 0]]),
+    Q('s-safe', 4, 'safe', 'Before you publish a Copilot Studio agent that can send emails and update customer records, what\u2019s most important?', [
+      ['Limit its permissions to what the job needs, add human approval for risky actions, and test awkward cases.', 1],
+            ['Test it thoroughly on typical questions, and add approvals later only if you see problems with it after launch.', 0.5],
+            ['Give it admin-level access so that it never gets blocked partway through a task and has to stop and wait for help.', 0],
+      ['Let it run in production for a week and read the logs, which will show anything that was wrong.', 0]
+    ], ['copilot-studio']),
 
-    /* ---------- knowing what Copilot can and can't do (limits) ---------- */
-    multi('lm-start', 'limits', 0.5, 'Which of these are good ways to start with Copilot?', [
-      ['Draft or tidy up an email or message', true],
-      ['Summarise a long document or thread', true],
-      ['Brainstorm ideas for something you\u2019re working on', true],
-      ['Ask it to explain something in plain language', true],
-      ['Let it make an important decision for you without checking', false],
-      ['Paste in confidential customer data without checking your organisation\u2019s guidance', false]
-    ], { max: 1.9 }),
-    multi('lm-leave', 'limits', 0.9, 'You\u2019re back from leave and need to catch up quickly. Which of these could Copilot help with?', [
-      ['Summarising email threads you were part of', true],
-      ['Recapping Teams meetings, where a transcript or recap is available', true],
-      ['Pulling out actions or decisions from work content it can access', true],
-      ['Summarising documents you share or point it to', true],
-      ['Guaranteeing that nothing important was missed', false],
-      ['Reading messages and files you don\u2019t have permission to open', false]
-    ], { max: 2.3 }),
-    single('lm-sees-all', 'limits', 1.8, 'A colleague says, \u201CCopilot can see everything in the company, so never ask it anything sensitive.\u201D What\u2019s the most accurate response?', [
-      ['It works with what you already have permission to see, and nothing more', 1],
-      ['It can only see the files that you have uploaded into that particular chat', 0.4],
-      ['It can\u2019t see any of your work files at all, only what is on the public web', 0.1],
-      ['That\u2019s right: it can open every file in the company, whoever is asking', 0]
-    ]),
-    single('lm-confident', 'limits', 2, 'You ask Copilot about a topic it has no good sources for, and it gives a confident, detailed answer. What does that tell you?', [
-      ['Copilot can sound sure even when it\u2019s wrong, so check it against a source', 1],
-      ['Copilot must be broken, so it shouldn\u2019t be used for anything like this again', 0.2],
-      ['It must be right, because it sounded so certain and gave so much detail', 0],
-      ['Copilot never makes things up, so the detail must come from somewhere real', 0]
-    ]),
-    single('lm-personal-data', 'limits', 1.9, 'You want help summarising a document that contains customers\u2019 personal details. What\u2019s the most sensible approach?', [
-      ['Follow your organisation\u2019s guidance, and use the Copilot your organisation provides', 1],
-      ['Never use Copilot for anything that involves customers, whatever the guidance says', 0.4],
-      ['Paste it into any free AI chatbot, because that is quicker than waiting', 0],
-      ['Email the document to yourself first, then paste it into Copilot from there', 0.1]
-    ], { roles: ['customer', 'data', 'it'] }),
-    multi('lm-factors', 'limits', 2.4, 'Which of these can affect what Copilot finds, and how useful its answer is?', [
-      ['Which files and messages you have permission to open', true],
-      ['How clearly your prompt describes what you want', true],
-      ['Whether the information you need is stored somewhere Copilot can reach', true],
-      ['How up to date and well organised your files are', true],
-      ['Whether you say \u201Cplease\u201D and \u201Cthank you\u201D', false],
-      ['The colour theme of your apps', false]
-    ]),
-    multi('lm-oversharing', 'limits', 3.2, 'Before Copilot is rolled out to more teams, which actions help reduce the chance of it surfacing content people shouldn\u2019t see?', [
-      ['Review who has access to sensitive sites and files', true],
-      ['Use sensitivity labels and data protection policies', true],
-      ['Remove old, over-shared content', true],
-      ['Monitor and review how Copilot is being used', true],
-      ['Ask Copilot to hide sensitive information when it finds it', false],
-      ['Give everyone access to everything so Copilot works better', false]
-    ], { only: { roles: ['it', 'champion', 'lead'], goals: ['secure'] }, min: 2.2 }),
-
-    /* ---------- multi-step workflows (workflows) ---------- */
-    single('wf-recap-email', 'workflows', 1.9, 'You need to turn last week\u2019s meeting recap into an action list and a short email to the team. What\u2019s the smoothest way to work?', [
-      ['Have Copilot list the actions, draft the email from them, and check both', 1],
-      ['Retype the whole recap by hand into a list, then write the email yourself', 0.2],
-      ['Ask Copilot for the email without telling it anything about the meeting', 0.1],
-      ['Forward the recap to the team and hope that someone writes the actions', 0.1]
-    ], { max: 3.1 }),
-    single('wf-exec-deck', 'workflows', 2, 'You need to create an executive presentation from a detailed project document. Which approach is best?', [
-      ['Give it the source, audience, objective and structure, then review and refine', 1],
-      ['Copy the sections into PowerPoint by hand, one slide at a time', 0.3],
-      ['Ask it to summarise everything into five generic slides that anyone could present', 0.2],
-      ['Copilot isn\u2019t suitable for a task as detailed as this one', 0.1],
-      ['Ask Copilot to create the presentation and send it without reviewing it', 0]
-    ], { apps: ['ppt'], roles: ['customer', 'lead'] }),
-    single('wf-workshop', 'workflows', 2.6, 'After a customer workshop you need a summary, an action list, a follow-up email and a short slide update. What\u2019s the most effective way to use Copilot?', [
-      ['Do it in steps: summarise, list the actions, then draft the email and slides', 1],
-      ['Ask for the email only, and write the summary, actions and slides yourself later', 0.3],
-      ['Do all four pieces by hand, to be safe, and skip Copilot completely', 0.2],
-      ['Ask for everything in one giant prompt, and send whatever comes back', 0.2]
-    ], { roles: ['customer', 'lead'] }),
-    multi('wf-dependable', 'workflows', 3, 'Which practices make a multi-step Copilot workflow more dependable?', [
-      ['Break it into stages, each with a clear output', true],
-      ['Review each result before it feeds the next stage', true],
-      ['Give each stage the right source material', true],
-      ['Keep the prompts that work, so you can reuse them', true],
-      ['Run every stage without looking, so it\u2019s faster', false],
-      ['Use one very long prompt for every stage', false]
-    ]),
-    single('wf-improve', 'workflows', 3.4, 'Your team spends three hours every week building the same report. How would you improve it with Copilot?', [
-      ['Standardise the inputs, test a repeatable prompt sequence, and measure the time saved', 1],
-      ['Let everyone keep trying their own prompts, and compare nothing until the end', 0.2],
-      ['Ask Copilot to produce the whole report from scratch every week, with no checks on it', 0.1],
-      ['Leave the process alone, because Copilot only really helps with writing individual emails', 0.1]
-    ], { min: 2.2 }),
-
-    /* ---------- using and building agents (agents) ---------- */
-    single('ag-faq', 'agents', 2.4, 'People keep asking your team the same questions about the onboarding process, which is written up in a handful of documents. What would help most?', [
-      ['An agent that answers from the onboarding documents', 1],
-      ['A reminder to everyone to read the documents again', 0.2],
-      ['A longer email signature with a link to the documents', 0.2],
-      ['A new template for writing up the onboarding process', 0]
-    ], { min: 1.9, tech: 0.2 }),
-    single('ag-begin', 'agents', 2.9, 'You want to build a simple agent for your team. What\u2019s the best way to begin?', [
-      ['Begin with a clear purpose, add the right knowledge, and test with questions', 1],
-      ['Connect every document you can find, so that it knows as much as possible', 0.2],
-      ['Build the most complex version first, then trim it back once people complain', 0.1],
-      ['Share it with everyone straight away, and fix problems as they are reported', 0]
-    ], { min: 1.9, tech: 0.3 }),
-    multi('ag-reliable', 'agents', 3.3, 'Which of these make an agent\u2019s answers more reliable?', [
-      ['Clear instructions about its purpose and tone', true],
-      ['Knowledge sources limited to trusted, up-to-date content', true],
-      ['Testing with real questions, then refining', true],
-      ['Telling it what it should not do or answer', true],
-      ['Giving it access to every file in the organisation', false],
-      ['Never revisiting it after launch', false]
-    ], { min: 2.2, tech: 0.3 }),
-    single('ag-off-topic', 'agents', 3.6, 'Your agent sometimes answers questions that are outside what it\u2019s for. What\u2019s the best fix?', [
-      ['Tighten its instructions and sources, add examples of what to decline, then retest', 1],
-      ['Give it far more data, so that it has an answer for absolutely everything it is asked', 0.2],
-      ['Switch it off, and go back to answering all of these questions by hand again', 0.3],
-      ['Tell people to ignore the odd answer that seems to be off-topic or out of place', 0.1]
-    ], { min: 2.4, tech: 0.4 }),
-
-    /* ---------- extending Copilot (extend) ---------- */
-    single('ex-data', 'extend', 3, 'Your team keeps product data in a business system that Copilot can\u2019t see. What are your options?', [
-      ['Connect it with a connector, so Copilot uses it within people\u2019s permissions', 1],
-      ['Copy the relevant data into a chat by hand each time somebody asks a question', 0.3],
-      ['Accept that Copilot can\u2019t use it, and answer product questions yourselves', 0.3],
-      ['Email the product data to everyone, so they can paste it into Copilot', 0.1]
-    ], { min: 2.1, tech: 0.4 }),
-    multi('ex-source', 'extend', 3.5, 'Before connecting a new data source to Copilot, which considerations matter?', [
-      ['Who should be able to see its content', true],
-      ['How accurate and up to date the data is', true],
-      ['Whether it holds sensitive information that needs labels or protection', true],
-      ['Whether the business need justifies connecting it', true],
-      ['Connecting it first and checking later', false],
-      ['Making it available to everyone by default', false]
-    ], { min: 2.4, tech: 0.4 }),
-    single('ex-action', 'extend', 3.8, 'You want an agent to take an action in another system, such as creating a support ticket. What should you think about first?', [
-      ['The permissions it needs, who should approve it, and how it will be logged', 1],
-      ['How quickly the action can run, and how few clicks it takes for the user', 0.1],
-      ['Whether it can run without any limits, so it saves as much time as possible', 0],
-      ['Nothing at all, as long as the demo works when you show it to people', 0]
-    ], { min: 2.8, tech: 0.5 }),
-
-    /* ---------- automating work (automation) ---------- */
-    single('au-weekly', 'automation', 3, 'Every Monday you copy the same figures into a report and ask Copilot to tidy it up. How could you reduce the manual work?', [
-      ['Automate the steps on a schedule, and keep a person reviewing it before it\u2019s shared', 1],
-      ['Automate every step, including sending the report on to customers, with no review', 0.2],
-      ['Ask Copilot to remember to do it every Monday, without setting anything up', 0.2],
-      ['Leave it as it is, because automation is only something that developers can do', 0.2]
-    ], { min: 2.1, tech: 0.3 }),
-    multi('au-safeguards', 'automation', 3.5, 'When you automate a process that uses Copilot, which safeguards make sense?', [
-      ['A person approves high-impact actions', true],
-      ['It logs what it does', true],
-      ['It has only the access it needs', true],
-      ['You start with a small pilot', true],
-      ['It acts without limits, so it saves the most time', false],
-      ['You skip testing, because Copilot is reliable', false]
-    ], { min: 2.4, tech: 0.4 }),
-    single('au-errors', 'automation', 3.8, 'An automated flow that uses Copilot to draft customer replies starts making the odd mistake. What should you do?', [
-      ['Keep a review step, add test cases and monitoring, and tighten the instructions', 1],
-      ['Switch it off for good, without finding out why the mistakes happen', 0.3],
-      ['Ignore it, because the mistakes are only occasional and customers are forgiving', 0.1],
-      ['Remove the review step, to keep the replies fast and the process simple', 0]
-    ], { min: 2.8, tech: 0.4 }),
-
-    /* ---------- helping others adopt Copilot (coaching) ---------- */
-    single('co-gave-up', 'coaching', 2.3, 'A colleague tried Copilot once, got a poor answer and gave up. How could you help?', [
-      ['Work through a real task of theirs, showing how context improves the answer', 1],
-      ['Send them a long list of Copilot features, to read when they have time', 0.3],
-      ['Tell them to try harder, as everyone finds the first few attempts difficult', 0.1],
-      ['Leave them to it, and assume they will come back when they are ready', 0]
-    ], { only: { roles: ['lead', 'champion'], goals: ['adopt'] }, min: 1.2 }),
-    multi('co-adopt', 'coaching', 3, 'Which of these help a team adopt Copilot well?', [
-      ['Examples and prompts based on their own work', true],
-      ['Sharing the prompts and tips that worked', true],
-      ['Clear guidance on checking results and handling data', true],
-      ['Regular chances to ask questions', true],
-      ['A target for how many prompts people write, with no support', false],
-      ['Telling people to work it out alone', false]
-    ], { only: { roles: ['lead', 'champion'], goals: ['adopt'] }, min: 1.8 }),
-    single('co-measure', 'coaching', 3.5, 'How would you check that a Copilot training programme is working?', [
-      ['Look at how people use Copilot, ask about time saved, and adjust the training', 1],
-      ['Ask whether people enjoyed the session, and whether they would recommend it', 0.3],
-      ['Count how many people attended each session, and how many sessions were held', 0.2],
-      ['Assume it is working, unless somebody complains about the training', 0]
-    ], { only: { roles: ['lead', 'champion'], goals: ['adopt'] }, min: 2.4 }),
-
-    /* ---------- two more everyday scenarios ---------- */
-    single('pr-summary', 'prompting', 0.9, 'You want Copilot to summarise a long report for your manager, who only has two minutes. Which prompt is most likely to work well?', [
-      ['Summarise this report in five bullets for a busy manager, with any decisions listed', 1],
-      ['Summarise this report and make sure that it covers every section, in some detail', 0.4],
-      ['Make this report shorter, but keep every section so that nothing at all is lost', 0.2],
-      ['Tell me everything about this report in as much detail as you possibly can, please', 0]
-    ], { max: 2.2 }),
-    single('ck-reply', 'checking', 1.1, 'Copilot drafts a reply to a customer who has complained about a late delivery. What should you do before you send it?', [
-      ['Read it carefully, check the details against your records, and fix the tone if needed', 1],
-      ['Ask Copilot whether its own reply is correct, then send it if Copilot says that it is', 0.3],
-      ['Delete the draft, because Copilot cannot be trusted with replies to customer complaints', 0.1],
-      ['Send it straight away, because Copilot already has all of the details of the order', 0]
-    ], { max: 2.4, roles: ['customer'] }),
-
-    /* ---------- which feature fits the job? These use the features of the library, the same ones Feature Hunt, Scenario Match and Prompt Pick teach. ---------- */
-    feat('ft-word', 0.5, 'You have rough notes for a project proposal and need a first draft. Which Copilot feature would help most?', 'copilot-in-word',
-      [['copilot-in-excel', 0], ['copilot-in-whiteboard', 0.1], ['copilot-in-forms', 0]], { max: 1.9, apps: ['word'] }),
-    feat('ft-outlook', 0.7, 'You want help drafting a polite reply and finding a time to meet, in the same place where you read your email. Which feature fits?', 'copilot-in-outlook',
-      [['copilot-in-onenote', 0.1], ['copilot-in-powerpoint', 0], ['copilot-in-whiteboard', 0]], { max: 2, apps: ['outlook'] }),
-    feat('ft-ppt', 0.8, 'You have a Word report and need a short slide deck from it. Which Copilot feature would help most?', 'copilot-in-powerpoint',
-      [['copilot-in-word', 0.2], ['copilot-in-forms', 0], ['copilot-in-excel', 0]], { max: 2.1, apps: ['ppt'], roles: ['customer'] }),
-    feat('ft-teams-chat', 0.9, 'A busy Teams chat has 80 unread messages, and you need the main points and who owns each action. What could help?', 'copilot-in-teams-chats-channels',
-      [['teams-meeting-recap', 0.3], ['copilot-in-outlook', 0.1], ['copilot-in-onenote', 0]], { max: 2.2, apps: ['teams'] }),
-    feat('ft-forms', 0.95, 'You want to quickly make a short survey to collect feedback after a workshop. Which feature could draft it for you?', 'copilot-in-forms',
-      [['copilot-in-excel', 0.1], ['copilot-in-whiteboard', 0], ['copilot-in-onenote', 0]], { max: 2.2 }),
-    feat('ft-gallery', 1, 'You\u2019re new to Copilot and don\u2019t know what to ask it. Where can you find ready-made prompts to start from?', 'copilot-prompt-gallery',
-      [['copilot-search', 0.2], ['copilot-memory', 0], ['copilot-voice', 0]], { max: 2.2 }),
-    feat('ft-whiteboard', 1.3, 'Your team is brainstorming on sticky notes and wants help grouping the ideas into themes. Which feature fits?', 'copilot-in-whiteboard',
-      [['copilot-in-onenote', 0.2], ['copilot-in-forms', 0], ['copilot-in-excel', 0]], { max: 2.4 }),
-    feat('ft-excel', 1.4, 'You have a sales table in Excel and want a PivotTable and a chart, and you\u2019d like to just ask for them in plain English. What fits best?', 'copilot-in-excel',
-      [['copilot-in-onedrive', 0.2], ['copilot-in-forms', 0], ['copilot-in-word', 0]], { max: 2.5, apps: ['excel'], roles: ['data'] }),
-    feat('ft-create', 1.5, 'You need a simple banner for an internal event, and you\u2019re not a designer. Which feature could help?', 'copilot-create',
-      [['copilot-in-powerpoint', 0.5], ['copilot-search', 0], ['copilot-in-outlook', 0]], { max: 2.6 }),
-    feat('ft-edge', 1.8, 'You\u2019re reading a long article in your browser and want a quick summary, and to compare it with another tab. What helps?', 'copilot-in-edge',
-      [['copilot-vision', 0.3], ['copilot-search', 0.2], ['copilot-in-outlook', 0]], { max: 2.8 }),
-    feat('ft-pages', 1.8, 'Copilot has given you a good table. You want to keep it, keep refining it and work on it with colleagues at the same time. What helps?', 'copilot-pages',
-      [['copilot-notebooks', 0.3], ['copilot-memory', 0], ['copilot-search', 0]], { max: 3 }),
-    feat('ft-search', 2, 'You half-remember a file or chat from last month, but not where it was. What\u2019s the quickest way to find it using everyday words?', 'copilot-search',
-      [['copilot-notebooks', 0.2], ['windows-recall', 0.2], ['copilot-create', 0]], { max: 3.2 }),
-    feat('ft-notebooks', 2.1, 'You\u2019re pulling together a dozen emails, files and meeting notes for one project, and you want answers based only on those. Which feature fits best?', 'copilot-notebooks',
-      [['copilot-pages', 0.3], ['copilot-search', 0.2], ['copilot-memory', 0]], { max: 3.3 }),
-    feat('ft-memory', 2.3, 'You\u2019re tired of telling Copilot your role and how you like things written every time you start a chat. What could help?', 'copilot-memory',
-      [['copilot-prompt-gallery', 0.3], ['copilot-pages', 0], ['copilot-search', 0]], { max: 3.4 }),
-    feat('ft-intel', 2.4, 'After a long project meeting you want AI notes with recommended tasks, plus chapters you can jump to in the recording. What gives you that?', 'intelligent-recap',
-      [['teams-meeting-recap', 0.5], ['copilot-in-teams-chats-channels', 0.2], ['copilot-create', 0]], { max: 3.4, apps: ['teams'], roles: ['lead'] }),
-    feat('ft-edit', 2.4, 'You want Copilot to make several changes across your open Word document, then show you what changed so you can review it. Which feature does that?', 'agent-mode-office-agent',
-      [['copilot-in-word', 0.5], ['copilot-pages', 0], ['researcher', 0]], { max: 3.5, apps: ['word'] }),
-    feat('ft-interpreter', 2.5, 'Your team includes colleagues who speak different languages, and you want everyone in a Teams meeting to speak and listen in their own. Which feature helps?', 'interpreter',
-      [['copilot-in-teams-meetings', 0.2], ['intelligent-recap', 0.1], ['facilitator', 0]], { max: 3.5, apps: ['teams'] }),
-    feat('ft-researcher', 2.6, 'You need a well-organised briefing on a customer before a big meeting, pulling together your files, emails and meetings, and the web. Which feature is built for that?', 'researcher',
-      [['think-deeper', 0.4], ['copilot-search', 0.2], ['copilot-create', 0]], { max: 3.6 }),
-    feat('ft-analyst', 2.7, 'You\u2019ve exported a survey to a spreadsheet and want to know what\u2019s behind the low satisfaction scores, with the working shown. What fits best?', 'analyst',
-      [['copilot-in-excel', 0.5], ['researcher', 0.2], ['copilot-in-word', 0]], { max: 3.7, roles: ['data'] }),
-    feat('ft-agent-builder', 2.8, 'You want a simple helper for your team that answers questions from your team handbook, and you\u2019d like to set it up by describing it in plain language. Where would you start?', 'agent-builder',
-      [['copilot-studio', 0.6], ['declarative-agents', 0.3], ['copilot-pages', 0]], { min: 1.8, max: 3.8 }),
-    feat('ft-cowork', 3, 'You\u2019d like to hand Copilot an outcome, such as \u201Cget me ready for tomorrow\u2019s customer meeting\u201D, and have it plan the steps and work across your email, calendar and files. Which feature is that?', 'copilot-cowork',
-      [['researcher', 0.3], ['copilot-chat', 0.3], ['agent-store', 0]], { min: 2, max: 4 }),
-    feat('ft-academy', 2.3, 'You want ready-made, Microsoft-curated learning paths on Copilot for your team, inside Viva Learning. What would you use?', 'copilot-academy',
-      [['copilot-success-kit', 0.3], ['champion-community', 0.3], ['scenario-library', 0.2]], { max: 3.6, only: { roles: ['champion', 'lead'], goals: ['adopt'] } }),
-    feat('ft-scenario-lib', 2.7, 'You want to show a finance team how Copilot could help in their work, with ideas you can download for each business function. Where would you look?', 'scenario-library',
-      [['copilot-academy', 0.4], ['copilot-success-kit', 0.3], ['copilot-dashboard', 0]], { max: 3.8, only: { roles: ['champion', 'lead'], goals: ['adopt'] } }),
-    feat('ft-dashboard', 3, 'You want to see how ready your organisation is for Copilot, how people are using it and how they feel about it. Which tool brings that together?', 'copilot-dashboard',
-      [['copilot-usage-reports', 0.5], ['copilot-controls', 0.3], ['agent-registry', 0]], { min: 1.8, tech: 0.1, only: { roles: ['it', 'champion', 'lead'], goals: ['secure', 'adopt'] } }),
-    feat('ft-protect', 3.2, 'Leaders ask whether prompts and responses stay protected when people use Copilot at work. What describes those controls and commitments?', 'enterprise-data-protection',
-      [['purview-for-copilot', 0.5], ['copilot-memory', 0], ['copilot-search', 0]], { min: 1.8, only: { roles: ['it', 'champion', 'lead'], goals: ['secure'] } }),
-    feat('ft-registry', 3.6, 'As an admin you want one list of every agent in your organisation, showing who owns it, who published it and its status. Where would you look?', 'agent-registry',
-      [['agent-365', 0.5], ['agent-store', 0.1], ['copilot-dashboard', 0]], { min: 2.4, tech: 0.4, only: { roles: ['it'], goals: ['secure', 'agents'] } }),
-    feat('ft-studio', 3.1, 'Your team wants an agent built with low code, connected to company systems, and published to Teams. Which tool is the main one for that?', 'copilot-studio',
-      [['agent-builder', 0.4], ['m365-agents-toolkit', 0.3], ['copilot-pages', 0]], { min: 2.2, tech: 0.3 }),
-    feat('ft-knowledge', 3.2, 'You\u2019re building an agent in Copilot Studio and want it to answer from your SharePoint sites and uploaded documents. What do you add to it?', 'copilot-studio-knowledge-sources',
-      [['mcp-support', 0.1], ['autonomous-agents-triggers', 0], ['computer-use', 0]], { min: 2.2, tech: 0.3 }),
-    feat('ft-flows', 3.3, 'When a new item is added to a SharePoint list, you want a fixed series of steps to run, including an approval and an update to a spreadsheet, and you want an agent to be able to call it. What fits?', 'agent-flows',
-      [['autonomous-agents-triggers', 0.4], ['multi-agent-orchestration', 0.1], ['computer-use', 0]], { min: 2.4, tech: 0.35 }),
-    feat('ft-declarative', 3.4, 'You want to define an agent by its purpose, instructions, knowledge and abilities, and let Microsoft 365 Copilot\u2019s own orchestrator do the work, without writing custom code. What fits?', 'declarative-agents',
-      [['agent-builder', 0.3], ['custom-engine-agents', 0.3], ['m365-agents-sdk', 0.1]], { min: 2.4, tech: 0.4 }),
-    feat('ft-toolkit', 3.5, 'A developer wants a free pro-code toolkit to build, debug and publish agents for Microsoft 365 Copilot and Teams. Which one?', 'm365-agents-toolkit',
-      [['copilot-studio', 0.3], ['agent-builder', 0.1], ['agent-store', 0]], { min: 2.4, tech: 0.5, only: { roles: ['maker', 'it'], goals: ['agents', 'extend'] } }),
-    feat('ft-triggers', 3.6, 'You want an agent to start work by itself when a Planner task is completed, instead of waiting for someone to ask. Which capability gives it that?', 'autonomous-agents-triggers',
-      [['agent-flows', 0.4], ['researcher', 0], ['computer-use', 0]], { min: 2.6, tech: 0.45 }),
-    feat('ft-computer-use', 3.6, 'An agent has to finish a task in an old website that has no connector or API, by using it the way a person would. Which capability does that?', 'computer-use',
-      [['agent-flows', 0.3], ['mcp-support', 0.2], ['copilot-connectors', 0.2]], { min: 2.6, tech: 0.45 }),
-    feat('ft-mcp', 3.7, 'A developer wants agents to discover and call tools that other systems expose in a standard, open way. Which support makes that possible?', 'mcp-support',
-      [['copilot-connectors', 0.3], ['agent-flows', 0.2], ['declarative-agents', 0.1]], { min: 2.8, tech: 0.5 }),
-    feat('ft-orchestration', 3.8, 'A main agent should hand parts of a job to specialist agents, such as one for research and one for drafting. What is this capability called?', 'multi-agent-orchestration',
-      [['copilot-studio', 0.3], ['agent-flows', 0.1], ['agent-store', 0]], { min: 3, tech: 0.5 })
+    /* ------------------------------ the Governance & Security pathway (asked only of someone whose work includes managing and securing technology) ------------------------------ */
+    Q('i-overshare', 'it', 'gov', 'Copilot shows a colleague a salary spreadsheet that they shouldn\u2019t be able to see. What does this most likely point to?', [
+      ['The file was already shared too widely, so Copilot only used what they could open, and the sharing settings need fixing.', 1],
+      ['The file needs a sensitivity label and a DLP policy, and once those are in place the permission problem is solved.', 0.5],
+      ['Copilot ignores permissions when it searches, so access to the file can\u2019t be controlled from SharePoint.', 0],
+      ['Copilot\u2019s index was out of date, and it will stop showing the file once the index has refreshed.', 0]
+    ], ['sharepoint-advanced-management', 'data-access-governance-reports', 'site-access-review']),
+    W('i-rcd', 'it', 'gov', 'You want a finance site\u2019s content kept out of organisation-wide search and Copilot answers, without changing who can open the files.', 'restricted-content-discovery', [['restricted-access-control', 0.5], ['restricted-sharepoint-search', 0], ['site-access-review', 0]]),
+    Q('i-rac', 'it', 'gov', 'A SharePoint site should be open only to members of two security groups, even to someone holding a sharing link. What do you configure?', [
+      ['Restricted Access Control on the site, listing the two groups, so everyone else loses access even with a link.', 1],
+      ['Restricted Content Discovery on the site, so that its content is hidden from search and Copilot for everyone else.', 0.5],
+      ['A Site Access Review that emails the owners, so that they can remove people from the site themselves.', 0],
+      ['A sensitivity label on every file in the site, since labels decide who can open the files for everyone.', 0]
+    ], ['restricted-access-control']),
+    W('i-registry', 'it', 'gov', 'Teams have built agents in Copilot Studio, in Agent Builder and in code. As the admin, where do you get one list of them all in the Microsoft 365 admin center?', 'agent-registry', [['agent-365', 0.5], ['entra-agent-id', 0], ['copilot-dashboard', 0]]),
+    Q('i-edp', 'it', 'safe', 'Your legal team asks whether prompts and responses in Copilot Chat are used to train the foundation models. What\u2019s the accurate answer?', [
+      ['No: Enterprise Data Protection covers prompts and responses, and they aren\u2019t used to train foundation models.', 1],
+            ['Yes, unless every user opts out in their own Copilot settings before they begin using it for work tasks.', 0],
+            ['Only for people without a Copilot licence, because Copilot Chat is treated differently from licensed Copilot by Microsoft.', 0],
+      ['Only for the prompts that users rate, which are kept and used to train the models after a month.', 0]
+    ], ['enterprise-data-protection']),
+    W('i-review', 'it', 'gov', 'A governance report shows 40 SharePoint sites that are shared very widely, and you can\u2019t review each one yourself.', 'site-access-review', [['restricted-content-discovery', 0.5], ['data-access-governance-reports', 0.5], ['copilot-usage-reports', 0]]),
+    Q('i-purview', 'it', 'gov', 'Compliance wants labels, DLP and audit to cover what people ask Copilot and what it answers. Which is the right way to get that?', [
+      ['Use Microsoft Purview, whose labels, DLP, audit and retention extend to Copilot prompts and responses.', 1],
+      ['Turn on Enterprise Data Protection, which replaces the need for labels and DLP with its own policies.', 0.5],
+      ['Use the Copilot usage report in the admin center, which lists every prompt and response for review.', 0],
+      ['Ask each user to mark sensitive prompts by hand, since Copilot has no way to apply protections itself.', 0]
+    ], ['purview-for-copilot']),
+    M('i-prep', 'it', 'gov', 'Which of these help reduce oversharing before a Copilot rollout?', [
+      ['Reviewing widely shared sites with the Data Access Governance reports', true],
+      ['Asking site owners to review who has access with Site Access Review', true],
+      ['Hiding the most sensitive sites from search and Copilot with Restricted Content Discovery', true],
+      ['Switching off Copilot\u2019s permission checks while the review is under way', false],
+      ['Moving every file into one big shared site so that there\u2019s a single place to manage', false]
+    ], ['data-access-governance-reports', 'site-access-review', 'restricted-content-discovery']),
+    W('i-adoption', 'it', 'gov', 'Leadership asks whether Copilot is being adopted, what impact it has had and how people feel about it.', 'copilot-dashboard', [['copilot-usage-reports', 0.5], ['purview-for-copilot', 0], ['agent-registry', 0]]),
+    Q('i-semantic', 'it', 'limits', 'A security lead worries that Copilot\u2019s semantic index lets it find documents that a person couldn\u2019t otherwise open. What\u2019s accurate?', [
+      ['It helps Copilot find content by meaning and intent, but only surfaces what the person can already access.', 1],
+      ['It finds content by meaning and intent, but only after admins switch it on for each site by hand.', 0.5],
+      ['It builds a separate copy of your content that Copilot can read freely, whatever each person\u2019s permissions are.', 0],
+      ['It only matches exact keywords, so it can\u2019t find documents by meaning, and nobody has to review it.', 0]
+    ], ['semantic-index']),
+    W('i-agent-id', 'it', 'gov', 'Each agent in your organisation should have its own governed identity, built from reusable blueprints, instead of borrowing a person\u2019s account.', 'entra-agent-id', [['agent-registry', 0.5], ['agent-365', 0.5], ['purview-for-copilot', 0]])
   ];
 })();

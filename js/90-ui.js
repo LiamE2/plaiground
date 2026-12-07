@@ -60,6 +60,8 @@
     d.addEventListener('click', (e) => { if (e.target === d && pressed !== false && !lock) end(''); pressed = null; });
     if (lock) d.addEventListener('cancel', (e) => e.preventDefault());
     d.addEventListener('close', () => end(d.returnValue));
+    d.dismiss = () => end('');
+    if (lock) d.classList.add('dlg-keep');
     const x = d.querySelector('[data-close]');
     if (x) x.addEventListener('click', () => end(''));
     d.querySelectorAll('[data-dlg]').forEach((b) => b.addEventListener('click', () => end(b.dataset.dlg)));
@@ -88,14 +90,21 @@
     ui.dialog({ title, body: html`<p>${message}</p>`, actions: [{ id: 'no', label: 'Cancel' }, { id: 'yes', label: okLabel, cls: danger ? 'btn-danger' : 'btn-primary' }], onClose: (v) => res(v === 'yes') });
   });
 
-  /* ---------- small components ---------- */
-  const DIFF_COLOR = { Easy: 'green', Medium: 'yellow', Hard: 'orange', Expert: 'purple' };
-  ui.DIFF_COLOR = DIFF_COLOR;
+  /* a pop-up belongs to the screen it was opened on: going back, or on to another page, closes it. (A dialog that asks for a choice stays until it is answered.)
+     These listeners are added before the router's, so a pop-up the new page opens for itself is never caught by them. */
+  const closeAway = () => $$('dialog.dlg:not(.dlg-keep)').forEach((d) => { if (d.dismiss) d.dismiss(); });
+  window.addEventListener('hashchange', closeAway);
+  window.addEventListener('popstate', closeAway);
 
-  ui.diffChip = (d) => {
-    const n = { Easy: 1, Medium: 2, Hard: 3, Expert: 4 }[d] || 2;
-    return html`<span class="chip chip-solid c-${DIFF_COLOR[d] || 'yellow'}" title="Difficulty: ${d}"><span class="dots" aria-hidden="true">${[1, 2, 3, 4].map((i) => html`<i class="${i <= n ? 'on' : ''}"></i>`)}</span>${d}</span>`;
-  };
+  /* a link to something that is still locked says why instead of going there (the router does the same for an address typed in) */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#/"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !FD.gates) return;
+    const lock = FD.gates.lockFor(a.getAttribute('href').slice(1).split('?')[0]);
+    if (lock) { e.preventDefault(); ui.toast(lock.text, { icon: 'lock', ms: 5000 }); }
+  });
+
+  /* ---------- small components ---------- */
   /* The Daily Challenge Speed Bonus clock counts DOWN from 2 minutes: "Speed bonus ends in 85s", then "Speed bonus ended". Anything with the .bonus-live class is kept fresh
      once a second by the page-wide ticker (it reads data-clock, the moment the puzzle was opened, and data-paused, any time the clock was stopped). */
   ui.bonusText = (ms) => {
@@ -103,11 +112,12 @@
     return left > 0 ? `Speed bonus ends in ${Math.ceil(left / 1000)}s` : 'Speed bonus ended';
   };
   ui.bonusChip = (startedAt, pausedMs = 0) => html`<span class="chip timer-chip">${FD.icon('timer', { size: 16 })}<span class="bonus-live" data-clock="${startedAt}" data-paused="${pausedMs || 0}">${ui.bonusText(Date.now() - startedAt - (pausedMs || 0))}</span></span>`;
-  ui.catChip = (name) => html`<span class="chip c-${FD.data.catColor(name)}"><span class="dot" aria-hidden="true"></span>${name}</span>`;
+  /* a learning pathway as a small chip in its own colour */
+  ui.pathChip = (id) => { const p = FD.data.pathMeta(id); return html`<span class="chip c-${p.color}"><span class="dot" aria-hidden="true"></span>${p.name}</span>`; };
 
-  /* How the Feature Book describes a feature: Not collected, Spotted, Collected or Mastered (see FD.scoring.bookState). One look for all four, wherever it is shown. */
-  ui.STATE_TEXT = { new: 'Not collected', spotted: 'Spotted', collected: 'Collected', mastered: 'Mastered' };
-  const STATE_ICON = { new: 'minus', spotted: 'eye', collected: 'check', mastered: 'crown' };
+  /* How the Feature Library describes a feature: Not collected, Collected or Mastered (see FD.scoring.bookState). One look for all three, wherever it is shown. */
+  ui.STATE_TEXT = { new: 'Not collected', collected: 'Collected', mastered: 'Mastered' };
+  const STATE_ICON = { new: 'minus', collected: 'check', mastered: 'crown' };
   ui.stateChip = (state, color) => html`<span class="fstate is-${state}${color ? ' c-' + color : ''}">${FD.icon(STATE_ICON[state] || 'minus', { size: 14 })}${ui.STATE_TEXT[state] || ui.STATE_TEXT.new}</span>`;
 
   /* A layer's icon that fills in like a pie chart as its puzzles are done: Know it (Feature Hunt), Use it (Scenario Match) or Prompt it (Prompt Pick).
@@ -118,22 +128,17 @@
     return html`<span class="pie c-${M.color}${full ? ' is-full' : ''}" style="--p:${pct};--sz:${size}px" title="${M.verb}: ${total ? `${d} of ${total}` : 'nothing to play yet'}" aria-hidden="true"><span class="pie-g">${icon}</span><span class="pie-g pie-top">${icon}</span></span>`;
   };
 
-  /* The guess-feedback chips explain themselves: hover, focus or tap "Same category" or "Same difficulty" to read what the word means.
-     The definitions describe the idea only, and read the same whatever the guess was, so they never give the answer away. */
+  /* The guess-feedback chip explains itself: hover, focus or tap "Same pathway" to read what the word means.
+     The definition describes the idea only, and reads the same whatever the guess was, so it never gives the answer away. */
   let infoSeq = 0;
-  ui.categoryDef = () => {
-    const names = FD.lib.categories.filter((c) => FD.lib.features.some((f) => f.category === c.name)).map((c) => c.name);
-    return html`<strong>What is a category?</strong><span class="def-line">Every feature belongs to one family, grouped by where you find it and the job it does.</span><span class="def-tags">${names.map((n) => html`<span>${n}</span> `)}</span>`;
+  ui.pathwayDef = () => {
+    const names = FD.lib.pathways.filter((p) => FD.lib.features.some((f) => f.pathway === p.id)).map((p) => p.name);
+    return html`<strong>What is a learning pathway?</strong><span class="def-line">Every feature sits in one learning pathway, from the first steps with Copilot to building your own. A guess in the same pathway is close.</span><span class="def-tags">${names.map((n) => html`<span>${n}</span> `)}</span>`;
   };
-  ui.levelDef = () => {
-    const info = FD.config.levelInfo;
-    return html`<strong>What is difficulty?</strong><span class="def-line">Every feature has a difficulty for how well known it is.</span><span class="def-levels">${FD.config.difficulties.map((d) => html`<span><b>${d}</b> ${info[d]}.</span> `)}</span>`;
-  };
-  ui.defChip = (iconName, label, kind) => {
+  ui.defChip = (iconName, label) => {
     const id = 'def-' + (++infoSeq);
-    return html`<span class="info-wrap def-wrap"><button class="chip chip-def" type="button" data-action="info-toggle" aria-describedby="${id}">${FD.icon(iconName, { size: 14 })}${label}</button><span class="info-pop def-pop" id="${id}" role="tooltip">${kind === 'level' ? ui.levelDef() : ui.categoryDef()}</span></span>`;
-  };
-  ui.actions['info-toggle'] = (el) => {
+    return html`<span class="info-wrap def-wrap"><button class="chip chip-def" type="button" data-action="info-toggle" aria-describedby="${id}">${FD.icon(iconName, { size: 14 })}${label}</button><span class="info-pop def-pop" id="${id}" role="tooltip">${ui.pathwayDef()}</span></span>`;
+  };  ui.actions['info-toggle'] = (el) => {
     const w = el.closest('.info-wrap'), open = !w.classList.contains('is-open');
     $$('.info-wrap.is-open').forEach((x) => x.classList.remove('is-open'));
     w.classList.remove('is-dismissed');
@@ -168,8 +173,8 @@
   document.addEventListener('input', (e) => { if (e.target && e.target.matches && e.target.matches('input.range')) ui.rangeFill(e.target); });
 
   /* ---------- multi-select dropdown: a button that opens a list of tick boxes ----------
-     For choosing several categories (or features) at once. Nothing ticked means "all" (no limit): ticking "All ..." clears the others, and ticking the last one off brings
-     "All ..." back. The button says what is chosen: the names of one or two, or a count ("3 categories"). It is made of real checkboxes, so it works with a keyboard and a
+     For choosing several learning pathways (or features) at once. Nothing ticked means "all" (no limit): ticking "All ..." clears the others, and ticking the last one off brings
+     "All ..." back. The button says what is chosen: the names of one or two, or a count ("3 pathways"). It is made of real checkboxes, so it works with a keyboard and a
      screen reader: Enter, Space or Down opens it, Tab and the arrow keys move through the boxes, Esc closes it (and focus goes back to the button).
      Options are { value, label, group? }; a group name puts a heading above its options. Everything else is looked after here, so a form only has to read ui.msel.values(root)
      when a 'change' event comes up from it. */
@@ -204,7 +209,7 @@
     panel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
   };
   ui.msel = {
-    /* spec: { id, label, options, selected, allLabel ("All categories"), noun ("categories"), hint (shown beside the label while it is switched off), disabled } */
+    /* spec: { id, label, options, selected, allLabel ("All learning pathways"), noun ("pathways"), hint (shown beside the label while it is switched off), disabled } */
     html(o) {
       const have = o.options.map((x) => x.value), selected = FD.u.selList(o.selected).filter((v) => have.includes(v));
       const names = o.options.filter((x) => selected.includes(x.value)).map((x) => x.label);
@@ -217,7 +222,7 @@
     },
     /* the values ticked ([] means all) */
     values(root) { return mselBoxes(root).filter((b) => !b.hasAttribute('data-all') && b.checked).map((b) => b.value); },
-    /* new options (a feature list that follows the categories chosen), keeping whichever of the old choices are still on offer */
+    /* new options (a feature list that follows the pathways chosen), keeping whichever of the old choices are still on offer */
     setOptions(root, options, selected) {
       const have = options.map((x) => x.value), keep = FD.u.selList(selected == null ? ui.msel.values(root) : selected).filter((v) => have.includes(v));
       root.querySelector('.msel-panel').innerHTML = flat(mselRows(options, keep, root.dataset.all));
@@ -311,7 +316,7 @@
 
   ui.section = (title, body, o = {}) => html`<section class="section ${o.cls || ''}" ${FD.u.attrs({ 'aria-labelledby': o.id })}><div class="section-head"><h2${FD.u.attrs({ id: o.id })}>${title}</h2>${o.aside || ''}</div>${body}</section>`;
 
-  /* ---------- router (hash based: #/daily, #/book/copilot-pages, #/pack/wave-2) ---------- */
+  /* ---------- router (hash based: #/daily, #/library/copilot-pages, #/pack/wave-2) ---------- */
   const routes = [];
   ui.route = (pattern, view, nav) => {
     const keys = [];
@@ -331,6 +336,9 @@
   async function render() {
     const my = ++token;
     const { path, query } = parse();
+    /* an area that is still locked says why, and sends the player to what unlocks it */
+    const lock = FD.gates && FD.gates.lockFor(path);
+    if (lock) { ui.toast(lock.text, { icon: 'lock', ms: 5000 }); history.replaceState(null, '', '#' + lock.to); return render(); }
     let route = null, params = {};
     for (const r of routes) {
       const m = r.re.exec(path);
@@ -351,6 +359,7 @@
     const t = ctx.title || route.view.title || '';
     document.title = (t ? t + ' \u00B7 ' : '') + FD.name;
     ui.markNav(path);
+    ui.refreshLocks();
     const h1 = main.querySelector('h1');
     if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
     window.scrollTo(0, 0);
@@ -363,17 +372,28 @@
   const NAV = [
     { href: '#/', label: 'Home', icon: 'home', re: /^\/$/ },
     { href: '#/daily', label: 'Daily', icon: 'calendar', re: /^\/daily/ },
-    { href: '#/free', label: 'Play', icon: 'shuffle', re: /^\/(hunt|match|prompts|free|speed|packs|pack|knowledge|team|play|c)(\/|$)/ },
-    { href: '#/book', label: 'Feature Book', short: 'Book', icon: 'book', re: /^\/(book|ask)(\/|$)/ },
-    { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy', re: /^\/leaderboard/ }
+    { href: '#/free', label: 'Play', icon: 'shuffle', area: 'play', re: /^\/(hunt|match|prompts|free|speed|packs|pack|knowledge|team|play|c)(\/|$)/ },
+    { href: '#/library', label: 'Feature Library', short: 'Library', icon: 'book', area: 'library', re: /^\/(library|book|ask)(\/|$)/ },
+    { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy', area: 'leaderboard', re: /^\/leaderboard/ }
   ];
-  /* the phone's "More" sheet: the bottom bar has Home, Daily, Play and Feature Book (every game mode is on the Play tab), so only the rest is here (About is in the profile menu) */
+  /* the phone's "More" sheet: the bottom bar has Home, Daily, Play and Feature Library (every game mode is on the Play tab), so everything else is here */
   const MORE = [
-    { href: '#/profile', label: 'Your profile, stats & badges', icon: 'user' },
-    { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy' },
+    { href: '#/profile', label: 'Your profile', icon: 'user' },
+    { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy', area: 'leaderboard' },
+    { action: 'changelog', label: 'What\u2019s New', icon: 'sparkle' },
+    { href: '#/about', label: 'About', icon: 'info' },
     { href: '#/settings', label: 'Settings', icon: 'sliders' }
   ];
-
+  /* a closed area (Play, the Feature Library, the Leaderboard) wears a small lock wherever it is linked from the bar */
+  ui.refreshLocks = () => {
+    if (!FD.gates) return;
+    $$('[data-nav]').forEach((a) => {
+      const n = NAV[+a.dataset.nav], lock = n && n.area ? FD.gates.lock(n.area) : null, old = a.querySelector('.lock-ic');
+      a.classList.toggle('is-locked', !!lock);
+      if (lock && !old) a.insertAdjacentHTML('beforeend', flat(html`<span class="lock-ic">${FD.icon('lock', { size: 14 })}<span class="sr-only"> (locked)</span></span>`));
+      else if (!lock && old) old.remove();
+    });
+  };
   ui.markNav = (path) => {
     $$('[data-nav]').forEach((a) => {
       const n = NAV[+a.dataset.nav];
@@ -465,7 +485,9 @@
       </div>
     </div>`);
     ui.renderTools();
+    ui.refreshLocks();
     FD.store.on(ui.renderTools);
+    FD.store.on(ui.refreshLocks);
   };
 
   /* ---------- global actions ---------- */
@@ -479,7 +501,7 @@
     const guest = !FD.store.account() && FD.auth && FD.auth.available();
     const d = ui.dialog({
       title: html`More from ${FD.nameHtml()}`, cls: 'dlg-sheet',
-      body: html`${guest ? html`<div class="more-signin"><p class="muted small">Playing as a guest. Sign in to put your name on the leaderboard.</p>${FD.account.button({ cls: 'btn-ms-block' })}</div>` : ''}<ul class="more-list">${MORE.map((m) => html`<li><a class="more-link" href="${m.href}" data-close-dlg>${FD.icon(m.icon)}<span>${m.label}</span>${FD.icon('right', { size: 18 })}</a></li>`)}</ul>`
+      body: html`${guest ? html`<div class="more-signin"><p class="muted small">Playing as a guest. Sign in to put your name on the leaderboard.</p>${FD.account.button({ cls: 'btn-ms-block' })}</div>` : ''}<ul class="more-list">${MORE.map((m) => { const lock = m.area && FD.gates ? FD.gates.lock(m.area) : null, tail = lock ? FD.icon('lock', { size: 18 }) : FD.icon('right', { size: 18 }); return m.action ? html`<li><button class="more-link" type="button" data-action="${m.action}" data-close-dlg>${FD.icon(m.icon)}<span>${m.label}</span>${tail}</button></li>` : html`<li><a class="more-link${lock ? ' is-locked' : ''}" href="${m.href}" data-close-dlg>${FD.icon(m.icon)}<span>${m.label}</span>${lock ? html`<span class="sr-only"> (locked)</span>` : ''}${tail}</a></li>`; })}</ul>`
     });
     d.addEventListener('click', (e) => { if (e.target.closest('[data-close-dlg]') || e.target.closest('[data-action="sign-in"]')) d.close(); });
   };
@@ -490,9 +512,9 @@
     const rk = FD.scoring.rank(pl.xp || 0), tid = 'pf-name-' + Math.random().toString(36).slice(2, 7);
     const stat = (label, value) => html`<div class="pf-stat"><strong>${value}</strong><span>${label}</span></div>`;
     return ui.dialog({
-      title: pl.name, titleId: tid, cls: 'dlg-profile' + (o.cls ? ' ' + o.cls : ''),
+      title: pl.fullName || pl.name, titleId: tid, cls: 'dlg-profile' + (o.cls ? ' ' + o.cls : ''),
       body: html`<div class="pf-head"><span class="pf-icon">${FD.avatar(pl.name, pl.color, 84, rk.rank.id, pl.you ? FD.store.profile().avatar : null)}</span>
-          <div class="pf-who"><h2 class="pf-name" id="${tid}">${pl.name}</h2><p class="pf-rank"><strong>${rk.rank.name}</strong></p>
+          <div class="pf-who"><h2 class="pf-name" id="${tid}">${pl.fullName || pl.name}</h2><p class="pf-rank"><strong>${rk.rank.name}</strong></p>
             ${pl.you ? html`<span class="chip chip-solid c-blue">That\u2019s you</span>` : ''}</div></div>
         <div class="pf-grid">
           ${stat('Longest Daily streak', html`${pl.maxStreak || 0}<small> ${pl.maxStreak === 1 ? 'day' : 'days'}</small>`)}${stat('Total score', pl.totalScore || 0)}
@@ -505,7 +527,7 @@
   ui.MODE_TEXT = {
     free: 'Mix and match game modes and play your way.',
     hunt: 'Read the hints and guess which Copilot feature they describe.',
-    match: 'Read a work scenario and choose the Copilot feature that fits best',
+    match: 'Read a work scenario and choose the Copilot feature that fits best.',
     prompts: 'Read the scenario and choose the strongest prompt for the job.',
     packs: 'Curated bundles that mix all three game modes together.',
     book: 'Explore every Copilot feature and learn what it is, when to use it and how.'
@@ -520,20 +542,27 @@
     ['puzzle', 'Scenario Match', ui.MODE_TEXT.match, 'purple'],
     ['flask', 'Prompt Pick', ui.MODE_TEXT.prompts, 'blue-50'],
     ['package', 'Packs', ui.MODE_TEXT.packs, 'red'],
-    ['book', 'Feature Book', ui.MODE_TEXT.book, 'green']
+    ['book', 'Feature Library', ui.MODE_TEXT.book, 'green']
   ];
   const WELCOME_ACTIONS = [
-    { id: 'test', label: 'Test my knowledge', cls: 'btn-ghost btn-lg' },
+    { id: 'test', label: 'Knowledge Check-in', cls: 'btn-ghost btn-lg' },
     { id: 'tour', label: 'Take a demo', cls: 'btn-ghost btn-lg' },
     { id: 'go', label: 'Let\u2019s play', cls: 'btn-primary btn-lg' }
   ];
   ui.welcome = (o = {}) => {
     /* only a brand-new player has nothing to catch up on in What's New: someone who clicks Pip to hear it again still gets their update popup */
-    const first = !FD.store.onboarded(), askName = first && !FD.store.account();
+    const first = !FD.store.onboarded(), askName = first && !FD.store.account(), askRole = first; /* a first hello asks for a name (unless a Microsoft account gave one) and then for the work they do */
     const more = (hi) => html`${hi ? html`<p class="welcome-hi" id="welcome-hi">${hi}</p>` : ''}
       <h3 class="welcome-h" id="welcome-h" tabindex="-1">Here\u2019s what you can do</h3>
       <ul class="welcome-grid">${WELCOME_ITEMS.map(([icon, name, text, color]) => html`<li class="welcome-item c-${color}"><span class="welcome-ic" aria-hidden="true">${FD.icon(icon, { size: 22 })}</span><div><strong>${name}</strong><span>${text}</span></div></li>`)}</ul>
       ${FD.auth && FD.auth.available() && !FD.store.account() ? html`<div class="welcome-signin"><div><strong>Want your name on the leaderboard?</strong><span>Sign in with your Microsoft account. It only takes a few seconds, and you can always play as a guest instead.</span></div>${FD.account.button()}</div>` : ''}`;
+    const roleStep = html`<form class="welcome-role" id="welcome-role" novalidate>
+      <fieldset class="field"><legend>Which best describes your work?</legend>
+        <p class="field-hint">Choose all that apply.</p>
+        <div class="role-grid">${(FD.config.work || []).map((w) => html`<label class="role-opt"><input type="checkbox" name="work" value="${w.id}"><span><strong>${w.name}</strong><small>${w.blurb}</small></span></label>`)}</div></fieldset>
+      <div class="welcome-name-row"><button class="btn btn-primary" type="submit">Continue</button><button class="btn btn-ghost" type="button" data-skip-role>Skip for now</button></div>
+      <p class="field-hint">This helps Pip pick examples that fit you. You can change it any time in Your profile.</p>
+    </form>`;
     const nameStep = html`<form class="welcome-name" id="welcome-name" novalidate>
       <label for="wn-input">What should I call you?</label>
       <div class="welcome-name-row"><input class="input" id="wn-input" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name" aria-describedby="wn-hint"><button class="btn btn-primary" type="submit">Nice to meet you</button></div>
@@ -547,31 +576,51 @@
           <p class="welcome-lede">I\u2019ll help you get to know Microsoft Copilot three ways: <strong>Know it</strong>, <strong>Use it</strong> and <strong>Prompt it</strong>.</p>
         </div>
       </div>
-      <div class="welcome-step" id="welcome-step">${askName ? nameStep : more()}</div>`,
-      actions: askName ? [] : WELCOME_ACTIONS,
+      <div class="welcome-step" id="welcome-step">${askName ? nameStep : askRole ? roleStep : more()}</div>`,
+      actions: askRole ? [] : WELCOME_ACTIONS,
       onClose: (v) => {
         FD.store.setOnboarded();
         const t = FD.changelog && FD.changelog.token();
         if (first && t) FD.store.setChangelogSeen(t);
+        ui.pipRefresh(); /* Pip on Home now has his first note for a player with no Knowledge Check-in yet */
         if (v === 'tour' && FD.tour) FD.tour.start();
         else if (v === 'test') ui.go('/knowledge');
         if (o.afterClose) o.afterClose();
       }
     });
-    if (askName) {
-      const form = d.querySelector('#welcome-name'), input = d.querySelector('#wn-input');
-      input.focus();
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (input.value.trim()) FD.store.updateProfile({ name: input.value });
-        const named = input.value.trim() ? FD.store.profile().name : '';
-        d.querySelector('#welcome-step').innerHTML = flat(more(named ? `Nice to meet you, ${named}!` : 'Nice to meet you!'));
+    if (askRole) {
+      const step = d.querySelector('#welcome-step');
+      const showMore = (hi) => {
+        step.innerHTML = flat(more(hi));
         d.setActions(WELCOME_ACTIONS); d.fixScroll();
         d.querySelector('#welcome-h').focus({ preventScroll: true });
-        announce(named ? `Nice to meet you, ${named}.` : 'Nice to meet you.');
-      });
-    }
-    return d;
+      };
+      /* after the name (or straight away, for a Microsoft account that gave one) comes the one question about their work, then what they can do */
+      const showRole = (hi) => {
+        step.innerHTML = flat(roleStep);
+        d.fixScroll();
+        announce(`${hi} One quick question about your work.`);
+        const rform = d.querySelector('#welcome-role'), firstRadio = rform.querySelector('input[type="checkbox"]');
+        if (firstRadio) firstRadio.focus({ preventScroll: true });
+        rform.addEventListener('submit', (ev) => { ev.preventDefault(); const ids = Array.from(rform.querySelectorAll('input[name="work"]:checked')).map((x) => x.value); if (ids.length) FD.store.updateProfile({ work: ids }); showMore(hi); });
+        rform.querySelector('[data-skip-role]').addEventListener('click', () => showMore(hi));
+      };
+      if (askName) {
+        const form = d.querySelector('#welcome-name'), input = d.querySelector('#wn-input');
+        input.focus();
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (input.value.trim()) FD.store.updateProfile({ name: input.value });
+          const named = input.value.trim() ? FD.store.profile().name : '';
+          showRole(named ? `Nice to meet you, ${named}!` : 'Nice to meet you!');
+        });
+      } else {
+        const rform = d.querySelector('#welcome-role'), name = FD.store.profile().name, hi = name && name !== 'Player' ? `Nice to meet you, ${name}!` : 'Nice to meet you!';
+        const firstRadio = rform.querySelector('input[type="checkbox"]'); if (firstRadio) firstRadio.focus({ preventScroll: true });
+        rform.addEventListener('submit', (ev) => { ev.preventDefault(); const ids = Array.from(rform.querySelectorAll('input[name="work"]:checked')).map((x) => x.value); if (ids.length) FD.store.updateProfile({ work: ids }); showMore(hi); });
+        rform.querySelector('[data-skip-role]').addEventListener('click', () => showMore(hi));
+      }
+    }    return d;
   };
   /* ---------- Pip's news: when there is an update to read (What's New) or the monthly check-in is due, Pip on the Home page has a speech bubble with a "!" that says so. Clicking Pip opens it
      (What's New first, then the check-in). Nothing opens by itself. ?nowelcome (tests and screenshots) keeps the bubble away, as it does the popups. ---------- */
@@ -579,13 +628,14 @@
     if (/[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return null;
     const token = FD.changelog && FD.changelog.token();
     if (token && FD.store.changelogSeen() !== token) return { kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' };
-    if (FD.assessUI && FD.store.checkinDue()) return { kind: 'checkin', text: 'Monthly check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
+    if (FD.assessUI && !FD.pathway.taken()) return { kind: 'checkin', text: 'Find your learning pathway! Click me.', label: 'Pip would like you to take your first Knowledge Check-in. Open it' };
+    if (FD.assessUI && FD.store.checkinDue()) return { kind: 'checkin', text: 'Monthly Knowledge Check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
     return null;
   };
   /* Pip on the Home page: a button that says hello (or, with a note, shows the speech bubble) */
   ui.pipButton = () => {
     const n = ui.pipNote();
-    return html`<button class="hero-pip-btn${n ? ' has-note' : ''}" type="button" data-action="welcome"${n ? html` data-note="${n.kind}"` : ''} aria-label="${n ? n.label : 'Say hi to Pip (opens the welcome message)'}" title="${n ? n.label : 'Say hi to Pip'}">${n ? html`<span class="pip-bubble" aria-hidden="true"><span class="pip-bubble-ic">!</span><span class="pip-bubble-text">${n.text}</span></span>` : ''}${FD.pip('hello', { size: 230, cls: 'hero-pip' })}</button>`;
+    return html`<button class="hero-pip-btn${n ? ' has-note' : ''}" type="button" data-action="welcome"${n ? html` data-note="${n.kind}"` : ''} aria-label="${n ? n.label : 'Say hi to Pip (opens the welcome message)'}" title="${n ? n.label : 'Say hi to Pip'}">${n ? html`<span class="pip-bubble" aria-hidden="true"><span class="pip-bubble-ic">!</span><span class="pip-bubble-text">${n.text}</span></span>` : ''}${FD.pip('hello', { size: 230, cls: 'hero-pip', plain: true })}</button>`;
   };
   /* draw Pip's button again (after What's New or the check-in has been seen), keeping focus on it if it had it */
   ui.pipRefresh = () => {

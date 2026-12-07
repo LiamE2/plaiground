@@ -1,0 +1,88 @@
+/* ==========================================================================
+   PLAIGROUND - the answer review at the end of a game (Scenario Match, Prompt Pick)
+   A "Review your answers" button that opens one entry per round: what you picked, in order, and the best answer.
+   Loaded before dark.css; the dark rules below carry their own html[data-theme="dark"] prefix so they win either way.
+   Nothing here relies on colour alone: every pick and the best answer also carry a word and an icon.
+   ========================================================================== */
+
+.ar { margin: 1.25rem 0; }
+.ar-h { margin: 0; font-size: 1rem; line-height: 1.4; letter-spacing: 0; text-wrap: wrap; }
+
+/* the button that opens it: the same look as the recap card on the question screens */
+.ar-toggle { display: flex; align-items: center; gap: .9rem; width: 100%; padding: .9rem 1.25rem; border: 2px solid var(--navy-10); border-radius: var(--r-lg); background: #fff; color: var(--navy); font: 400 1rem/1.4 var(--font-body); text-align: left; cursor: pointer; }
+.ar-toggle:hover { background: var(--blue-10); }
+.ar-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px 14px 14px 4px; background: var(--blue); color: #fff; }
+.ar-t { display: grid; gap: .1rem; flex: 1; min-width: 0; }
+.ar-t strong { font: 700 1.05rem var(--font-head); letter-spacing: -0.01em; }
+.ar-sub { color: var(--grey); font-size: .9rem; }
+.ar-state::before { content: "Show"; font: 700 .85rem var(--font-head); color: var(--blue); }
+.ar-toggle[aria-expanded="true"] .ar-state::before { content: "Hide"; }
+.ar-chev { display: inline-flex; color: var(--blue); transition: transform .2s; }
+.ar-toggle[aria-expanded="true"] .ar-chev { transform: rotate(180deg); }
+.ar-panel[hidden] { display: none; }
+.ar-panel { margin-top: .9rem; }
+
+/* one entry per round, in the order played */
+.ar-list, .ar-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.ar-cards { gap: .6rem; }
+.ar-round { min-width: 0; padding: 1rem 1.15rem 1.15rem; border: 2px solid var(--navy-10); border-left-width: 8px; border-radius: var(--r-md); background: #fff; }
+.ar-round.is-first, .ar-round.is-later { border-left-color: var(--green); }
+.ar-round.is-miss { border-left-color: var(--orange); }
+.ar-round.is-none { border-left-color: var(--navy-50); }
+.ar-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .75rem; margin-bottom: .55rem; }
+.ar-rh { margin: 0; font: 800 1.15rem/1.2 var(--font-head); letter-spacing: -0.01em; }
+.ar-result { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .8rem .25rem .6rem; border-radius: var(--r-pill); font: 700 .85rem/1.25 var(--font-head); background: var(--navy-10); color: var(--navy); }
+.ar-result.is-first, .ar-result.is-later { background: var(--green); color: var(--on-fill, var(--navy)); }
+.ar-result.is-miss { background: var(--orange); color: var(--on-fill, var(--navy)); }
+.ar-sit { margin: 0 0 .8rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.ar-using { font-weight: 400; }
+.ar-using strong { color: var(--blue); font-weight: 800; }
+.ar-lost { margin: -.3rem 0 .8rem; color: var(--grey); font-size: .92rem; }
+
+/* a pick, or the best answer: a card of its own */
+.ar-card { display: grid; gap: .55rem; min-width: 0; padding: .75rem .9rem .85rem; border: 2px solid var(--navy-10); border-radius: var(--r-md); }
+.ar-card.is-wrong { background: var(--orange-10); border-color: var(--orange); }
+.ar-card.is-best { background: var(--green-10); border-color: var(--green); }
+.ar-card-h { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; margin: 0; }
+.ar-pn { padding: .15rem .65rem; border-radius: var(--r-pill); background: var(--navy); color: var(--on-fill, #fff); font: 800 .8rem/1.3 var(--font-head); }
+.ar-tag { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem .15rem .5rem; border-radius: var(--r-pill); color: var(--on-fill, var(--navy)); font: 800 .8rem/1.3 var(--font-head); }
+.is-wrong .ar-tag { background: var(--orange); }
+.is-best .ar-tag { background: var(--green); }
+.ar-opt { min-width: 0; }
+.ar-opt .pl-feat { gap: .55rem; padding: .25rem .9rem .25rem .25rem; font-size: .98rem; }
+.ar-opt .pl-feat-ic { width: 34px; height: 34px; border-radius: 12px 12px 12px 4px; }
+.ar-prompt { margin: 0; padding: .6rem .85rem; border-left: 6px solid var(--orange); border-radius: var(--r-sm); background: #fff; font-size: .98rem; line-height: 1.5; overflow-wrap: anywhere; }
+.is-best .ar-prompt { border-left-color: var(--green); }
+.ar-why { margin: 0; color: var(--grey); font-size: .92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.is-best .ar-why { color: var(--navy); }
+.ar-why-l { font-weight: 800; color: var(--navy); }
+.ar-note { display: flex; align-items: flex-start; gap: .4rem; margin: 0; padding-top: .55rem; border-top: 2px solid var(--green-50); font: 700 .92rem/1.4 var(--font-head); overflow-wrap: anywhere; }
+.ar-note .ic { flex: none; margin-top: .1rem; color: var(--green-deep); }
+.ar-note span { min-width: 0; }
+
+@media (max-width: 560px) {
+  .ar-toggle { gap: .7rem; padding: .8rem .9rem; }
+  .ar-state { display: none; }
+  .ar-round { padding: .85rem .8rem 1rem; border-left-width: 6px; }
+  .ar-card { padding: .65rem .7rem .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ar-chev { transition: none; } }
+
+/* ---------- dark ---------- */
+html[data-theme="dark"] .ar-toggle { background: var(--d-surface); border-color: var(--ctl-line); }
+html[data-theme="dark"] .ar-toggle:hover { background: var(--blue-10); }
+html[data-theme="dark"] .ar-state::before, html[data-theme="dark"] .ar-chev, html[data-theme="dark"] .ar-using strong { color: var(--blue-t); }
+html[data-theme="dark"] .ar-round { background: var(--d-surface); border-color: var(--ctl-line); }
+html[data-theme="dark"] .ar-round.is-first, html[data-theme="dark"] .ar-round.is-later { border-left-color: var(--green); }
+html[data-theme="dark"] .ar-round.is-miss { border-left-color: var(--orange); }
+html[data-theme="dark"] .ar-round.is-none { border-left-color: var(--navy-50); }
+html[data-theme="dark"] .ar-card.is-wrong { border-color: var(--orange); }
+html[data-theme="dark"] .ar-card.is-best { border-color: var(--green); }
+html[data-theme="dark"] .ar-prompt { background: var(--d-well); }
+html[data-theme="dark"] .ar-note { border-top-color: var(--line); }
+
+/* ---------- high contrast ---------- */
+[data-contrast="high"] .ar-using strong { color: #0A2F9E; }
+[data-contrast="high"] .ar-toggle, [data-contrast="high"] .ar-round { border-color: var(--navy); }
+html[data-theme="dark"][data-contrast="high"] .ar-using strong { color: var(--blue-t); }
+html[data-theme="dark"][data-contrast="high"] :is(.ar-toggle, .ar-round) { border-color: #fff; }

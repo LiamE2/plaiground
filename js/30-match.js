@@ -1,5 +1,5 @@
 /* PLAIGROUND · guess matching
-   Full names, aliases, brand-prefix variants ("Pages" = "Copilot Pages"), plurals, typos and missing spaces. */
+   The player picks a feature from the suggestions (the suggestions know full names, aliases and brand-prefix variants such as "Pages" for "Copilot Pages"), and a guess has to be a feature's exact name. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -81,27 +81,13 @@
 
   const formsOf = (f) => f._forms || (f._forms = [{ ...mkForm(f.name), isName: true }].concat(f.aliases.map((a) => ({ ...mkForm(a), isName: false }))));
 
-  /* Find the library feature the player most likely means.
-     If several different features tie on a non-exact match ("Wave"), the result is flagged `ambiguous` so the game can ask for more detail. */
-  function resolve(text, features, preferId) {
-    const g = mkForm(text);
-    if (!g.n) return null;
-    const hits = [];
-    for (const f of features) {
-      let top = null;
-      for (const c of formsOf(f)) {
-        const r = scoreForm(g, c, c.isName);
-        if (r.s > 0 && (!top || r.s > top.s)) top = { feature: f, s: r.s, kind: r.kind };
-      }
-      if (top) hits.push(top);
-    }
-    if (!hits.length) return null;
-    const max = Math.max(...hits.map((h) => h.s));
-    const tied = hits.filter((h) => h.s === max);
-    const best = tied.find((h) => h.feature.id === preferId) || tied[0];
-    return tied.length > 1 && max < 1 ? { ...best, ambiguous: true, options: tied.map((h) => h.feature) } : best;
+  /* A guess has to be a feature picked from the list: the text must be exactly a feature's name (no typos, no shortened names). */
+  function resolve(text, features) {
+    const g = norm(text);
+    if (!g) return null;
+    const f = features.find((x) => norm(x.name) === g);
+    return f ? { feature: f, s: 1, kind: 'exact' } : null;
   }
-
   /* autocomplete: prefix > word-prefix > multi-word prefix > substring > fuzzy */
   function suggest(text, features, limit = 7, skipIds = []) {
     const q = norm(text);
@@ -119,7 +105,7 @@
         else if (words.some((t) => t.startsWith(q))) s = 80;
         else if (qt.length > 1 && qt.every((t) => words.some((ct) => ct.startsWith(t)))) s = 70;
         else if (q.length >= 3 && c.n.includes(q)) s = 60;
-        else { const r = scoreForm(qForm, c, c.isName); if (r.s > 0) s = 50 + r.s * 10; }
+        else { const r = scoreForm(qForm, c, c.isName); if (r.s > 0 && r.kind !== 'fuzzy') s = 50 + r.s * 10; }
         if (s > best) best = s;
       }
       if (best) out.push({ feature: f, score: best });
@@ -132,12 +118,11 @@
   function temperature(g, target) {
     if (g.id === target.id) return 'correct';
     const shared = g.tags.some((t) => target.tags.includes(t)) || (target.related || []).includes(g.id) || (g.related || []).includes(target.id);
-    const sameCat = g.category === target.category;
-    if ((sameCat && shared) || (target.related || []).includes(g.id) || (g.related || []).includes(target.id)) return 'hot';
-    if (sameCat || shared) return 'warm';
+    const samePath = g.pathway === target.pathway;
+    if ((samePath && shared) || (target.related || []).includes(g.id) || (g.related || []).includes(target.id)) return 'hot';
+    if (samePath || shared) return 'warm';
     return 'cold';
   }
-  const direction = (g, target) => (target.diffRank > g.diffRank ? 'up' : target.diffRank < g.diffRank ? 'down' : 'same');
 
-  FD.match = { norm, resolve, suggest, temperature, direction, dl };
+  FD.match = { norm, resolve, suggest, temperature, dl };
 })();

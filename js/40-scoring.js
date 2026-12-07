@@ -38,11 +38,11 @@
   /* ---------- what a player has done with a feature ----------
      Every feature has up to three layers of puzzles: KNOW it (its Feature Hunt, always one), USE it (its Scenario Match scenarios) and PROMPT it (its Prompt Pick scenarios,
      which not every feature has yet). A puzzle is done once it has been solved (a Feature Hunt solved, the best option picked within the allowed picks). A puzzle that was
-     missed is not done: it waits in Needs Another Look until it is solved.
+     missed is not done: it waits in Brush Up until it is solved.
        known      its Feature Hunt is solved
-       collected  at least one of its puzzles is done (the Feature Book colours it)
-       mastered   every one of its puzzles is done (the Feature Book fills it with colour)
-       spotted    seen but nothing done yet (a missed puzzle showed its answer) */
+       collected  at least one of its puzzles is done (the Feature Library colours it)
+       mastered   every one of its puzzles is done (the Feature Library fills it with colour)
+       (a feature with nothing done is Not collected) */
   const known = (p, f) => !!(p.collection[f.id] && p.collection[f.id].solved > 0);
   const byFeature = new WeakMap();
   /* a quiz engine's scenarios grouped by the feature they are about (worked out once per load of the scenarios) */
@@ -68,30 +68,28 @@
     };
   }
   const collected = (p, f) => layers(p, f).any;
-  /* Not collected, Spotted, Collected or Mastered: how the Feature Book shows a feature */
+  /* Not collected, Collected or Mastered: how the Feature Library shows a feature */
   function bookState(p, f) {
     const L = layers(p, f);
     if (L.mastered) return 'mastered';
-    if (L.any) return 'collected';
-    const e = p.collection[f.id];
-    return (e && e.seen > 0) || L.use.met > 0 || L.prompt.met > 0 ? 'spotted' : 'new';
+    return L.any ? 'collected' : 'new';
   }
 
-  /* ---------- Needs Another Look: the puzzles you missed. A Feature Hunt you missed (revealed, or out of hints), or a Scenario Match or Prompt Pick question you missed (three
+  /* ---------- Brush Up: the puzzles you missed. A Feature Hunt you missed (revealed, or out of hints), or a Scenario Match or Prompt Pick question you missed (three
      picks, no best one). Get one right, in any number of hints or picks, and it comes off the list. The rule reads the latest try.
-     A Feature Hunt save from before that was tracked is judged on what the Feature Book already knew (seen, but never solved). ---------- */
+     A Feature Hunt save from before that was tracked is judged on what the Feature Library already knew (seen, but never solved). ---------- */
   const needsLook = (e) => {
     if (!e) return false;
     if (e.last) return !e.last.won;
     return e.solved === 0 && e.seen > 0;
   };
-  /* the features whose Feature Hunt needs another look, the most recent miss first */
+  /* the features whose Feature Hunt needs a brush up, the most recent miss first */
   function lookList(p, lib) {
     return lib.features
       .filter((f) => needsLook(p.collection[f.id]))
       .sort((a, b) => { const x = p.collection[a.id], y = p.collection[b.id]; return ((y.last && y.last.t) || 0) - ((x.last && x.last.t) || 0) || (a.name < b.name ? -1 : 1); });
   }
-  /* everything that needs another look, from all three game modes, the most recent miss first:
+  /* everything that needs a brush up, from all three game modes, the most recent miss first:
      { key, kind: 'feature' | 'match' | 'prompt', id, feature }. A pack stores a Feature Hunt puzzle under its feature's id, and a question as 'match:<id>' or 'prompt:<id>'. */
   function lookItems(p, lib) {
     const out = lookList(p, lib).map((f) => ({ key: f.id, kind: 'feature', id: f.id, feature: f.id, t: (p.collection[f.id].last && p.collection[f.id].last.t) || 0 }));
@@ -104,7 +102,7 @@
   }
 
   /* ---------- badges ---------- */
-  const officialByCat = (lib, cat) => lib.features.filter((f) => f.category === cat);
+  const byPathway = (lib, id) => lib.features.filter((f) => f.pathway === id);
   const solvedCount = (p, lib, pred) => lib.features.filter((f) => (!pred || pred(f)) && collected(p, f)).length;
   const dailyWins = (p) => Object.values(p.daily.results).filter((r) => r && r.won);
   /* every weekday of a Monday-to-Friday week won (a weekend never matters) */
@@ -134,34 +132,33 @@
     { id: 'one-hint', name: 'One-Hint Wonder', desc: 'Guess a feature from the very first hint.', color: 'pink', icon: 'bulb', check: (p, c) => c.won && c.hintsUsed === 1 },
     { id: 'quick-draw', name: 'Quick Draw', desc: 'Solve a Daily Challenge in under 20 seconds, in any game mode.', color: 'green', icon: 'bolt', check: (p, c) => c.won && c.mode === 'daily' && c.timeMs != null && c.timeMs < 20000 },
     { id: 'comeback', name: 'Comeback Kid', desc: 'Solve a feature on your very last hint.', color: 'blue', icon: 'refresh', check: (p, c) => c.won && c.hintsUsed === FD.config.maxAttempts },
-    { id: 'typo-ninja', name: 'Typo? No problem!', desc: 'Win even though you made a typo.', color: 'purple', icon: 'pencil', check: (p, c) => c.won && c.typo },
     { id: 'daily-3', name: 'Daily Devotee', desc: 'Win 5 Daily Challenges in a row.', color: 'blue', icon: 'calendar', check: (p) => p.daily.max >= 5 },
     { id: 'daily-7', name: 'Fortnight Warrior', desc: 'Win 10 Daily Challenges in a row.', color: 'orange', icon: 'flame', check: (p) => p.daily.max >= 10 },
     { id: 'daily-30', name: 'Month Maestro', desc: 'Win 30 Daily Challenges in a row.', color: 'red', icon: 'crown', check: (p) => p.daily.max >= 30 },
     { id: 'daily-10', name: 'Daily Regular', desc: 'Win 25 Daily Challenges.', color: 'green', icon: 'calendar', check: (p) => Object.values(p.daily.results).filter((r) => r.won).length >= 25 },
-    { id: 'collector-10', name: 'Collector', desc: 'Collect 15 features in your Feature Book.', color: 'yellow', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 15 },
-    { id: 'collector-25', name: 'Curator', desc: 'Collect 40 features in your Feature Book.', color: 'orange', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 40 },
+    { id: 'collector-10', name: 'Collector', desc: 'Collect 15 features in your Feature Library.', color: 'yellow', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 15 },
+    { id: 'collector-25', name: 'Curator', desc: 'Collect 40 features in your Feature Library.', color: 'orange', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 40 },
     { id: 'feature-master', name: 'Feature Master', desc: 'Master every feature in the library: complete every one of its puzzles.', color: 'purple', icon: 'crown', check: (p, c, lib) => { const all = lib.features; return all.length > 0 && all.every((f) => layers(p, f).mastered); } },
     { id: 'prompt-pilot', name: 'Prompt Pilot', desc: 'Copy 5 example prompts to try in Copilot.', color: 'pink', icon: 'copy', check: (p) => (p.counters.promptCopies || 0) >= 5 },
     { id: 'doc-diver', name: 'Doc Diver', desc: 'Open 5 Microsoft Learn links to dig deeper.', color: 'blue', icon: 'external', check: (p) => (p.counters.docOpens || 0) >= 5 },
     { id: 'rounds-5', name: 'Five Alive', desc: 'Solve 5 puzzles in one game of Free Play or Feature Hunt.', color: 'pink', icon: 'target', check: (p) => (p.counters.roundBestSolved || 0) >= 5 },
     { id: 'match-first', name: 'Scenario Starter', desc: 'Finish a Scenario Match game.', color: 'purple', icon: 'puzzle', check: (p) => p.match.runs >= 1 },
     { id: 'prompt-first', name: 'Prompt Starter', desc: 'Finish a Prompt Pick game.', color: 'blue', icon: 'flask', check: (p) => p.prompts.runs >= 1 },
-    { id: 'check-in', name: 'Skills Check', desc: 'Finish the Test my knowledge check-in.', color: 'green', icon: 'check', check: (p) => (p.counters.checkIns || 0) >= 1 || !!p.assessment },
-    { id: 'check-in-up', name: 'Moving Up', desc: 'Reach a higher level in a check-in than the one before it.', color: 'purple', icon: 'up', check: (p) => (p.counters.checkInUps || 0) >= 1 },
-    { id: 'pack-leader', name: 'Pack Leader', desc: 'Finish 3 whole packs: official packs, or ones made for you.', color: 'orange', icon: 'package', check: (p) => (p.counters.packsFinished || 0) - (p.counters.spotlightsFinished || 0) >= 3 },
-    { id: 'second-look', name: 'Second Look', desc: 'Clear 5 puzzles from Needs Another Look.', color: 'orange', icon: 'refresh', check: (p) => (p.counters.reviewCleared || 0) >= 5 },
+    { id: 'check-in', name: 'Checked In', desc: 'Finish your first Knowledge Check-in.', color: 'green', icon: 'check', check: (p) => (p.counters.checkIns || 0) >= 1 || !!p.assessment },
+    { id: 'check-in-up', name: 'Moving Up', desc: 'Reach a higher learning pathway in a Knowledge Check-in than the one before it.', color: 'purple', icon: 'up', check: (p) => (p.counters.checkInUps || 0) >= 1 },
+    { id: 'pack-leader', name: 'Pack Leader', desc: 'Finish 3 whole packs made for you.', color: 'orange', icon: 'package', check: (p) => (p.counters.packsFinished || 0) - (p.counters.spotlightsFinished || 0) >= 3 },
+    { id: 'second-look', name: 'Second Look', desc: 'Clear 5 puzzles from Brush Up.', color: 'orange', icon: 'refresh', check: (p) => (p.counters.reviewCleared || 0) >= 5 },
     { id: 'prompt-crafter', name: 'Prompt Crafter', desc: 'Pick the best prompt first time, 25 times in Prompt Pick.', color: 'blue', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 25 },
     { id: 'prompt-pro', name: 'Prompt Pro', desc: `Get every pick right first time in a Prompt Pick game of ${cfg.promptPick.perfectBadgeRounds} or more rounds.`, color: 'purple', icon: 'flask', check: (p) => (p.counters.promptPerfectLong || 0) >= 1 },
 
     /* A badge's id is its original name, so the number in an id (collector-10, match-50...) is not always the number it asks for now: the numbers moved up when the badges were made harder, and anyone who had earned one keeps it. */
-    /* ----- the harder ones, and the badges for the newer ways to play (rounds in Free Play and Feature Hunt, Packs, Needs Another Look, Scenario Match, Prompt Pick).
-       There are exactly 50 badges (the game never has more than 50): 42 like these, and one Category Master for each of the 8 categories. ----- */
+    /* ----- the harder ones, and the badges for the newer ways to play (rounds in Free Play and Feature Hunt, Packs, Brush Up, Scenario Match, Prompt Pick).
+       There are exactly 50 badges (the game never has more than 50): 44 like these, and one Pathway Master for each of the 6 learning pathways. ----- */
     { id: 'daily-perfect-week', name: 'Perfect Week', desc: 'Win all five Daily Challenges in one week, Monday to Friday.', color: 'green', icon: 'calendar', check: (p) => perfectWeek(p) },
     { id: 'perfect-score', name: 'Perfect Score', desc: 'Solve a Daily Challenge Feature Hunt from the first hint in under 15 seconds, for the most points a feature can earn.', color: 'yellow', icon: 'star', check: (p, c) => c.won && c.mode === 'daily' && c.hintsUsed === 1 && c.timeMs != null && c.timeMs < cfg.perfectScoreMs },
-    { id: 'level-climber', name: 'Difficulty Climber', desc: 'Collect at least 3 features at every difficulty.', color: 'blue', icon: 'up', check: (p, c, lib) => cfg.difficulties.every((d) => solvedCount(p, lib, (f) => f.difficulty === d) >= 3) },
-    { id: 'collector-50', name: 'Bookworm', desc: 'Collect 75 features in your Feature Book.', color: 'green', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 75 },
-    { id: 'expert-10', name: 'Expert Hunter', desc: 'Collect 15 Expert features.', color: 'navy', icon: 'medal', check: (p, c, lib) => solvedCount(p, lib, (f) => f.difficulty === 'Expert') >= 15 },
+    { id: 'level-climber', name: 'Pathway Climber', desc: 'Collect at least 3 features in each of the first five learning pathways.', color: 'blue', icon: 'up', check: (p, c, lib) => lib.stages.every((pw) => solvedCount(p, lib, (f) => f.pathway === pw.id) >= 3) },
+    { id: 'collector-50', name: 'Bookworm', desc: 'Collect 75 features in your Feature Library.', color: 'green', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 75 },
+    { id: 'expert-10', name: 'Maker Mode', desc: 'Collect 10 features from Copilot Studio & Extensibility.', color: 'navy', icon: 'medal', check: (p, c, lib) => solvedCount(p, lib, (f) => f.pathway === 'studio') >= 10 },
     { id: 'mode-explorer', name: 'Mode Explorer', desc: 'Try every game mode and way to play: Feature Hunt, Scenario Match, Prompt Pick, Free Play and Packs.', color: 'orange', icon: 'shuffle', check: (p) => Object.values(modesTried(p)).every(Boolean) },
     { id: 'rounds-games', name: 'Round Regular', desc: `Finish 10 games of ${cfg.roundGameMin} or more rounds in Free Play or Feature Hunt.`, color: 'pink', icon: 'shuffle', check: (p) => (p.counters.roundGames || 0) >= 10 },
     { id: 'rounds-10', name: 'Clean Sweep', desc: 'Solve all 10 puzzles in a 10-round game of Free Play or Feature Hunt.', color: 'red', icon: 'star', check: (p) => (p.counters.roundBestSolved || 0) >= 10 },
@@ -169,25 +166,27 @@
     { id: 'match-50', name: 'Scenario Sage', desc: 'Match the right feature first time, 100 times in Scenario Match.', color: 'green', icon: 'bulb', check: (p) => (p.counters.matchFirstTry || 0) >= 100 },
     { id: 'match-pro', name: 'Perfect Match', desc: `Get every pick right first time in a Scenario Match game of ${cfg.scenarioMatch.perfectBadgeRounds} or more rounds.`, color: 'pink', icon: 'puzzle', check: (p) => (p.counters.matchPerfectLong || 0) >= 1 },
     { id: 'spotlight', name: 'Spotlight Seeker', desc: 'Finish 3 monthly spotlights.', color: 'yellow', icon: 'sparkle', check: (p) => (p.counters.spotlightsFinished || 0) >= 3 },
-    { id: 'review-10', name: 'Redemption Arc', desc: 'Clear 25 puzzles from Needs Another Look.', color: 'red', icon: 'shield', check: (p) => (p.counters.reviewCleared || 0) >= 25 },
+    { id: 'review-10', name: 'Redemption Arc', desc: 'Clear 25 puzzles from Brush Up.', color: 'red', icon: 'shield', check: (p) => (p.counters.reviewCleared || 0) >= 25 },
     { id: 'prompt-50', name: 'Prompt Master', desc: 'Pick the best prompt first time, 100 times in Prompt Pick.', color: 'pink', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 100 },
     { id: 'prompt-ten', name: 'Perfect Ten', desc: 'Get all 10 picks right first time in a 10-round Prompt Pick game.', color: 'purple', icon: 'crown', check: (p) => (p.counters.promptPerfectTen || 0) >= 1 },
     { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and pick its best prompt.', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= 5 },
     { id: 'toolkit-10', name: 'Toolkit Builder', desc: 'Master 20 features: complete every puzzle they have, in every game mode.', color: 'red', icon: 'medal', check: (p, c, lib) => masteredCount(p, lib) >= 20 },
     { id: 'pip-friend', name: 'Pip\u2019s Friend', desc: 'Click Pip on the home page to say hello again.', color: 'green', icon: 'sparkle', check: (p) => (p.counters.pipHellos || 0) >= 1 },
+    { id: 'check-in-3', name: 'Steady Progress', desc: 'Finish 3 Knowledge Check-ins.', color: 'green', icon: 'target', check: (p) => (p.counters.checkIns || 0) >= 3 },
+    { id: 'weekend-play', name: 'Weekend Wanderer', desc: 'Solve a puzzle on a Saturday or a Sunday.', color: 'pink', icon: 'sun', check: (p, c) => !!c.won && FD.u.isWeekend(FD.u.dateKey()) },
+    { id: 'night-owl', name: 'Night Owl', desc: 'Switch the game to dark mode.', color: 'navy', icon: 'moon', check: (p) => (p.counters.darkMode || 0) >= 1 },
     { id: 'champion', name: 'Copilot Champion', desc: 'Reach the Copilot Champion rank.', color: 'purple', icon: 'crown', check: (p) => rank(p.xp).index >= cfg.ranks.length - 1 }
   ];
 
-  /* one "Category Master" per category (this is the Feature Master status): every feature in it mastered */
+  /* one "Pathway Master" per learning pathway (this is the Feature Master status): every feature in it mastered */
   function masterBadges(lib) {
-    return lib.categories
-      .filter((c) => officialByCat(lib, c.name).length >= 2)
-      .map((c) => ({
-        id: 'master-' + slug(c.name), name: c.name + ' Master', desc: `Master every ${c.name} feature: complete all of its puzzles.`, color: c.color, icon: c.icon || 'crown', master: true, category: c.name,
-        check: (p, ctx, l) => { const fs = officialByCat(l, c.name); return fs.length >= 2 && fs.every((f) => layers(p, f).mastered); }
+    return lib.pathways
+      .filter((pw) => byPathway(lib, pw.id).length >= 2)
+      .map((pw) => ({
+        id: 'master-' + pw.id, name: pw.name + ' Master', desc: `Master every ${pw.name} feature: complete all of its puzzles.`, color: pw.color, icon: pw.icon || 'crown', master: true, pathway: pw.id,
+        check: (p, ctx, l) => { const fs = byPathway(l, pw.id); return fs.length >= 2 && fs.every((f) => layers(p, f).mastered); }
       }));
-  }
-  const all = (lib) => STATIC.concat(masterBadges(lib));
+  }  const all = (lib) => STATIC.concat(masterBadges(lib));
 
   /* award anything newly earned; returns the badge definitions that were just unlocked */
   function evaluate(p, ctx, lib) {
@@ -201,20 +200,41 @@
     return earned;
   }
 
-  /* Feature Master status = categories with every feature mastered. Each row also says how many features are collected, and how many of the category's puzzles are done in each game mode. */
+  /* Feature Master status = learning pathways with every feature mastered. Each row also says how many features are collected, and how many of the pathway's puzzles are done in each game mode. */
   function masterStatus(p, lib) {
-    const cats = lib.categories.filter((c) => officialByCat(lib, c.name).length >= 2);
-    const rows = cats.map((c) => {
-      const fs = officialByCat(lib, c.name);
+    const rows = lib.pathways.filter((pw) => byPathway(lib, pw.id).length >= 2).map((pw) => {
+      const fs = byPathway(lib, pw.id);
       const ls = fs.map((f) => layers(p, f));
       const have = ls.filter((L) => L.any).length, mastered = ls.filter((L) => L.mastered).length;
       const sum = (pick) => ls.reduce((a, L) => ({ done: a.done + pick(L).done, total: a.total + pick(L).total }), { done: 0, total: 0 });
       const puzzles = { know: sum((L) => ({ done: L.know ? 1 : 0, total: 1 })), use: sum((L) => L.use), prompt: sum((L) => L.prompt) };
-      return { category: c, have, mastered, total: fs.length, master: mastered === fs.length, puzzles, features: fs, layers: ls };
+      const done = puzzles.know.done + puzzles.use.done + puzzles.prompt.done, total = puzzles.know.total + puzzles.use.total + puzzles.prompt.total;
+      return { pathway: pw, have, mastered, total: fs.length, master: mastered === fs.length, puzzles, done, puzzleTotal: total, features: fs, layers: ls };
     });
     return { rows, mastered: rows.filter((r) => r.master).length, total: rows.length };
   }
 
+  /* how far along a badge is, for the ones that count something up: { now, goal } (now never goes past goal), or null for a badge that is earned in one go */
+  const PROGRESS = {
+    'daily-3': (p) => [p.daily.max, 5], 'daily-7': (p) => [p.daily.max, 10], 'daily-30': (p) => [p.daily.max, 30], 'daily-10': (p) => [dailyWins(p).length, 25],
+    'collector-10': (p, l) => [solvedCount(p, l), 15], 'collector-25': (p, l) => [solvedCount(p, l), 40], 'collector-50': (p, l) => [solvedCount(p, l), 75],
+    'level-climber': (p, l) => [l.stages.reduce((a, pw) => a + Math.min(3, solvedCount(p, l, (f) => f.pathway === pw.id)), 0), l.stages.length * 3],
+    'expert-10': (p, l) => [solvedCount(p, l, (f) => f.pathway === 'studio'), 10],
+    'feature-master': (p, l) => [masteredCount(p, l), l.features.length], 'toolkit-10': (p, l) => [masteredCount(p, l), 20], 'triple-threat': (p, l) => [tripleCount(p, l), 5],
+    'prompt-pilot': (p) => [p.counters.promptCopies, 5], 'doc-diver': (p) => [p.counters.docOpens, 5],
+    'rounds-5': (p) => [p.counters.roundBestSolved, 5], 'rounds-10': (p) => [p.counters.roundBestSolved, 10], 'rounds-games': (p) => [p.counters.roundGames, 10],
+    'match-10': (p) => [p.counters.matchFirstTry, 25], 'match-50': (p) => [p.counters.matchFirstTry, 100],
+    'prompt-crafter': (p) => [p.counters.promptFirstTry, 25], 'prompt-50': (p) => [p.counters.promptFirstTry, 100],
+    'second-look': (p) => [p.counters.reviewCleared, 5], 'review-10': (p) => [p.counters.reviewCleared, 25],
+    'pack-leader': (p) => [(p.counters.packsFinished || 0) - (p.counters.spotlightsFinished || 0), 3], 'spotlight': (p) => [p.counters.spotlightsFinished, 3],
+    'check-in-3': (p) => [p.counters.checkIns, 3]
+  };
+  function progress(b, p, lib) {
+    let f = PROGRESS[b.id];
+    if (!f && b.master) f = (pp, l) => { const fs = byPathway(l, b.pathway); return [fs.filter((x) => layers(pp, x).mastered).length, fs.length]; };
+    if (!f) return null;
+    try { const [now, goal] = f(p, lib); return goal > 0 ? { now: Math.max(0, Math.min(goal, Math.floor(now || 0))), goal } : null; } catch (e) { return null; }
+  }
   /* a player's total score: every point scored in Feature Hunt, Scenario Match and Prompt Pick. The Stats page, the leaderboard, a player's profile and the shared board all use this one sum. */
   const totalScore = (p) => (p.stats.totalScore || 0) + ((p.match && p.match.points) || 0) + ((p.prompts && p.prompts.points) || 0);
 
@@ -230,5 +250,5 @@
   }
 
   FD.scoring = { base, speed, speedWindowMs, speedApplies, compute, computeQuiz, streakXpPct, rank, known, collected, bookState, solvedIn, solvedCount, summary, needsLook, lookList, lookItems, modesTried, layers, masteredCount, tripleCount, totals, totalScore };
-  FD.badges = { all, evaluate, masterStatus };
+  FD.badges = { all, evaluate, masterStatus, progress };
 })();
