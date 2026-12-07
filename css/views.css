@@ -16,7 +16,9 @@
 .hero-lede { margin: 0 0 1.75rem; max-width: 34ch; font-size: clamp(1.05rem, .95rem + .5vw, 1.3rem); font-weight: 300; line-height: 1.5; color: #fff; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .8rem; }
 .hero-art { position: absolute; right: 1.5%; top: 6%; bottom: 18px; width: min(36%, 390px); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
-.hero-pip { width: min(100%, 270px); height: auto; animation: bob 4.2s ease-in-out infinite; position: relative; z-index: 2; }
+/* the hero holds still: the tiles, Pip and his speech bubble do not float. Only Pip's eyes (they blink) and his waving arm move. */
+.hero-pip { width: min(100%, 270px); height: auto; position: relative; z-index: 2; }
+.hero-pip .pip-ears { animation: none; }
 /* Pip is a button: click (or Enter) to hear the welcome again. The art box ignores the pointer so it can't block the buttons beside it; only Pip takes clicks. */
 .hero-pip-btn { position: relative; z-index: 2; display: block; width: min(100%, 270px); margin: 0; padding: 0; border: 0; border-radius: 28px; background: none; cursor: pointer; pointer-events: auto; transition: transform .2s ease; }
 .hero-pip-btn .hero-pip { width: 100%; }
@@ -24,17 +26,14 @@
 /* the focus ring is drawn inside the button, because on phones Pip sits flush with the bottom of the hero panel, which would clip a ring outside it */
 .hero-pip-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; box-shadow: inset 0 0 0 3px #fff; }
 /* Pip's note: when there is an update to read or the monthly check-in is due, a speech bubble with a "!" sits above Pip's head (it is part of the button, so clicking it is clicking Pip) */
-.pip-bubble { position: absolute; z-index: 3; right: 46%; bottom: 90%; display: flex; align-items: center; gap: .55rem; width: max-content; max-width: 14.5rem; padding: .6rem .85rem .6rem .6rem; border-radius: 20px; background: #fff; color: var(--navy); font: 700 .95rem/1.25 var(--font-head); text-align: left; box-shadow: var(--shadow-md); animation: bubblebob 2.6s ease-in-out infinite; transform-origin: 90% 100%; }
+.pip-bubble { position: absolute; z-index: 3; right: 46%; bottom: 90%; display: flex; align-items: center; gap: .55rem; width: max-content; max-width: 14.5rem; padding: .6rem .85rem .6rem .6rem; border-radius: 20px; background: #fff; color: var(--navy); font: 700 .95rem/1.25 var(--font-head); text-align: left; box-shadow: var(--shadow-md); }
 .pip-bubble::after { content: ""; position: absolute; right: 1.6rem; bottom: -.45rem; width: .95rem; height: .95rem; background: #fff; border-radius: 0 0 4px 0; transform: rotate(45deg); }
 .pip-bubble-ic { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--yellow); color: var(--navy); font: 900 1.2rem/1 var(--font-head); }
-.hero-pip-btn.has-note:hover .pip-bubble { animation-play-state: paused; }
-@keyframes bubblebob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
-@keyframes floaty { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
-.float-tile { position: absolute; display: grid; place-items: center; width: 58px; height: 68px; border-radius: 16px; font: 900 1.7rem var(--font-head); box-shadow: var(--shadow-md); animation: floaty 6s ease-in-out infinite; z-index: 1; }
+.float-tile { position: absolute; display: grid; place-items: center; width: 58px; height: 68px; border-radius: 16px; font: 900 1.7rem var(--font-head); box-shadow: var(--shadow-md); z-index: 1; }
 .ft1 { background: var(--yellow); color: var(--navy); left: 2%; top: 10%; transform: rotate(-12deg); }
-.ft2 { background: var(--pink); color: #000; right: 4%; top: 4%; transform: rotate(10deg); animation-delay: -2s; }
-.ft3 { background: var(--green); color: var(--navy); right: 0; top: 46%; transform: rotate(-6deg); animation-delay: -4s; }
-.ft4 { background: #fff; color: var(--blue); left: 6%; top: 52%; transform: rotate(8deg); animation-delay: -1s; }
+.ft2 { background: var(--pink); color: #000; right: 4%; top: 4%; transform: rotate(10deg); }
+.ft3 { background: var(--green); color: var(--navy); right: 0; top: 46%; transform: rotate(-6deg); }
+.ft4 { background: #fff; color: var(--blue); left: 6%; top: 52%; transform: rotate(8deg); }
 
 .daily-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; overflow: hidden; border-radius: var(--r-xl); margin-bottom: 1rem; }
 .daily-main { padding: clamp(1.4rem, 3vw, 2.4rem); }
