@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.5',
+    version: '1.8.6',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -18,8 +18,9 @@
     /* Opening the Daily Challenge by accident: leave it (or close the page) within this many milliseconds, before answering anything, and its clock is forgotten, so the next visit
        starts a fresh one (see quickPeek in js/91-view-home.js) */
     dailyPeekMs: 3000,
-    /* the Perfect Score badge: a Daily Feature Hunt solved on hint 1 in under this many milliseconds */
-    perfectScoreMs: 15000,
+    /* the Perfect Score badge: a Daily Feature Hunt solved on hint 1 in under this many milliseconds. It is the full score: the Speed Bonus only stays at its maximum (speedBonus.max) for the first
+       secondsPerPoint seconds, so anything slower than that earns less than the most points a feature can. */
+    perfectScoreMs: 3000,
     /* XP (drives ranks). Points are never multiplied, so scores stay fair for everyone. */
     dailyBonusXp: 25,
     newFeatureXp: 15,
@@ -96,13 +97,13 @@
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once.' },
         expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. You can also tick something you\u2019ve used before if you\u2019d like another look at it. Or choose nothing new.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
         expAgain: { q: 'Is there anything you would like to look at again?', hint: 'Tick anything you would like another look at, or choose none.' },
-        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.' },
+        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
       /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the one that has nothing new left to tick */
       none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new for now', again: 'No, nothing for now' },
       /* the small labels on the experiences in a later check-in: `before` on one ticked in an earlier check-in (always shown), `again` once it is ticked again (an extra look at it), and `since` on a new one once it is ticked */
-      tags: { before: 'Tried before', again: 'Look at this again', since: 'Tried since last time' },
+      tags: { before: 'Tried before', again: 'Look at this again', since: 'Tried since last time', last: 'Your answer last time' },
       /* The Copilot experiences: just the biggest ones, in one plain list in this order. There are at most 7, so that with the choice above the question never has more than 8 options.
          `gate` is what the experience is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
          (the packs count those as half met: still worth a look, but after the ones with nothing ticked near them), which is how the packs tell what the player has not met. `say` is a short phrase for the name,

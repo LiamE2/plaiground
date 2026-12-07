@@ -92,11 +92,32 @@
         <h2 id="ip-h">You have a ${M.name} game in progress</h2>
         <p>${line}</p>
       </div>
-      <div class="ip-actions"><button class="btn btn-primary ip-go" type="button" data-action="${mode}-resume">${FD.icon('play', { size: 20 })}Resume game</button>
-        <button class="ip-close" type="button" data-action="${mode}-discard" aria-label="Close the game in progress" title="Close the game in progress">${FD.icon('x', { size: 18 })}</button></div></section>`;
+      <div class="ip-actions">${ipButtons(`${mode}-resume`, `${mode}-discard`)}</div></section>`;
   }
-  /* the x beside Resume game closes the game in progress (it asks first, so a stray click does not lose a game) and the bar goes */
-  const askCloseGame = () => ui.confirm('Close this game?', 'Your game in progress will be closed and the bar will go. Rounds you\u2019ve already answered keep their XP.', 'Close game', true);
+  /* Resume game and the x beside it (shared with Scenario Match and Prompt Pick). Pressing the x does not open a popup: Resume game shrinks to just its play button and the x grows into "Close this game".
+     Pressing that closes the game and the bar goes. Escape, or moving on to anything else, puts the two buttons back. */
+  const ipButtons = (resume, discard) => html`<button class="btn btn-primary ip-go" type="button" data-action="${resume}" aria-label="Resume game">${FD.icon('play', { size: 20 })}<span class="ip-go-t">Resume game</span></button>
+    <button class="ip-close" type="button" data-action="ip-ask" data-discard="${discard}" aria-label="Close the game in progress" aria-expanded="false">${FD.icon('x', { size: 18 })}<span class="ip-close-t">Close this game</span></button>`;
+  ui.ipButtons = ipButtons;
+  let ipOpen = null;
+  function ipReset() {
+    if (!ipOpen) return;
+    const c = ipOpen; ipOpen = null;
+    document.removeEventListener('pointerdown', ipAway, true); document.removeEventListener('focusin', ipAway, true); document.removeEventListener('keydown', ipKey, true);
+    if (!c.isConnected) return;
+    c.classList.remove('is-closing');
+    const b = c.querySelector('.ip-close');
+    if (b) { b.dataset.action = 'ip-ask'; b.setAttribute('aria-label', 'Close the game in progress'); b.setAttribute('aria-expanded', 'false'); }
+  }
+  function ipAway(e) { if (ipOpen && !(e.target && e.target.closest && e.target.closest('.ip-actions'))) ipReset(); }
+  function ipKey(e) { if (e.key === 'Escape' && ipOpen) { e.preventDefault(); e.stopPropagation(); const b = ipOpen.querySelector('.ip-close'); ipReset(); if (b) b.focus(); } }
+  ui.actions['ip-ask'] = (btn) => {
+    const c = btn.closest('.in-progress'); if (!c) return;
+    ipReset(); ipOpen = c;
+    c.classList.add('is-closing');
+    btn.dataset.action = btn.dataset.discard; btn.setAttribute('aria-label', 'Close this game'); btn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', ipAway, true); document.addEventListener('focusin', ipAway, true); document.addEventListener('keydown', ipKey, true);
+  };
   const askNewGame = () => ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game');
 
   /* ======================================================================== FEATURE HUNT
@@ -146,7 +167,7 @@
     });
   }
   ui.actions['hunt-resume'] = () => { if (!FD.rounds.resume('hunt')) huntSetup(hunt.main); };
-  ui.actions['hunt-discard'] = async () => { if (!(await askCloseGame())) return; FD.rounds.discard('hunt'); huntSetup(hunt.main); const h = hunt.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
+  ui.actions['hunt-discard'] = () => { ipReset(); FD.rounds.discard('hunt'); huntSetup(hunt.main); const h = hunt.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
 
   FD.views.hunt = {
     title: 'Feature Hunt',
@@ -235,7 +256,7 @@
     });
   }
   ui.actions['free-resume'] = () => { if (!FD.rounds.resume('free')) freeSetup(free.main); };
-  ui.actions['free-discard'] = async () => { if (!(await askCloseGame())) return; FD.rounds.discard('free'); freeSetup(free.main); const h = free.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
+  ui.actions['free-discard'] = () => { ipReset(); FD.rounds.discard('free'); freeSetup(free.main); const h = free.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
 
   FD.views.free = {
     title: 'Free Play',
@@ -244,7 +265,7 @@
       FD.rounds.attach('free', main, () => freeSetup(main));
       /* links from the old Packs & themes screen now live in Packs */
       if (ctx.query.pack) { ui.go('/pack/' + encodeURIComponent(ctx.query.pack)); return; }
-      if (ctx.query.tag) { const t = (FD.lib.themes || []).find((x) => x.tag === ctx.query.tag); ui.go(t ? '/pack/' + encodeURIComponent('spot-' + t.id) : '/packs'); return; }
+      if (ctx.query.tag) { const t = (FD.lib.themes || []).find((x) => x.tag && x.tag === ctx.query.tag); ui.go(t ? '/pack/' + encodeURIComponent('spot-' + t.id) : '/packs'); return; }
       if (ctx.query.start) FD.rounds.start('free', FD.rounds.clamp('free', free.filters.rounds, free.filters), freeChoices(free.filters)) || freeSetup(main); else freeSetup(main);
       return () => FD.rounds.detach();
     }

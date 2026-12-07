@@ -35,7 +35,7 @@
     const p = FD.store.profile(), st = FD.scoring.bookState(p, f), pw = FD.data.pathMeta(f.pathway);
     const d = ui.dialog({
       title: f.name, cls: 'dlg-wide dlg-book',
-      body: html`<div class="detail-chips">${ui.pathChip(f.pathway)}${ui.stateChip(st, pw.color)}${f.introduced ? html`<span class="chip">Introduced ${f.introduced}</span>` : ''}</div>
+      body: html`<div class="detail-chips">${ui.pathChip(f.pathway)}${ui.stateChip(st, pw.color)}</div>
         ${FD.result.learn(f, { idp: 'bk-' })}`,
       onClose: () => { if (/^#\/(library|book)\//.test(location.hash)) history.replaceState(null, '', '#/library'); }
     });
@@ -153,14 +153,14 @@
           <ul class="master-list" aria-labelledby="trk-h">${master.rows.map((r) => { const pct = r.puzzleTotal ? (r.done / r.puzzleTotal) * 100 : 0; return html`<li><button class="mtile c-${r.pathway.color} ${r.master ? 'is-master' : ''}" type="button" data-action="trk-open" data-path="${r.pathway.id}" aria-expanded="false" aria-controls="trk-detail"><span class="m-ic" aria-hidden="true">${FD.icon(r.master ? 'crown' : r.pathway.icon || 'sparkle', { size: 20 })}</span><span class="m-name">${r.pathway.name}</span>${ui.bar(pct, r.pathway.color, `${r.pathway.name}: puzzles done`)}<span class="m-nums"><span class="sr-only">${r.done} of ${r.puzzleTotal} puzzles done.</span><span aria-hidden="true"><strong>${r.done}/${r.puzzleTotal}</strong> puzzles</span></span></button></li>`; })}</ul>
           <div class="trk-detail" id="trk-detail" role="region" aria-labelledby="trk-detail-h" hidden></div>
         </section>
-        <form class="book-filters" role="search" aria-label="Filter the Feature Library">
+        <div class="book-bar"><form class="book-filters" role="search" aria-label="Filter the Feature Library">
           <div class="field grow"><label for="bk-q">Search</label><div class="search"><span aria-hidden="true">${FD.icon('search', { size: 18 })}</span><input id="bk-q" class="input" type="search" placeholder="Search features\u2026" autocomplete="off"></div></div>
           <div class="field"><label for="bk-path">Learning pathway</label><select id="bk-path" class="select"><option value="all">All</option>${lib.pathways.filter((c) => lib.features.some((x) => x.pathway === c.id)).map((c) => html`<option value="${c.id}">${c.name}</option>`)}</select></div>
           <div class="field"><label for="bk-st">Show</label><select id="bk-st" class="select"><option value="all">Everything</option><option value="new">Not collected</option><option value="collected">Collected</option><option value="mastered">Mastered</option></select></div>
         </form>
+        <nav class="pager" id="bk-pager" aria-label="Feature Library pages" hidden></nav></div>
         <p class="muted" id="bk-count" aria-live="polite"></p>
         <ul class="fgrid" id="bk-grid"></ul>
-        <nav class="pager" id="bk-pager" aria-label="Feature Library pages" hidden></nav>
       </div>`);
 
       /* the pathway tiles: tapping one opens its progress under the tiles (tapping it again, or Close, puts it away) */

@@ -1,14 +1,16 @@
 {
-  "version": "1.8.5",
+  "version": "1.8.6",
   "date": "2026-12-07",
-  "intro": "Prompt Pick prompts are harder to tell apart, the demo is easier to follow, and the Knowledge Check-in asks fewer and clearer questions.",
+  "intro": "Monthly spotlights now follow what Microsoft released each month, Home and the Daily Challenge are tidier, and the Knowledge Check-in remembers your last answer.",
   "game": [
-    { "title": "Harder-to-spot prompts in Prompt Pick", "text": "Every puzzle now has four prompts that look alike in length: the best one, one that has all four ingredients but with false or weaker details, one with three ingredients and one with two. A short prompt no longer gives the answer away." },
-    { "title": "A clearer demo", "text": "In the game mode demos the blue box with the steps is now at the top, and the descriptive text is gone. If you have not unlocked Play, the Feature Library or the Leaderboard yet, their steps now say what it takes to unlock them." },
-    { "title": "A shorter goals question", "text": "What do you want most from Copilot? now shows at most eight choices, so you do not need to scroll." },
-    { "title": "Look at an experience again", "text": "In a later Knowledge Check-in you do not have to tick anything new. You can tick something you have used before to ask for another look at it, or choose nothing new. If you have ticked everything already, the question asks whether there is anything you would like to look at again." },
-    { "title": "Close a game in progress", "text": "The game in progress bar has an x beside Resume game. It closes the game and clears the bar after you confirm." },
-    { "title": "Smaller tweaks", "text": "The Knowledge Check-in result no longer ends with the Feature Library lock message, and the Mastery board on the Leaderboard has no Play today’s challenge button when nobody has mastered a feature yet." }
+    { "title": "Spotlights follow Microsoft’s releases", "text": "Each 2026 monthly spotlight now holds only the features Microsoft released or updated that month, so January is January’s news and December is the latest. Every spotlight is renamed to match." },
+    { "title": "Close a game without a popup", "text": "Press the x beside Resume game and Resume game shrinks to its play button while the x grows into Close this game. Press that to close the game, or press Escape to change your mind." },
+    { "title": "A tidier Home", "text": "The blue box is a little shorter with the introduction spread wider, the ! tile has more room from Pip, Today’s challenge is shorter, and there is less space above the footer." },
+    { "title": "A shorter Daily Challenge ready screen", "text": "It now says Today it’s a Prompt Pick puzzle and drops the lines about the clock and the picks. On a Prompt Pick day, a What makes a good prompt? link sits beside the four ingredients." },
+    { "title": "The check-in remembers how you use Copilot", "text": "In a later Knowledge Check-in your answer to how you use Copilot at the moment is already chosen. Keep it or change it. The packs made for you also stop repeating the same closing words." },
+    { "title": "The Feature Library, tidied", "text": "The page numbers now sit above the list, to the right of Show, and a feature no longer shows when it was introduced." },
+    { "title": "Perfect Score means the full score", "text": "The Perfect Score badge now asks for the full Speed Bonus, which means solving from the first hint in under 3 seconds, so its description is true." },
+    { "title": "Smaller tweaks", "text": "The L and the A in the top bar name have a little more space, and the footer name is no longer in italics." }
   ],
   "microsoft": [
     { "name": "Autopilot", "description": "An always-on digital teammate for Microsoft 365. Give it a name, a role and a goal and it works in the background under its own governed identity.", "when": "In preview from June 2026", "link": "https://learn.microsoft.com/en-us/microsoft-scout/overview" },
@@ -22,6 +24,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.5", "date": "2026-12-07", "notes": ["Prompt Pick prompts are harder to tell apart, the demo is easier to follow, and the Knowledge Check-in asks fewer and clearer questions."] },
     { "version": "1.8.4", "date": "2026-12-07", "notes": ["Your work is one short row on Your profile, Governance & Security looks like the other pathways, and you can review your Knowledge Check-in answers."] },
     { "version": "1.8.3", "date": "2026-12-07", "notes": ["A clearer message on the locked Play tab."] },
     { "version": "1.8.2", "date": "2026-12-07", "notes": ["Home is calmer: the letter tiles, Pip and his speech bubble hold still."] },

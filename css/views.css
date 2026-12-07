@@ -5,15 +5,15 @@
    the copy column always stops short of Pip's area, and the headline is sized to the column it sits in. */
 .hero { position: relative; margin: 1.5rem 0 2.5rem; container: hero / inline-size; }
 .hero-pill {
-  position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 430px; container: pill / inline-size;
+  position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 385px; container: pill / inline-size;
   background: var(--blue); color: #fff; border-radius: 40px 999px 999px 40px;
-  padding: clamp(2rem, 5vw, 3.75rem) max(min(40%, 27rem), calc(min(36%, 390px) + 1.5% + 1.5rem)) clamp(2rem, 5vw, 3.75rem) clamp(1.5rem, 4.5vw, 4rem);
+  padding: clamp(1.75rem, 4.2vw, 3.1rem) max(min(40%, 27rem), calc(min(36%, 390px) + 1.5% + 1.5rem)) clamp(1.75rem, 4.2vw, 3.1rem) clamp(1.5rem, 4.5vw, 4rem);
 }
 .hero-pill .btn:focus-visible, .hero-pill a:focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--navy); }
 .hero-title { margin: 0 0 1.1rem; color: #fff; }
 .wm-hero { font-size: clamp(2.1rem, .6rem + 7vw, 5.6rem); }
 @supports (width: 1cqw) { .wm-hero { font-size: min(5.6rem, 12.2cqw); } }
-.hero-lede { margin: 0 0 1.75rem; max-width: 34ch; font-size: clamp(1.05rem, .95rem + .5vw, 1.3rem); font-weight: 300; line-height: 1.5; color: #fff; }
+.hero-lede { margin: 0 0 1.5rem; max-width: 46ch; font-size: clamp(1.05rem, .95rem + .5vw, 1.3rem); font-weight: 300; line-height: 1.5; color: #fff; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .8rem; }
 .hero-art { position: absolute; right: 1.5%; top: 6%; bottom: 18px; width: min(36%, 390px); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 /* the hero holds still: the tiles, Pip and his speech bubble do not float. Only Pip's eyes (they blink) and his waving arm move. */
@@ -33,12 +33,12 @@
 .ft1 { background: var(--yellow); color: var(--navy); left: 2%; top: 10%; transform: rotate(-12deg); }
 .ft2 { background: var(--pink); color: #000; right: 4%; top: 4%; transform: rotate(10deg); }
 .ft3 { background: var(--green); color: var(--navy); right: 0; top: 46%; transform: rotate(-6deg); }
-.ft4 { background: #fff; color: var(--blue); left: 6%; top: 52%; transform: rotate(8deg); }
+.ft4 { background: #fff; color: var(--blue); left: -1%; top: 52%; transform: rotate(8deg); }
 
 .daily-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; overflow: hidden; border-radius: var(--r-xl); margin-bottom: 1rem; }
-.daily-main { padding: clamp(1.4rem, 3vw, 2.4rem); }
+.daily-main { padding: clamp(1.25rem, 2.4vw, 1.9rem) clamp(1.4rem, 3vw, 2.4rem); }
 .daily-main h2 { margin-bottom: .4rem; }
-.daily-msg { display: flex; gap: .6rem; align-items: flex-start; max-width: 56ch; margin: .75rem 0 0; }
+.daily-msg { display: flex; gap: .6rem; align-items: flex-start; max-width: 66ch; margin: .75rem 0 0; }
 .daily-msg > .ic { flex: none; margin-top: .12rem; }
 .daily-msg > span { min-width: 0; }
 .weekend-note { display: flex; gap: .6rem; align-items: flex-start; max-width: 56ch; margin: .9rem 0 0; padding: .7rem 1rem; border-radius: var(--r-md); background: var(--blue-10); border-left: 6px solid var(--blue); color: var(--navy); font-weight: 500; line-height: 1.45; }
@@ -47,7 +47,7 @@
 .weekend-card .weekend-note { max-width: none; margin: 1rem 0 0; }
 .weekend-card .next-daily { margin-top: 1rem; }
 .weekend-card .btn-row { margin-top: 1.25rem; }
-.daily-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem 2.75rem 2rem 5rem; background: var(--yellow-10); border-radius: 999px 0 0 999px; }
+.daily-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.4rem 2.75rem 1.4rem 5rem; background: var(--yellow-10); border-radius: 999px 0 0 999px; }
 .streak-big { display: flex; flex-direction: column; align-items: center; line-height: 1; font-family: var(--font-head); color: var(--navy); }
 .streak-big strong { font-size: 3.6rem; font-weight: 900; display: block; margin: .15rem 0; }
 .streak-big .ic { color: var(--grey-50); }
@@ -79,6 +79,11 @@
 .peek-big { font: 900 clamp(1.2rem, 3.4vw + .35rem, 1.7rem)/1.15 var(--font-head); color: var(--navy); overflow-wrap: anywhere; }
 .peek-big small { font-size: 1rem; font-weight: 700; margin: 0; }
 .peek-ring { flex-direction: row; align-items: center; gap: 1rem; }
+.peek-text { display: grid; gap: .45rem; min-width: 0; }
+/* the Home page ends closer to the footer */
+.home-page .peek { margin-bottom: 0; }
+.main:has(.home-page) { padding-bottom: 2.25rem; }
+body:has(.home-page) .site-footer { margin-top: 2.25rem; }
 
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
 .steps li { background: var(--c-tint); border-radius: var(--r-lg); padding: 1.5rem; }
@@ -276,6 +281,7 @@
   .pip-bubble-ic { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
   .float-tile { width: 40px; height: 48px; font-size: 1.2rem; border-radius: 12px; }
   .daily-card { grid-template-columns: 1fr; }
+  .peek-ring { gap: .75rem; }   /* the label of the Collection card (a long word in capitals) fits beside its ring at the largest text size */
   .daily-side { border-radius: 0 0 var(--r-xl) var(--r-xl); padding: 1.5rem; flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
   .result-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pip" "main" "score" "notes"; border-radius: 36px; }
   .result-pip { display: flex; justify-content: center; }
@@ -371,7 +377,10 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .tl-key-n { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--c); color: var(--c-ink); font: 800 .72rem var(--font-head); }
 .tl-note { margin: .6rem 0 0; }
 /* the Feature Library's page numbers */
-.pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .6rem; margin: 1.4rem 0 .25rem; }
+.pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .6rem; margin: 0; }
+/* the filters and the page numbers share one row: the numbers sit to the right of the Show box */
+.book-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.25rem; margin: 1.25rem 0 .5rem; }
+.book-bar .pager { margin-left: auto; }
 .pager[hidden] { display: none; }
 .pg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
 .pg-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 .6rem; border: 2px solid var(--navy-10); border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 800 .95rem var(--font-head); cursor: pointer; transition: border-color .15s, background-color .15s; }
@@ -407,6 +416,9 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .howto-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; }
 .howto-steps .step-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: var(--c-ink); font: 800 .9rem var(--font-head); }
 .howto-steps h3 { margin: 0; font-size: 1rem; }
+.howto-link { display: inline-flex; align-items: center; gap: .3rem; margin: 0; padding: 0; border: 0; background: none; color: var(--blue); font: 700 inherit var(--font-head); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.howto-link:hover { text-decoration-thickness: 2px; }
+.howto-link:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; border-radius: 4px; }
 .howto-steps p { margin: .1rem 0 0; }
 .howto-card { margin-top: 1rem; padding: 1rem 1.1rem; border-radius: var(--r-md); background: var(--blue-10); }
 .howto-h { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font-size: 1.1rem; }

@@ -98,7 +98,7 @@
         opts.push({ id: NONE, name: S.first ? A.none.first : all ? A.none.again : A.none.later, text: '', exclusive: true, prev: false });
         return Object.assign(base, { type: 'multi', opts, again: all });
       }
-      if (qid === 'self') return Object.assign(base, { type: 'single', opts: A.self.map((o) => ({ id: o.id, name: o.name, text: '', exclusive: false })) });
+      if (qid === 'self') return Object.assign(base, { type: 'single', prev: S.prevSelf, hint: S.prevSelf && t.hintPrev ? `${t.hint} ${t.hintPrev}` : t.hint, opts: A.self.map((o) => ({ id: o.id, name: o.name, text: '', exclusive: false, last: o.id === S.prevSelf })) });
       return Object.assign(base, { type: 'multi', optional: true, max: A.maxGoals, opts: goalsFor(S).map((g) => ({ id: g.id, name: g.name, text: '', exclusive: false })) });
     }
     const q = bankMap()[qid];
@@ -143,7 +143,7 @@
     const b = run.base, work = workOf(run.work);
     return {
       first: !b, work: work.ids.slice(), itOn: work.pathway === 'it',
-      prevStage: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, allPrev: !!b && cfg().exp.every((e) => b.exp.includes(e.id)),
+      prevStage: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, prevSelf: b && selfOf(b.self) ? b.self : '', allPrev: !!b && cfg().exp.every((e) => b.exp.includes(e.id)),
       step: 'exp', exp: b ? b.exp.slice() : [], newExp: [], again: [], capExp: 0, self: '', selfCap: lastStage(), cap: 0, floor: 0, goals: [],
       lad: null, it: null, asked: [], log: [], valid: 0
     };
@@ -357,7 +357,10 @@
     if (!run.cur || run.cur.id !== qid || !samePerm(run.cur.order, ids)) run.cur = { id: qid, order: sp.kind === 'scenario' ? shuffle(ids, seeded(run.id + ':o:' + qid)) : ids };
     const byOpt = {}; sp.opts.forEach((o) => { byOpt[o.id] = o; });
     if (run.pre && run.pre.id !== qid) run.pre = null;
-    return Object.assign({}, sp, { id: qid, n: S.valid + 1, progress: r2(S.valid / (S.valid + estLeft(S))), last: isLast(S, qid), first: S.first, opts: run.cur.order.map((id) => byOpt[id]), pre: run.pre });
+    /* pick: what is chosen when the question opens. The answer given in this run when the player came back to it, otherwise (how they use Copilot, in a later check-in) the answer from the last check-in, which they can keep or change; the hint only says it is already chosen when that is so */
+    const mine = run.pre && run.pre.id === qid, pick = mine ? run.pre.v.slice() : sp.prev ? [sp.prev] : [];
+    if (mine && sp.prev) sp.hint = cfg().ask.self.hint;
+    return Object.assign({}, sp, { id: qid, pick, n: S.valid + 1, progress: r2(S.valid / (S.valid + estLeft(S))), last: isLast(S, qid), first: S.first, opts: run.cur.order.map((id) => byOpt[id]), pre: run.pre });
   }
   /* ids: the options chosen (their ids). unsure: "I'm not sure", for a scenario. Returns { ok: true } or { error } ('none': nothing chosen, 'many', 'exclusive', 'bad'). */
   function answer(run, ids, unsure) {
@@ -548,13 +551,13 @@
       return arrange(items.map((it) => (it.kind === 'feature' ? it : Object.assign({}, it, { feature: have.has(it.feature) ? it.feature : '' }))), tag);
     };
     const defs = [];
-    /* a pack's blurb says what kind of content is in it, and never names a feature: "{with}" becomes what its puzzles are made of ("with matching scenarios and prompts") */
+    /* a pack's blurb says what the pack is for and never names a feature. No two packs of one result end alike, and only one (the taste of the next pathway) mentions the mix of puzzles: "{mix}" becomes the kinds of puzzle it really holds ("with Feature Hunt, Scenario Match and Prompt Pick puzzles", or just "with Feature Hunt puzzles" when that is all it has) */
     const make = (order, id, name, blurb, color, icon, rows, prompts) => {
       const items = lay(rows.map((x) => x.f), prompts, id);
       if (rows.length < 2 || items.length < 4) return;
       rows.forEach((x) => used.add(x.f.id));
-      const parts = [items.some((it) => it.kind === 'match') ? 'scenarios' : '', items.some((it) => it.kind === 'prompt') ? 'prompts' : ''].filter(Boolean);
-      defs.push({ order, mass: rows.reduce((s, x) => s + x.s, 0), pack: { id, name, blurb: blurb.replace('{with}', parts.length ? `with matching ${names(parts)}` : 'with matching puzzles'), color, icon, items, ordered: true } });
+      const kinds = ['Feature Hunt', items.some((it) => it.kind === 'match') ? 'Scenario Match' : '', items.some((it) => it.kind === 'prompt') ? 'Prompt Pick' : ''].filter(Boolean);
+      defs.push({ order, mass: rows.reduce((s, x) => s + x.s, 0), pack: { id, name, blurb: blurb.replace('{mix}', `with ${names(kinds)} puzzles`), color, icon, items, ordered: true } });
     };
     /* whether the features at the top of a list are ones the player has not tried at all (and no question showed room to grow in, and none is one they asked to look at again) */
     const fresh = (rows) => rows.slice(0, 2).every((x) => !miss[x.f.id] && x.g >= 0.9 && !revisit.has(x.f.id));
@@ -566,14 +569,14 @@
     /* 2. what is left in their own pathway */
     const inPath = ranked.filter((x) => x.f.pathway === cur && x.g >= 0.5).length, total = lib.features.filter((f) => f.pathway === cur).length;
     const own = pick((x) => x.f.pathway === cur, 5, 0.5), broad = inPath / Math.max(1, total) >= 0.6;
-    if (own.length >= 2) make(2, 'mfy-now', broad ? `Start with ${here.name}` : `Build up ${here.name}`, broad ? 'A first look at the features in your own pathway, {with}.' : `Features in your own pathway that ${fresh(own) ? 'you haven\u2019t tried yet' : 'are worth a closer look'}, {with}.`, here.color, here.icon, own, promptsFor(feats(own), stage <= 1 ? 2 : 1, 'np'));
+    if (own.length >= 2) make(2, 'mfy-now', broad ? `Start with ${here.name}` : `Build up ${here.name}`, broad ? 'A first look at the features in your own pathway.' : `Features in your own pathway that ${fresh(own) ? 'you haven\u2019t tried yet' : 'deserve a second look'}.`, here.color, here.icon, own, promptsFor(feats(own), stage <= 1 ? 2 : 1, 'np'));
     /* 3. a taste of the next pathway, once there is little left in their own */
-    if (nxt && inPath <= 4) { const rows = pick((x) => x.f.pathway === nxt, 5, 0.5); if (rows.length >= 2) make(3, 'mfy-next', `A taste of ${next.name}`, 'A first look at the next learning pathway, {with}.', next.color, next.icon, rows, promptsFor(feats(rows), 1, 'xp')); }
+    if (nxt && inPath <= 4) { const rows = pick((x) => x.f.pathway === nxt, 5, 0.5); if (rows.length >= 2) make(3, 'mfy-next', `A taste of ${next.name}`, 'A first look at the next learning pathway, {mix}.', next.color, next.icon, rows, promptsFor(feats(rows), 1, 'xp')); }
     /* 4. the features for their work and goals */
     const job = pick((x) => x.f.pathway !== 'it' && (x.f.pathway === cur || x.f.pathway === nxt) && care(x.f) >= 0.4, 5, 0.4, (x) => x.s * fit(x.f));
-    if (job.length >= 3) make(4, 'mfy-role', work.pack, `Features that suit the kind of work you do${a.goals.length ? ' and the goals you chose' : ''}, {with}.`, 'purple', 'user', job, promptsFor(feats(job), 1, 'rp'));
+    if (job.length >= 3) make(4, 'mfy-role', work.pack, `Features that suit the kind of work you do${a.goals.length ? ' and the goals you chose' : ''}.`, 'purple', 'user', job, promptsFor(feats(job), 1, 'rp'));
     /* 5. the IT, security and admin features, for someone whose work switches that pathway on */
-    if (itOn) { const rows = pick((x) => x.f.pathway === 'it', 5, 0.5); if (rows.length >= 2) make(5, 'mfy-it', 'Govern Copilot with confidence', `Features for managing, securing and governing Copilot that ${fresh(rows) ? 'you haven\u2019t met yet' : 'are worth a closer look'}, {with}.`, pathOf('it').color, pathOf('it').icon, rows, []); }
+    if (itOn) { const rows = pick((x) => x.f.pathway === 'it', 5, 0.5); if (rows.length >= 2) make(5, 'mfy-it', 'Govern Copilot with confidence', `Features for managing, securing and governing Copilot, ${fresh(rows) ? 'most of them new to you' : 'worth a closer look'}.`, pathOf('it').color, pathOf('it').icon, rows, []); }
 
     let list = defs;
     if (list.length > 4) list = list.slice().sort((x, y) => y.mass - x.mass).slice(0, 4);
@@ -581,7 +584,7 @@
     if (!list.length) {
       /* no real gap: a stretch pack of the best-scoring features of their own pathway and the next */
       const rows = ranked.filter((x) => x.f.pathway === cur || x.f.pathway === nxt || (itOn && x.f.pathway === 'it')).slice(0, 4);
-      make(6, 'mfy-stretch', 'Keep stretching', `Your answers were strong, so here are puzzles and scenarios from ${nxt ? 'the next pathway' : 'your own pathway'} to push you further.`, (nxt ? next : here).color, (nxt ? next : here).icon, rows, promptsFor(feats(rows), 1, 'sp'));
+      make(6, 'mfy-stretch', 'Keep stretching', `Your answers were strong, so here is a stretch from ${nxt ? 'the next pathway' : 'your own pathway'} to push you further.`, (nxt ? next : here).color, (nxt ? next : here).icon, rows, promptsFor(feats(rows), 1, 'sp'));
       list = defs;
     }
     return list.map((x) => x.pack);

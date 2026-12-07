@@ -286,8 +286,7 @@
         <h2 id="ip-h">You have a ${K().name} game in progress</h2>
         <p>Round <strong>${run.i + 1}</strong> of ${run.ids.length}${focus ? ` \u00B7 ${focus}` : ''} \u00B7 ${plural(run.points, 'point')} so far</p>
       </div>
-      <div class="ip-actions"><button class="btn btn-primary ip-go" type="button" data-action="pl-resume">${FD.icon('play', { size: 20 })}Resume game</button>
-        <button class="ip-close" type="button" data-action="pl-discard" aria-label="Close the game in progress" title="Close the game in progress">${FD.icon('x', { size: 18 })}</button></div></section>`;
+      <div class="ip-actions">${ui.ipButtons('pl-resume', 'pl-discard')}</div></section>`;
   }
 
   /* the dropdowns (each one can tick several). Prompt Pick: learning pathways, and the features inside them. Scenario Match: learning pathways.
@@ -389,9 +388,8 @@
     show();
     ui.scrollTop();
   }
-  /* the x beside Resume game closes the game in progress (it asks first) and the bar goes */
-  ui.actions['pl-discard'] = async () => {
-    if (!(await ui.confirm('Close this game?', 'Your game in progress will be closed and the bar will go. Rounds you\u2019ve already answered keep their XP.', 'Close game', true))) return;
+  /* the x beside Resume game opens "Close this game" (see ui.ipButtons in js/94-view-modes.js); pressing that closes the game and the bar goes */
+  ui.actions['pl-discard'] = () => {
     FD.store.clearActive(Q().key); lab.run = null; setup(lab.main);
     const h = lab.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
   };

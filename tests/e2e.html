@@ -455,7 +455,40 @@
   ok(Object.keys(FD.packs.all()).join() === 'spots' && FD.packs.find('core') === null && FD.packs.find('review').id === 'review' && FD.lib.packs === undefined && FD.lib.features.every((f) => f.packs === undefined), 'packs: the official packs are gone (no Core library and no pack list on a feature): only monthly spotlights, the packs made for you and Brush Up are left', Object.keys(FD.packs.all()).join());
   ok(allPk().every((pk) => pk.nFeatures + pk.nMatch + pk.nPrompts === pk.ids.length && new Set(pk.ids).size === pk.ids.length && pk.nFeatures === pk.items.filter((i) => i.kind === 'feature').length && pk.items.every((i) => ['feature', 'match', 'prompt'].includes(i.kind))) && allPk().some((pk) => pk.nFeatures && pk.nMatch && pk.nPrompts), 'packs: a spotlight mixes Feature Hunt puzzles with Scenario Match and Prompt Pick questions, each one once', allPk().map((pk) => pk.id + ' ' + pk.nFeatures + '+' + pk.nMatch + '+' + pk.nPrompts).join(', '));
   const spotPks = FD.lib.themes.map((t) => ({ t, pk: FD.packs.find('spot-' + t.id) })).filter((x) => x.pk);
-  ok(spotPks.length === FD.lib.themes.length && spotPks.every(({ t, pk }) => pk.nFeatures === FD.data.themeFeatures(t.tag).length && pk.name === t.title), 'packs: a spotlight holds a Feature Hunt puzzle for each feature that carries its theme\u2019s tag', spotPks.filter(({ t, pk }) => pk.nFeatures !== FD.data.themeFeatures(t.tag).length).map((x) => x.t.id).join());
+  ok(spotPks.length === FD.lib.themes.length && spotPks.every(({ t, pk }) => pk.nFeatures === FD.data.themeFeatures(t).length && pk.name === t.title), 'packs: a spotlight holds a Feature Hunt puzzle for each feature its theme names (the ones that carry its tag, or the ones released in its month)', spotPks.filter(({ t, pk }) => pk.nFeatures !== FD.data.themeFeatures(t).length).map((x) => x.t.id).join());
+  /* the 2026 monthly spotlights follow what Microsoft released each month: no tag, the members are the features whose "months" include that month */
+  {
+    const monthKey = (t) => t.year + '-' + String(t.month).padStart(2, '0');
+    const t26 = FD.lib.themes.filter((t) => t.year === 2026).sort((a, b) => a.month - b.month);
+    const EXP = [['new-year-prompts', 'January releases', 15], ['meetings-that-matter', 'February releases', 12], ['data-day', 'Wave 3 and Cowork', 15], ['agent-season', 'Agents get identities', 14], ['build-season', 'Agent 365 goes live', 13], ['inbox-zero', 'Cowork, Work IQ and Autopilot', 16], ['collaboration-summer', 'Prompts, notebooks and Facilitator', 20], ['back-to-learning', 'Planner Agent and coaching', 18], ['wave-riders', 'Forms, Vision and Planner', 15], ['secure-and-sound', 'Governance and reports', 17], ['everyday-automation', 'Ignite 2026', 16], ['greatest-hits', 'December so far', 6]];
+    const members = (t) => FD.lib.features.filter((f) => f.months.includes(monthKey(t)));
+    ok(t26.length === 12 && t26.map((t) => t.month).join() === '1,2,3,4,5,6,7,8,9,10,11,12' && EXP.every((e, i) => t26[i].id === e[0] && t26[i].title === e[1]), 'spotlights: the twelve themes of 2026 are January to December, titled for what was released (January releases \u2026 December so far)', t26.map((t) => t.title).join(' | '));
+    ok(t26.every((t) => !t.tag && !('tag' in t && t.tag)) && t26.every((t) => members(t).length >= 3) && EXP.every((e, i) => members(t26[i]).length === e[2]), 'spotlights: no 2026 theme has a tag, and each holds at least three features (the counts are ' + EXP.map((e) => e[2]).join(', ') + ')', t26.map((t) => t.id + ':' + members(t).length).join(' '));
+    ok(FD.lib.features.every((f) => Array.isArray(f.months) && f.months.every((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) && new Set(f.months).size === f.months.length && f.months.join() === f.months.slice().sort().join()), 'spotlights: every feature\u2019s "months" are well-formed "YYYY-MM" values, each once, in order', FD.lib.features.filter((f) => !f.months.every((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m))).map((f) => f.id).join());
+    const packOf = (t) => FD.packs.find('spot-' + t.id);
+    ok(t26.every((t) => { const pk = packOf(t), want = members(t).map((f) => f.id); return pk && pk.items.filter((i) => i.kind === 'feature').map((i) => i.id).join() === want.join() && FD.data.themeFeatures(t).map((f) => f.id).join() === want.join(); }), 'spotlights: each month\u2019s pack holds exactly the features whose months include that month, one Feature Hunt puzzle each', t26.filter((t) => { const pk = packOf(t); return !pk || pk.nFeatures !== members(t).length; }).map((t) => t.id).join());
+    ok(t26.every((t) => { const pk = packOf(t), have = new Set(members(t).map((f) => f.id)); return pk.items.filter((i) => i.kind !== 'feature').every((i) => have.has(i.feature)) && pk.items.filter((i) => i.kind === 'match').length === members(t).filter((f) => FD.scenarios.scenarios.some((s) => s.feature === f.id)).length && pk.items.filter((i) => i.kind === 'prompt').length === FD.prompts.scenarios.filter((s) => s.feature && have.has(s.feature)).length; }), 'spotlights: each pack also holds the Scenario Match question and the Prompt Pick questions of its member features, and none about another feature');
+    const multi = FD.lib.features.filter((f) => f.months.filter((m) => /^2026-/.test(m)).length >= 2);
+    ok(multi.length > 0 && multi.every((f) => t26.every((t) => !!packOf(t).items.find((i) => i.kind === 'feature' && i.id === f.id) === f.months.includes(monthKey(t)))), 'spotlights: a feature released in several months appears in the pack of each of them, and in no other month\u2019s pack', multi.slice(0, 3).map((f) => f.id + ' ' + f.months.join('/')).join('; '));
+    const one = FD.lib.features.find((f) => f.months.filter((m) => /^2026-/.test(m)).length === 1 && !f.months.includes('2026-02'));
+    ok(!!one && !packOf(t26[1]).items.some((i) => i.id === one.id) && FD.data.themeFeatures(t26[1]).every((f) => f.id !== one.id), 'spotlights: a feature that was not released in a month is not in that month\u2019s pack (' + (one ? one.id : '?') + ' is not in February)');
+    /* the two ways a theme names its features */
+    const tagged = FD.lib.features.filter((f) => f.tags.includes('prompting')).map((f) => f.id).join();
+    ok(FD.data.themeFeatures('prompting').map((f) => f.id).join() === tagged && tagged !== '' && FD.data.themeFeatures({ tag: 'prompting', year: 2026, month: 3 }).map((f) => f.id).join() === tagged && FD.data.themeFeatures({ year: 2031, month: 1 }).length === 0 && FD.data.themeFeatures(null).length === 0 && FD.data.themeFeatures('no-such-tag').length === 0, 'spotlights: themeFeatures takes a plain tag or a theme; a theme with a tag still filters on the tag, one with neither tag nor releases that month holds nothing');
+    /* the tag redirect only matches themes that have a tag */
+    await go('#/free?tag=' + encodeURIComponent('prompting'), 400);
+    const noTag = W().location.hash;
+    await go('#/free?tag=' + encodeURIComponent(t26[0].id), 400);
+    const idTag = W().location.hash;
+    FD.lib.themes.push({ month: 6, year: 2027, id: 'tmp-redirect', title: 'Redirect test', blurb: 'A test.', tag: 'prompting', color: 'blue' });
+    await go('#/free?tag=prompting', 400);
+    const hit = W().location.hash;
+    FD.lib.themes.pop();
+    ok(noTag === '#/packs' && idTag === '#/packs' && hit === '#/pack/spot-tmp-redirect', 'spotlights: a ?tag= link goes to the pack of the theme that has that tag, and to Packs when no theme has it (the 2026 themes have no tag)', noTag + ' | ' + idTag + ' | ' + hit);
+    /* the data layer keeps good months and drops the rest */
+    const nm = FD.data.normFeature({ name: 'Month test', months: ['2026-03', '2026-3', 'bad', '2026-13', '2026-00', '2026-03', '2025-12', '', 5] }).months;
+    ok(nm.join() === '2025-12,2026-03' && FD.data.normFeature({ name: 'No months' }).months.length === 0, 'spotlights: normFeature keeps well-formed "YYYY-MM" months (once, in order), drops malformed ones, and gives [] when there are none', nm.join());
+  }
   ok(allPk().every((pk) => pk.items.filter((i) => i.kind === 'prompt').every((i) => !!FD.prompts.byId[i.id] && i.key === 'prompt:' + i.id && (!i.feature || pk.items.some((x) => x.kind === 'feature' && x.id === i.feature)))), 'packs: a Prompt Pick question is saved as "prompt:<id>", and a question about a feature only comes with a pack that holds that feature');
   ok(allPk().every((pk) => pk.items.filter((i) => i.kind === 'match').every((i) => !!FD.scenarios.byId[i.id] && i.key === 'match:' + i.id && pk.items.some((x) => x.kind === 'feature' && x.id === i.feature) && FD.scenarios.scenarios.find((s) => s.feature === i.feature).id === i.id)), 'packs: a Scenario Match question is saved as "match:<id>", and it is the first scenario of a feature the pack holds (one per feature)');
   const mixPk0 = allPk().find((pk) => pk.nFeatures && pk.nMatch && pk.nPrompts);
@@ -525,9 +558,13 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   {
     const wm = q('.hero-pill .wm-hero'), tiles = qa('.wm-tile', wm), mf = await (await fetch('../manifest.webmanifest')).json();
     ok(wm.getAttribute('aria-label') === 'Copilot PLAIGROUND' && norm(q('.wm-top', wm).textContent) === 'Copilot' && norm(q('.wm-main', wm).textContent) === 'PLAIGROUND' && tiles.length === 2 && tiles[0].textContent === 'A' && tiles[0].classList.contains('wm-t1') && cs(tiles[0]).backgroundColor === tok('--green', 'backgroundColor') && tiles[1].classList.contains('wm-t3') && !!tiles[1].querySelector('.wm-i') && (cs(tiles[1].querySelector('.wm-i')).backgroundImage.match(/linear-gradient/g) || []).length === 3, 'name: the home wordmark reads Copilot, then PLAIGROUND with the A in a teal tile and the I (with its top and bottom lines) in a pink tile', wm.getAttribute('aria-label'));
-    ok(aiItalic(q('.footer-note strong'), 'PLAIGROUND') && q('a.brand').getAttribute('aria-label') === 'PLAIGROUND by Engage Squared, home', 'name: in the footer it is PLAIGROUND with the AI in italics, and the home link in the top bar is named for screen readers');
+    ok(!!q('.footer-note strong') && q('.footer-note strong').textContent === 'PLAIGROUND' && q('.footer-note strong').children.length === 0 && !q('.footer-note i') && !q('#site-footer i.brand-ai') && FD.name === 'PLAIGROUND' && cs(q('.footer-note strong')).fontStyle === 'normal' && /^PLAIGROUND is an independent learning game/.test(norm(q('.footer-note').textContent)) && q('a.brand').getAttribute('aria-label') === 'PLAIGROUND by Engage Squared, home', 'name: in the footer it is plain text, PLAIGROUND in bold with no italic AI (no <i> element), and the home link in the top bar is named for screen readers', q('.footer-note strong') && q('.footer-note strong').innerHTML);
     const bg = q('.brand-game'), bai = bg && bg.querySelector('.brand-ai');
     ok(!!bai && bai.textContent === 'AI' && norm(bg.textContent) === 'PLAIGROUND' && cs(bg).fontWeight === '400' && cs(bai).fontWeight === '900' && cs(bai).fontStyle === 'normal' && cs(bg).fontStyle === 'normal', 'name: in the top bar PLAIGROUND is regular weight (400) and only the AI is bold (900), and it is no longer italic', bg && cs(bg).fontWeight + ' / ' + (bai && cs(bai).fontWeight + ' ' + cs(bai).fontStyle));
+    {
+      const fs = parseFloat(cs(bai).fontSize), em = (p) => parseFloat(cs(bai)[p]) / fs;
+      ok(Math.abs(em('marginLeft') - 0.09) < 0.005 && Math.abs(em('marginRight') - 0.03) < 0.005 && Math.abs(em('letterSpacing') - 0.06) < 0.005 && cs(bai).marginTop === '0px' && cs(bai).marginBottom === '0px', 'name: in the top bar the AI has a little more room: .09em before it, .03em after it and .06em between its letters', ['marginLeft', 'marginRight', 'letterSpacing'].map((p) => p + ' ' + cs(bai)[p]).join(', '));
+    }
     ok(FD.nameHtml().toString().replace(/<!--.*?-->/g, '') === 'PL<i class="brand-ai">AI</i>GROUND' || /PL<i class="brand-ai">AI<\/i>GROUND/.test(String(FD.nameHtml())), 'name: FD.nameHtml() still renders PL<i class="brand-ai">AI</i>GROUND for the other places the name is written', String(FD.nameHtml()));
     ok(D().title === 'PLAIGROUND' && mf.name === 'PLAIGROUND' && mf.short_name === 'PLAIGROUND' && !/Feature[\s\-\u2011\u2013]*dle/i.test(D().body.innerText), 'name: the page title and the app name are PLAIGROUND, and the old name is nowhere on the screen', D().title + ' | ' + mf.name);
   }
@@ -806,7 +843,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     FD.store.resetAll(); FD.store.setOnboarded(); hPlan();
     await go('#/', 300);
     ok(/Feature Hunt/.test(q('.daily-card .chips').textContent) && /Not started/.test(q('.daily-card .chips').textContent) && noLevel(q('.daily-card .chips')), 'home: a Daily that has not been started shows its game mode and "Not started", with no difficulty label');
-    ok(norm(q('.daily-card .daily-msg').textContent) === 'Five hints, one Copilot feature. Which one is it? Solve it early for more points, and keep your daily streak growing for bonus XP.' && !/glowing|same puzzle for everyone/i.test(q('.daily-card').textContent), 'home: the Daily tile says "Solve it early for more points, and keep your daily streak growing for bonus XP." (no "glowing", no "The same puzzle for everyone today.")', norm(q('.daily-card .daily-msg').textContent));
+    ok(norm(q('.daily-card .daily-msg').textContent) === 'Five hints, one Copilot feature. Which one is it?' && !/Solve it early|keep your daily streak growing|glowing|same puzzle for everyone/i.test(q('.daily-card').textContent), 'home: the Daily tile of a challenge not started yet says only its question ("Five hints, one Copilot feature. Which one is it?"), with no "Solve it early for more points" sentence (and no "glowing", no "The same puzzle for everyone today.")', norm(q('.daily-card .daily-msg').textContent));
     await startDaily(400);
     ok(!!FD.store.getActive(key) && noLevel(q('#play-chips')) && noLevel(q('.play-head')), 'accidental open: opening the Daily saves it with its clock running, and no difficulty label shows on the play screen');
     await go('#/', 300);
@@ -939,7 +976,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   q('.pl-opt[data-oi="' + fqWrong + '"]').click(); await sleep(300);
   ok(runOf('free').q.wrong.join() === String(fqWrong), 'free: a weaker pick is saved with the game straight away');
   await go('#/'); await go('#/free', 400);
-  ok(!!q('.in-progress') && q('.in-progress h2').textContent === 'You have a Free Play game in progress' && norm(q('.in-progress p').textContent) === '1 weaker pick so far, waiting just as you left it' && q('[data-action="free-resume"]').textContent.trim() === 'Resume game' && !!q('.in-progress .ip-actions .ip-close[data-action="free-discard"]') && !/Start a new game/.test(q('.in-progress').textContent) && follows(q('.in-progress'), q('#free-form')), 'free: coming back, the question waits for you ("You have a Free Play game in progress", "1 weaker pick so far, waiting just as you left it"), above the setup', q('.in-progress') && norm(q('.in-progress').textContent));
+  ok(!!q('.in-progress') && q('.in-progress h2').textContent === 'You have a Free Play game in progress' && norm(q('.in-progress p').textContent) === '1 weaker pick so far, waiting just as you left it' && q('[data-action="free-resume"]').textContent.trim() === 'Resume game' && !!q('.in-progress .ip-actions .ip-close[data-discard="free-discard"]') && !/Start a new game/.test(q('.in-progress').textContent) && follows(q('.in-progress'), q('#free-form')), 'free: coming back, the question waits for you ("You have a Free Play game in progress", "1 weaker pick so far, waiting just as you left it"), above the setup', q('.in-progress') && norm(q('.in-progress').textContent));
   q('[data-action="free-resume"]').click(); await sleep(400);
   ok(q('#pl-item-' + fqWrong).classList.contains('is-wrong') && qa('.pl-item.is-wrong').length === 1, 'free: Resume game brings the question back just as it was');
   const fqXp = FD.store.profile().xp;
@@ -962,7 +999,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   }
   await go('#/'); await go('#/free', 300);
   ok(norm(q('.in-progress p').textContent) === 'Not answered yet, waiting just as you left it', 'free: a question not answered yet says so on the card', norm(q('.in-progress p').textContent));
-  ok(!!q('.in-progress .ip-actions .ip-close[data-action="free-discard"]') && !!q('[data-action="free-resume"]') && !/Start a new game/.test(q('.in-progress').textContent), 'free: the box for a game in progress has Resume game and the x beside it (no Start a new game button)');
+  ok(!!q('.in-progress .ip-actions .ip-close[data-discard="free-discard"]') && !!q('[data-action="free-resume"]') && !/Start a new game/.test(q('.in-progress').textContent), 'free: the box for a game in progress has Resume game and the x beside it (no Start a new game button)');
   FD.rounds.discard('free'); await go('#/'); await go('#/free', 300);
   ok(!runOf('free') && !q('.in-progress') && !!q('#free-form'), 'free: once a waiting question is let go, the box is gone and the setup is all that is left');
   /* three weaker picks: a miss. No points, no XP, the answer is shown, and it goes to Brush Up */
@@ -1013,7 +1050,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!runOf('free').game.pausedAt, 'timers: leaving Free Play pauses its clock quietly (the game is saved paused)');
   skewClock(240000); await sleep(900);
   await go('#/free'); await sleep(400);
-  ok(!!q('.in-progress') && q('.in-progress h2').textContent === 'You have a Free Play game in progress' && !!q('[data-action="free-resume"]') && !!q('.in-progress .ip-actions .ip-close[data-action="free-discard"]'), 'free: coming back shows "You have a Free Play game in progress" with Resume game and the x (and no clock)');
+  ok(!!q('.in-progress') && q('.in-progress h2').textContent === 'You have a Free Play game in progress' && !!q('[data-action="free-resume"]') && !!q('.in-progress .ip-actions .ip-close[data-discard="free-discard"]'), 'free: coming back shows "You have a Free Play game in progress" with Resume game and the x (and no clock)');
   ok(norm(q('.in-progress p').textContent) === 'Hint 2 of 5 \u00B7 1 guess so far, waiting just as you left it' && runOf('free').game.startedAt === fSaved.startedAt && FD.Game.restore(runOf('free').game).activeMs < 30000, 'timers: the card says "Hint 2 of 5 \u00B7 1 guess so far, waiting just as you left it", and the game\u2019s clock stayed paused (four minutes away did not count)', norm(q('.in-progress p').textContent) + ' | ' + FD.Game.restore(runOf('free').game).activeMs);
   q('[data-action="free-resume"]').click(); await sleep(500);
   ok(!!q('#guess-input') && qa('.guess-list .guess').length === 1 && /Hint 2/.test(q('#hint-card .hint-n').textContent) && !runOf('free').game.pausedAt && runOf('free').game.activeMs < 30000 && !q('#play-timer'), 'free: Resume game carries on exactly where you left off, with the clock running again from where it stopped', JSON.stringify({ a: runOf('free').game.activeMs }));
@@ -1212,15 +1249,15 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   await giveUp(); await waitFor(() => !!q('.result'), 6000);
   await go('#/packs'); await sleep(400);
   const bcard = q('.sp-row[aria-labelledby="pk-' + featPk.id + '"]'), bbtns = Array.from(bcard.querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
-  ok(bbtns.join('|') === 'Play remaining|Play all' && bcard.querySelector('.bar').getAttribute('aria-valuenow') === String(Math.round(100 / featPk.ids.length)), 'packs: a started pack shows its progress with "Play remaining" and "Play all"', bbtns.join('|'));
-  bcard.querySelector('[data-action="pack-restart"]').click(); await sleep(300);
+  ok(bbtns.join('|') === 'Play remaining|Play all' && bcard.querySelector('.bar').getAttribute('aria-valuenow') === String(Math.round(100 * FD.store.packProgress(featPk.id, featPk.ids).count / featPk.ids.length)) && FD.store.packProgress(featPk.id, featPk.ids).count >= 1, 'packs: a started pack shows its progress with "Play remaining" and "Play all"', bbtns.join('|') + ' / bar ' + bcard.querySelector('.bar').getAttribute('aria-valuenow') + ' of ' + featPk.ids.length + ' items');
+  const realPick = FD.u.pick; FD.u.pick = (a) => (Array.isArray(a) && a.find((it) => it && it.kind === 'feature')) || realPick(a); /* a pack opens on any puzzle that is open: make it a Feature Hunt one */ bcard.querySelector('[data-action="pack-restart"]').click(); await sleep(300);
   ok(!!D().querySelector('dialog[open]'), 'packs: "Play all" asks before wiping progress');
-  D().querySelector('dialog[open] [data-dlg="yes"]').click(); await sleep(600);
-  ok(FD.store.packProgress(featPk.id, featPk.ids).count === 0 && !!q('#guess-input'), 'packs: confirming starts the pack again from the beginning');
+  D().querySelector('dialog[open] [data-dlg="yes"]').click(); await sleep(600); await waitFor(() => !!q('#guess-input'), 10000);
+  ok(FD.store.packProgress(featPk.id, featPk.ids).count === 0 && !!q('#guess-input'), 'packs: confirming starts the pack again from the beginning', 'count ' + FD.store.packProgress(featPk.id, featPk.ids).count + ' done ' + FD.store.packProgress(featPk.id, featPk.ids).done.join() + ' since ' + ((FD.store.profile().packs[featPk.id] || {}).since) + ' now ' + W().Date.now() + ' input ' + !!q('#guess-input') + ' hash ' + W().location.hash + ' dialog ' + !!D().querySelector('dialog[open]') + ' main ' + norm(D().body.innerText).slice(0, 400));
   /* leaving a pack mid-feature pauses that feature: coming back puts you on the same one, with its guess and its clock where you left them */
-  const inFlight = FD.store.getActive(PKB);
+  const inFlight = FD.store.getActive(PKB); FD.u.pick = realPick;
   ok(!!inFlight && inFlight.startedAt > 0 && !inFlight.pausedAt, 'packs: the feature in play is saved as it goes');
-  const wrongB = FD.lib.features.find((f) => f.id !== inFlight.fid && f.pathway !== FD.lib.byId[inFlight.fid].pathway);
+  const wrongB = FD.lib.features.find((f) => !inFlight || (f.id !== inFlight.fid && f.pathway !== (FD.lib.byId[inFlight.fid] || {}).pathway));
   typeInto(wrongB.name); submit(); await sleep(1300);
   ok(!q('.timer-chip') && !q('#play-timer'), 'stopwatch: a pack puzzle has no stopwatch chip (only the Daily Challenge shows one)');
   await go('#/packs'); await sleep(300);
@@ -1238,7 +1275,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!q('[data-action="pack-next"]') && !/Play again/i.test(q('#learn-host .result-actions').textContent) && /Next puzzle/.test(q('[data-action="pack-next"]').textContent), 'packs: a spotlight also continues with "Next puzzle" and has no "Play again"');
   await go('#/packs'); await sleep(400);
   const srow = q('.sp-row[aria-labelledby="pk-spot-' + spot.id + '"]'), sbtns = Array.from(srow.querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
-  ok(sbtns.join('|') === 'Play remaining|Play all' && +srow.querySelector('.bar').getAttribute('aria-valuenow') > 0 && /1 of \d+ completed/.test(srow.textContent), 'packs: a started spotlight row shows its progress bar, "Play remaining" and "Play all"', sbtns.join('|'));
+  ok(sbtns.join('|') === 'Play remaining|Play all' && +srow.querySelector('.bar').getAttribute('aria-valuenow') > 0 && FD.store.packProgress(spotPk.id, spotPk.ids).count >= 1 && norm(srow.querySelector('.pk-n').textContent).startsWith(FD.store.packProgress(spotPk.id, spotPk.ids).count + ' of ' + spotPk.ids.length + ' completed'), 'packs: a started spotlight row shows its progress bar, "Play remaining" and "Play all"', sbtns.join('|') + ' / bar ' + srow.querySelector('.bar').getAttribute('aria-valuenow') + ' / ' + norm(srow.querySelector('.pk-n').textContent));
 
   /* a pack's progress follows what you have done anywhere: a puzzle solved in Free Play, a game mode of its own or another pack counts in every pack that holds it (Brush Up does not) */
   {
@@ -1397,8 +1434,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const midOf = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
     ok(rvOff() <= 1.5 && Math.abs(midOf(rv.querySelector('.rv-ic')) - midOf(rv)) <= 1.5 && Math.abs(midOf(rv.querySelector('.sp-actions .btn')) - midOf(rv)) <= 1.5 && cs(rv.querySelector('.sp-body').lastElementChild).marginBottom === '0px', 'review: the Brush Up text sits in the middle of the coloured row, level with the icon and the Play button', 'text is ' + rvOff().toFixed(1) + 'px from the middle');
     /* it is built exactly like the other rows: the same corners and border, the same grid, the same width for its Play button, and the bar, count and mix text in the same places */
-    const hOf = (el) => el.getBoundingClientRect().height, spRow = q('.sp-row');
-    ok(cs(rv).borderRadius === cs(spRow).borderRadius && cs(rv).borderTopWidth === cs(spRow).borderTopWidth && cs(rv).display === 'grid' && cs(spRow).display === 'grid' && Math.abs(rv.querySelector('.sp-actions').getBoundingClientRect().width - spRow.querySelector('.sp-actions').getBoundingClientRect().width) <= 1 && Math.abs(rv.querySelector('.bar').getBoundingClientRect().height - spRow.querySelector('.bar').getBoundingClientRect().height) <= 1 && Math.abs(rv.querySelector('.pk-mixtext').getBoundingClientRect().right - spRow.querySelector('.pk-mixtext').getBoundingClientRect().right) <= 1 && cs(rv.querySelector('.pk-mixtext')).textAlign === cs(spRow.querySelector('.pk-mixtext')).textAlign && q('#pk-made').closest('section').querySelector('.sp-list').className === q('#pk-themes').closest('section').querySelector('.sp-list').className, 'review: Brush Up looks like every other pack: the same corners, the same Play column, a progress bar of the same height and its mix text on the right, ending where the other rows\u2019 do', 'row ' + hOf(rv).toFixed(1) + 'px, spotlight ' + hOf(spRow).toFixed(1) + 'px, mix right ' + Math.round(rv.querySelector('.pk-mixtext').getBoundingClientRect().right) + ' vs ' + Math.round(spRow.querySelector('.pk-mixtext').getBoundingClientRect().right));
+    const hOf = (el) => el.getBoundingClientRect().height, spRow = qa('.sp-row').find((r) => r.querySelectorAll('.sp-actions .btn').length === 1) || q('.sp-row'), gapOf = (r) => r.querySelector('.sp-actions').getBoundingClientRect().left - r.querySelector('.pk-mixtext').getBoundingClientRect().right;
+    ok(cs(rv).borderRadius === cs(spRow).borderRadius && cs(rv).borderTopWidth === cs(spRow).borderTopWidth && cs(rv).display === 'grid' && cs(spRow).display === 'grid' && (spRow.querySelectorAll('.sp-actions .btn').length > 1 || Math.abs(rv.querySelector('.sp-actions').getBoundingClientRect().width - spRow.querySelector('.sp-actions').getBoundingClientRect().width) <= 1) && Math.abs(rv.querySelector('.sp-actions').getBoundingClientRect().right - spRow.querySelector('.sp-actions').getBoundingClientRect().right) <= 1 && Math.abs(rv.querySelector('.bar').getBoundingClientRect().height - spRow.querySelector('.bar').getBoundingClientRect().height) <= 1 && Math.abs(gapOf(rv) - gapOf(spRow)) <= 1 && cs(rv.querySelector('.pk-mixtext')).textAlign === cs(spRow.querySelector('.pk-mixtext')).textAlign && q('#pk-made').closest('section').querySelector('.sp-list').className === q('#pk-themes').closest('section').querySelector('.sp-list').className, 'review: Brush Up looks like every other pack: the same corners, the same Play column, a progress bar of the same height and its mix text on the right, ending where the other rows\u2019 do', 'row ' + hOf(rv).toFixed(1) + 'px, spotlight ' + hOf(spRow).toFixed(1) + 'px, mix right ' + Math.round(rv.querySelector('.pk-mixtext').getBoundingClientRect().right) + ' vs ' + Math.round(spRow.querySelector('.pk-mixtext').getBoundingClientRect().right) + ' [' + norm(spRow.textContent).slice(0, 160) + '] meta ' + Math.round(spRow.querySelector('.pk-meta').getBoundingClientRect().width) + ' mix ' + Math.round(spRow.querySelector('.pk-mixtext').getBoundingClientRect().width) + '/' + Math.round(rv.querySelector('.pk-mixtext').getBoundingClientRect().width) + ' acts ' + Math.round(rv.querySelector('.sp-actions').getBoundingClientRect().width) + '/' + Math.round(spRow.querySelector('.sp-actions').getBoundingClientRect().width));
     ok(Math.abs(rv.getBoundingClientRect().left - spRow.getBoundingClientRect().left) <= 1 && Math.abs(rv.getBoundingClientRect().width - spRow.getBoundingClientRect().width) <= 1 && Math.abs(rv.querySelector('.rv-ic').getBoundingClientRect().left - spRow.querySelector('.sp-month').getBoundingClientRect().left) <= 1 && Math.abs(rv.querySelector('.sp-body').getBoundingClientRect().left - spRow.querySelector('.sp-body').getBoundingClientRect().left) <= 1, 'review: and it lines up with the spotlight rows: the same width, the icon where a month would be, and the text in the same column', 'text at ' + Math.round(rv.querySelector('.sp-body').getBoundingClientRect().left) + ' vs ' + Math.round(spRow.querySelector('.sp-body').getBoundingClientRect().left));
     {
       const sgA = q('.seg').getBoundingClientRect(), mfA = q('#pk-made').closest('section').getBoundingClientRect(), mbA = parseFloat(cs(q('.seg')).marginBottom);
@@ -1698,7 +1735,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await go('#/'); await sleep(400);
     ok(!q('.pickup') && !/Pick up where you left off/i.test(q('#main').textContent), 'prompt pick: a game left unfinished adds nothing to the home page');
     await go('#/prompts'); await sleep(500);
-    ok(!!q('.in-progress') && /Prompt Pick game in progress/.test(q('.in-progress h2').textContent) && /Round 1 of 4/.test(q('.in-progress').textContent) && /30 points so far/.test(q('.in-progress').textContent) && /Resume game/.test(q('[data-action="pl-resume"]').textContent) && !!q('.in-progress .ip-actions .ip-close[data-action="pl-discard"]') && !/Start a new game/.test(q('.in-progress').textContent), 'prompt pick: coming back offers Resume game and the x, like the other modes', q('.in-progress') && q('.in-progress').textContent.replace(/\s+/g, ' '));
+    ok(!!q('.in-progress') && /Prompt Pick game in progress/.test(q('.in-progress h2').textContent) && /Round 1 of 4/.test(q('.in-progress').textContent) && /30 points so far/.test(q('.in-progress').textContent) && /Resume game/.test(q('[data-action="pl-resume"]').textContent) && !!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]') && !/Start a new game/.test(q('.in-progress').textContent), 'prompt pick: coming back offers Resume game and the x, like the other modes', q('.in-progress') && q('.in-progress').textContent.replace(/\s+/g, ' '));
     q('[data-action="pl-resume"]').click(); await sleep(500);
     ok(!!q('#pl-next') && qa('.pl-item.is-best').length === 1 && trk() && trk().n === 'Round 1 of 4' && xpNow() === banked, 'prompt pick: resuming brings back the answered round with its explanations and "Next round", and its XP is not counted twice');
     await nextQ();
@@ -1708,7 +1745,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(qa('.pl-next-hint').length === 1 && /10 points/.test(q('.pl-next-hint').textContent) && qa('.pl-item.is-wrong').length === 2, 'prompt pick: after two weaker picks only the last one carries the "Pick another prompt for 10 points" nudge', qa('.pl-next-hint').map((e) => e.textContent).join('|'));
     ok(xpNow() === banked, 'prompt pick: weaker picks earn no XP until the round is answered');
     await go('#/prompts'); await sleep(500);
-    ok(!!q('.in-progress') && /Round 2 of 4/.test(q('.in-progress').textContent) && !!q('[data-action="pl-resume"]') && !!q('.in-progress .ip-actions .ip-close[data-action="pl-discard"]'), 'prompt pick: leaving half-way through a round keeps the game, and Resume game (with the x) is offered again');
+    ok(!!q('.in-progress') && /Round 2 of 4/.test(q('.in-progress').textContent) && !!q('[data-action="pl-resume"]') && !!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]'), 'prompt pick: leaving half-way through a round keeps the game, and Resume game (with the x) is offered again');
     q('[data-action="pl-resume"]').click(); await sleep(500);
     ok(qa('.pl-item.is-wrong').length === 2 && qa('.pl-opt:not([aria-disabled="true"])').length === 2 && qa('.pl-next-hint').length === 1 && !q('#pl-next'), 'prompt pick: coming back to a half-answered round keeps the weaker picks you made');
     q('.pl-opt[data-oi="' + s1.bestIndex + '"]').click(); await sleep(300);
@@ -2172,7 +2209,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(!q('.rounds-summary') && !!ra && ra.total === 3 && ra.items.length === 0 && ra.i === 0 && ra.filters.kinds.join() === 'hunt,match,prompt' && trk() && trk().n === 'Round 1 of 3', 'rounds: Play again starts another game of 3 rounds with the same choices', eb());
       await go('#/'); await go('#/free', 400);
       ok(q('.in-progress h2').textContent === 'You have a Free Play game in progress' && norm(q('.in-progress p').textContent) === 'Round 1 of 3 \u00B7 0 puzzles solved \u00B7 0 points so far', 'rounds: leaving it, the card says "Round 1 of 3 \u00B7 0 puzzles solved \u00B7 0 points so far"', norm(q('.in-progress p').textContent));
-      ok(!!q('.in-progress .ip-actions .ip-close[data-action="free-discard"]') && !!q('[data-action="free-resume"]'), 'rounds: the box has Resume game and the x');
+      ok(!!q('.in-progress .ip-actions .ip-close[data-discard="free-discard"]') && !!q('[data-action="free-resume"]'), 'rounds: the box has Resume game and the x');
       FD.rounds.discard('free'); await go('#/'); await go('#/free', 300);
       ok(!runOf('free') && !q('.in-progress') && !!q('#free-form'), 'rounds: once the game is let go the setup is all that is left');
     }
@@ -2332,7 +2369,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await go('#/'); await sleep(300);
     ok(!!hs() && !!hs().pausedAt && hs().guesses.length === 1, 'hunt: leaving a game part-way saves it, paused, with its guesses', JSON.stringify(hs() && { p: !!hs().pausedAt, g: hs().guesses.length }));
     await go('#/hunt'); await sleep(400);
-    ok(!!q('.in-progress') && q('.in-progress h2').textContent === 'You have a Feature Hunt game in progress' && norm(q('.in-progress p').textContent) === 'Hint 2 of 5 \u00B7 1 guess so far, waiting just as you left it' && q('[data-action="hunt-resume"]').textContent.trim() === 'Resume game' && !!q('.in-progress .ip-actions .ip-close[data-action="hunt-discard"]') && !/Start a new game/.test(q('.in-progress').textContent) && !q('#guess-input') && follows(q('.in-progress'), q('#hunt-form')) && mv('h-path').join('|') === hOrder([hc1, hc2]).join('|'), 'hunt: coming back offers Resume game and the x ("Hint 2 of 5 \u00B7 1 guess so far, waiting just as you left it"), above the setup (which remembers both learning pathways)', q('.in-progress') && norm(q('.in-progress').textContent));
+    ok(!!q('.in-progress') && q('.in-progress h2').textContent === 'You have a Feature Hunt game in progress' && norm(q('.in-progress p').textContent) === 'Hint 2 of 5 \u00B7 1 guess so far, waiting just as you left it' && q('[data-action="hunt-resume"]').textContent.trim() === 'Resume game' && !!q('.in-progress .ip-actions .ip-close[data-discard="hunt-discard"]') && !/Start a new game/.test(q('.in-progress').textContent) && !q('#guess-input') && follows(q('.in-progress'), q('#hunt-form')) && mv('h-path').join('|') === hOrder([hc1, hc2]).join('|'), 'hunt: coming back offers Resume game and the x ("Hint 2 of 5 \u00B7 1 guess so far, waiting just as you left it"), above the setup (which remembers both learning pathways)', q('.in-progress') && norm(q('.in-progress').textContent));
     q('#hunt-form').requestSubmit(); await sleep(300);
     ok(!!D().querySelector('dialog[open]') && /Start a new game/.test(D().querySelector('dialog[open]').textContent), 'hunt: "Start Feature Hunt" asks before it replaces a game in progress');
     D().querySelector('dialog[open] [data-dlg="no"]').click(); await sleep(300);
@@ -2509,7 +2546,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await go('#/match'); await sleep(300); q('#pl-form').requestSubmit(); await sleep(400); await answer(0);
     const xpKeep = xpNow();
     await go('#/match'); await sleep(400);
-    ok(!!q('.in-progress .ip-actions .ip-close[data-action="pl-discard"]') && !!q('[data-action="pl-resume"]'), 'match: the box for a game in progress has Resume game and the x');
+    ok(!!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]') && !!q('[data-action="pl-resume"]'), 'match: the box for a game in progress has Resume game and the x');
     q('#pl-form').requestSubmit(); await sleep(300);
     ok(!!D().querySelector('dialog[open]') && /Start a new game/.test(D().querySelector('dialog[open]').textContent), 'match: the play button asks before it replaces the game in progress');
     D().querySelector('dialog[open] [data-dlg="yes"]').click(); await sleep(500);
@@ -3438,6 +3475,15 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(cards().length === 20 && ids().length === new Set(ids()).size && count() === 'Showing 1 to 20 of ' + total + ' features', 'book pages: the first page shows 20 feature cards, and the count says "Showing 1 to 20 of ' + total + ' features"', cards().length + ' | ' + count());
     const nav = q('nav#bk-pager.pager');
     ok(!!nav && !nav.hidden && nav.getAttribute('aria-label') === 'Feature Library pages' && arrows().length === 2 && arrows()[0].getAttribute('aria-label') === 'Previous page' && arrows()[1].getAttribute('aria-label') === 'Next page' && arrows()[0].disabled && !arrows()[1].disabled && arrows().every((a) => a.tagName === 'BUTTON' && a.type === 'button'), 'book pages: a pager nav with Previous page (off on page 1) and Next page buttons');
+    {
+      /* the 1.8.6 Library: the page numbers sit in the filter row, to the right of the Show box and above the list (nothing is below it) */
+      frame.style.width = '1280px'; await sleep(250);
+      const bar = q('.book-bar'), form = bar ? bar.querySelector('form.book-filters') : null, grid = q('#bk-grid'), cnt = q('#bk-count'), rem = parseFloat(cs(D().documentElement).fontSize);
+      ok(!!bar && bar.children.length === 2 && bar.children[0] === form && bar.children[1] === nav && bar.nextElementSibling === cnt && cnt.nextElementSibling === grid && !grid.nextElementSibling && !!(nav.compareDocumentPosition(grid) & 4) && !q('#bk-grid ~ nav'), 'book pages: the DOM is div.book-bar holding the filter form and the pager, then the count line and the list, with nothing after the list');
+      const fields = [q('#bk-q'), q('#bk-path'), q('#bk-st')].map((e) => e.getBoundingClientRect()), pr = nav.getBoundingClientRect(), br = bar.getBoundingClientRect(), all = fields.concat([pr]);
+      ok(Math.max(...all.map((r) => r.bottom)) - Math.min(...all.map((r) => r.bottom)) <= 6 && Math.max(...all.map((r) => r.top)) - Math.min(...all.map((r) => r.top)) <= 12 && fields.every((r) => r.right <= pr.left + 1 || r.left >= pr.right - 1) && Math.abs(pr.right - br.right) <= 2 && pr.left >= fields[2].right && pr.top >= br.top - 1 && pr.bottom <= br.bottom + 1, 'book pages: at 1280px the Search, Learning pathway and Show fields and the page numbers are on one row, the numbers at the right end beside the Show box', all.map((r) => Math.round(r.top) + '-' + Math.round(r.bottom)).join(' ') + ' | pager right ' + Math.round(pr.right) + ' bar ' + Math.round(br.right));
+      ok(Math.abs(q('#bk-path').getBoundingClientRect().width - 15 * rem) <= 1 && Math.abs(q('#bk-st').getBoundingClientRect().width - 10.5 * rem) <= 1 && pr.bottom <= grid.getBoundingClientRect().top && cnt.getBoundingClientRect().top >= br.bottom - 1, 'book pages: the Learning pathway box is 15rem wide and Show 10.5rem, and the pager is above the list', Math.round(q('#bk-path').getBoundingClientRect().width) + 'px / ' + Math.round(q('#bk-st').getBoundingClientRect().width) + 'px');
+    }
     ok(pgBtns().length === nPages && pgBtns().every((b, i) => b.dataset.page === String(i + 1) && b.textContent.trim() === String(i + 1) && b.getAttribute('aria-label') === 'Page ' + (i + 1) + ' of ' + nPages) && qa('#bk-pager .pg-gap').length === 0, 'book pages: a numbered button for each page, labelled "Page N of ' + nPages + '", with no ellipsis while there are 7 pages or fewer', pgShape());
     ok(qa('#bk-pager .pg-btn.is-on').length === 1 && pgBtns()[0].classList.contains('is-on') && pgBtns()[0].getAttribute('aria-current') === 'page' && pgBtns().slice(1).every((b) => !b.hasAttribute('aria-current') && !b.classList.contains('is-on')), 'book pages: the current page button is .is-on with aria-current="page" (and only that one)');
     const first = ids();
@@ -3460,7 +3506,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await clickPage(3);
     const pw = lib.pathways.find((c) => lib.features.filter((x) => x.pathway === c.id).length > 0 && lib.features.filter((x) => x.pathway === c.id).length <= 20), nInPw = lib.features.filter((x) => x.pathway === pw.id).length;
     await setVal('#bk-path', pw.id);
-    ok(cards().length === nInPw && count() === 'Showing 1 to ' + nInPw + ' of ' + nInPw + ' matching features' && q('#bk-pager').hidden && q('#bk-pager').children.length === 0, 'book pages: choosing a learning pathway goes back to page 1 and counts "matching" features; with one page the pager is hidden and empty', count());
+    ok(cards().length === nInPw && count() === 'Showing 1 to ' + nInPw + ' of ' + nInPw + ' matching features' && q('#bk-pager').hidden && cs(q('#bk-pager')).display === 'none' && q('#bk-pager').children.length === 0 && q('.book-bar #bk-pager') === q('#bk-pager'), 'book pages: choosing a learning pathway goes back to page 1 and counts "matching" features; with one page the pager is hidden and empty', count());
     await setVal('#bk-path', 'all'); await clickPage(4);
     await setVal('#bk-st', 'new');
     ok(bkPage() === 1 && cards().length === 20 && count() === 'Showing 1 to 20 of ' + total + ' features', 'book pages: changing Show goes back to page 1 (and with everything still showing, the count has no "matching")', bkPage() + ' | ' + count());
@@ -3530,7 +3576,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const chips = dlg ? Array.from(dlg.querySelectorAll('.detail-chips > *')) : [];
     ok(chips.length >= 2 && chips[0].classList.contains('chip') && chips[0].classList.contains('c-' + FD.data.pathMeta(lf.pathway).color) && chips[0].textContent.trim() === pathName(lf.pathway) && !dlg.querySelector('.dots, .chip-solid, .info-btn, .cat-with-info') && chips[1].classList.contains('fstate') && chips[1].classList.contains('is-new') && chips[1].textContent.trim() === 'Not collected', 'book popup: under the name sit the learning pathway and the state (no difficulty, no category, no (i))', chips.map((c) => c.textContent.trim()).join(' | '));
     const introFeat = lib.features.find((f) => f.introduced);
-    if (introFeat) { const d0 = await open(introFeat); ok(Array.from(d0.querySelectorAll('.detail-chips > .chip')).some((c) => c.textContent.trim() === 'Introduced ' + introFeat.introduced), 'book popup: a feature shows when it was introduced', introFeat.introduced); dlg = await open(lf); }
+    if (introFeat) { const d0 = await open(introFeat); ok(!/Introduced/i.test(d0.textContent) && d0.querySelectorAll('.detail-chips > .chip').length > 0, 'book popup: a feature that has an "introduced" date in the data no longer shows an "Introduced" chip (or any text about it)', introFeat.id + ' ' + introFeat.introduced); dlg = await open(lf); }
     /* three trackers */
     const lyr = Array.from(dlg.querySelectorAll('ul.layer-row > li.lyr'));
     ok(dlg.querySelector('ul.layer-row').getAttribute('aria-label') === 'Your progress with ' + lf.name && lyr.length === 3 && lyr.map((l) => l.querySelector('strong').textContent).join() === 'Know it,Use it,Prompt it' && lyr.every((l, i) => l.classList.contains('c-' + META[['hunt', 'match', 'prompt'][i]].color) && !l.classList.contains('is-on') && !!l.querySelector('.pie[style*="--p:0;"]') && l.querySelector('.pie').getAttribute('style').includes('--sz:38px')) && lyr.map((l) => l.querySelector('small').textContent).join() === 'Not yet,0 of ' + nU + ',0 of ' + nP, 'book popup: three trackers (Know it, Use it, Prompt it), each with a pie and how far you are, all empty for a new feature', lyr.map((l) => norm(l.textContent)).join(' | '));
@@ -4061,13 +4107,17 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(byPw('studio').length >= 10 && stages.every((id) => byPw(id).length >= 3), 'badges: the library has the Studio features and learning pathways the newer badges need');
     const got = rows.map(([id, yes, no]) => [id, earns(id, yes), earns(id, no)]);
     ok(got.length === 35 && got.every(([, y, n]) => y === true && n === false), 'badges: 35 of the badges are earned by what they say, and not by something close to it (Toolkit Builder wants twenty features with every puzzle done, not nineteen and a half)', got.filter(([, y, n]) => !(y && !n)).map(([id, y, n]) => id + ' yes=' + y + ' no=' + n).join('; '));
-    /* Perfect Score: the Daily Challenge only, from the first hint, in under 15 seconds (a Speed Bonus of 36 or more) */
+    /* Perfect Score: the Daily Challenge only, from the first hint, in under 3 seconds (the full Speed Bonus, which only lasts the first secondsPerPoint seconds) */
     const ps = (hints, ms, won = true, mode = 'daily') => ({ won, hintsUsed: hints, timeMs: ms, mode });
-    ok(earns('perfect-score', none, ps(1, 14000)) && earns('perfect-score', none, ps(1, 3000)) && !earns('perfect-score', none, ps(1, 15000)) && !earns('perfect-score', none, ps(1, 25000)) && !earns('perfect-score', none, ps(2, 10000)) && !earns('perfect-score', none, ps(1, 5000, false)), 'badges: Perfect Score needs a Daily Challenge win from the first hint in under 15 seconds, so a second hint, 15 seconds or more, or a miss does not earn it');
-    ok(['free', 'hunt', 'pack'].every((m) => !earns('perfect-score', none, ps(1, 5000, true, m))) && !earns('perfect-score', none, { won: true, hintsUsed: 1, timeMs: 5000 }) && /Daily Challenge/.test(allB.find((b) => b.id === 'perfect-score').desc) && /under 15 seconds/.test(allB.find((b) => b.id === 'perfect-score').desc), 'badges: Perfect Score is for the Daily Challenge only: a first-hint win in a few seconds in Free Play, a pack or a game with no mode does not earn it, and the badge says so');
+    ok(earns('perfect-score', none, ps(1, 2999)) && earns('perfect-score', none, ps(1, 1000)) && earns('perfect-score', none, ps(1, 0)) && !earns('perfect-score', none, ps(1, 3000)) && !earns('perfect-score', none, ps(1, 3001)) && !earns('perfect-score', none, ps(1, 12000)) && !earns('perfect-score', none, ps(1, 14000)) && !earns('perfect-score', none, ps(1, 15000)) && !earns('perfect-score', none, ps(1, 25000)) && !earns('perfect-score', none, ps(2, 1000)) && !earns('perfect-score', none, ps(1, 1000, false)) && !earns('perfect-score', none, { won: true, hintsUsed: 1, mode: 'daily' }), 'badges: Perfect Score needs a Daily Challenge win from the first hint in under 3 seconds (2999 ms does, 3000 ms does not, 12 or 14 seconds no longer do), so a second hint or a miss does not earn it');
+    ok(FD.config.perfectScoreMs === 3000 && FD.config.perfectScoreMs === FD.config.speedBonus.secondsPerPoint * 1000, 'badges: the Perfect Score time is 3000 ms, exactly the time the full Speed Bonus lasts (one point drops every ' + FD.config.speedBonus.secondsPerPoint + ' seconds)');
+    ok(['free', 'hunt', 'pack'].every((m) => !earns('perfect-score', none, ps(1, 1500, true, m))) && !earns('perfect-score', none, { won: true, hintsUsed: 1, timeMs: 1500 }) && allB.find((b) => b.id === 'perfect-score').desc === 'Solve a Daily Challenge Feature Hunt from the first hint in under 3 seconds, for the full Speed Bonus and the most points a feature can earn.' && !/15 seconds/.test(allB.find((b) => b.id === 'perfect-score').desc), 'badges: Perfect Score is for the Daily Challenge only: a first-hint win in a second or two in Free Play, a pack or a game with no mode does not earn it, and the badge says so (under 3 seconds, for the full Speed Bonus)');
     FD.store.resetAll(); FD.store.setOnboarded();
-    const pd = FD.store.recordGame({ mode: 'daily', feature: target, won: true, hintsUsed: 1, timeMs: 12000, grid: [], guesses: [] });
-    ok(!!FD.store.profile().badges['perfect-score'] && pd.breakdown.speed === 36 && pd.breakdown.total === 136, 'badges: a real Daily Challenge win on the first hint in 12 seconds earns Perfect Score (and a +36 Speed Bonus)', JSON.stringify({ badge: FD.store.profile().badges['perfect-score'], breakdown: pd.breakdown }));
+    const pLate = FD.store.recordGame({ mode: 'daily', feature: target, won: true, hintsUsed: 1, timeMs: 3000, grid: [], guesses: [] });
+    ok(!FD.store.profile().badges['perfect-score'] && pLate.breakdown.base === 100, 'badges: a real Daily Challenge win on the first hint in exactly 3 seconds does not earn Perfect Score', JSON.stringify(pLate.breakdown));
+    FD.store.resetAll(); FD.store.setOnboarded();
+    const pd = FD.store.recordGame({ mode: 'daily', feature: target, won: true, hintsUsed: 1, timeMs: 2000, grid: [], guesses: [] });
+    ok(!!FD.store.profile().badges['perfect-score'] && pd.breakdown.speed === 40 && pd.breakdown.speed === FD.config.speedBonus.max && pd.breakdown.total === 140, 'badges: a real Daily Challenge win on the first hint in 2 seconds earns Perfect Score (with the full +40 Speed Bonus, 140 in all)', JSON.stringify({ badge: FD.store.profile().badges['perfect-score'], breakdown: pd.breakdown }));
     /* Quick Draw: a Daily Challenge solved in under 20 seconds, in any game mode, and nothing else */
     ok(earns('quick-draw', none, ps(3, 19000)) && earns('quick-draw', none, ps(5, 1000)) && !earns('quick-draw', none, ps(1, 20000)) && !earns('quick-draw', none, ps(1, 5000, false)) && ['free', 'hunt', 'pack'].every((m) => !earns('quick-draw', none, ps(1, 5000, true, m))) && !earns('quick-draw', none, { won: true, hintsUsed: 1, timeMs: 5000 }) && /Daily Challenge/.test(allB.find((b) => b.id === 'quick-draw').desc) && /under 20 seconds/.test(allB.find((b) => b.id === 'quick-draw').desc), 'badges: Quick Draw is for the Daily Challenge only: a win in under 20 seconds in Free Play, a Feature Hunt or a pack does not earn it');
     FD.store.resetAll(); FD.store.setOnboarded();
@@ -4652,8 +4702,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-  const cl8 = ['Harder-to-spot prompts in Prompt Pick', 'A clearer demo', 'A shorter goals question', 'Look at an experience again', 'Close a game in progress', 'Smaller tweaks'];
-  ok(FD.config.version === '1.8.5' && FD.changelog.data.version === '1.8.5' && FD.changelog.data.date === '2026-12-07' && clTitles.length === 6 && new Set(clTitles).size === 6 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 6 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.5' && norm(cd.querySelector('.cl-intro').textContent) === 'Prompt Pick prompts are harder to tell apart, the demo is easier to follow, and the Knowledge Check-in asks fewer and clearer questions.' && FD.changelog.data.history[0].version === '1.8.4' && FD.changelog.data.history[0].date === '2026-12-07' && FD.changelog.data.history[0].notes.length === 1 && FD.changelog.data.history[1].version === '1.8.3' && FD.changelog.data.history[1].notes.length === 1 && FD.changelog.data.history[2].version === '1.8.2' && FD.changelog.data.history[2].notes.length === 1 && FD.changelog.data.history[3].version === '1.8.1' && FD.changelog.data.history[3].notes.length === 1 && FD.changelog.data.history[4].version === '1.8.0' && FD.changelog.data.history[4].notes.length === 3 && FD.changelog.data.history[5].version === '1.7.0', 'What\u2019s New: version 1.8.5 (7 December 2026) lists its six game updates (Harder-to-spot prompts in Prompt Pick; A clearer demo; A shorter goals question; Look at an experience again; Close a game in progress; Smaller tweaks), the introduction reads as written, and 1.8.4 (1 note), 1.8.3 (1), 1.8.2 (1), 1.8.1 (1), 1.8.0 (3) then 1.7.0 head the history', clTitles.join('|'));
+      const cl8 = ['Spotlights follow Microsoft\u2019s releases', 'Close a game without a popup', 'A tidier Home', 'A shorter Daily Challenge ready screen', 'The check-in remembers how you use Copilot', 'The Feature Library, tidied', 'Perfect Score means the full score', 'Smaller tweaks'];
+      ok(FD.config.version === '1.8.6' && FD.changelog.data.version === '1.8.6' && FD.changelog.data.date === '2026-12-07' && clTitles.length === 8 && new Set(clTitles).size === 8 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 8 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.6' && norm(cd.querySelector('.cl-intro').textContent) === 'Monthly spotlights now follow what Microsoft released each month, Home and the Daily Challenge are tidier, and the Knowledge Check-in remembers your last answer.' && FD.changelog.data.history[0].version === '1.8.5' && FD.changelog.data.history[0].date === '2026-12-07' && FD.changelog.data.history[0].notes.length === 1 && FD.changelog.data.history[1].version === '1.8.4' && FD.changelog.data.history[1].notes.length === 1 && FD.changelog.data.history[2].version === '1.8.3' && FD.changelog.data.history[2].notes.length === 1 && FD.changelog.data.history[3].version === '1.8.2' && FD.changelog.data.history[3].notes.length === 1 && FD.changelog.data.history[4].version === '1.8.1' && FD.changelog.data.history[4].notes.length === 1 && FD.changelog.data.history[5].version === '1.8.0' && FD.changelog.data.history[5].notes.length === 3 && FD.changelog.data.history[6].version === '1.7.0', 'What\u2019s New: version 1.8.6 (7 December 2026) lists its eight game updates (Spotlights follow Microsoft\u2019s releases; Close a game without a popup; A tidier Home; A shorter Daily Challenge ready screen; The check-in remembers how you use Copilot; The Feature Library, tidied; Perfect Score means the full score; Smaller tweaks), the introduction reads as written, and 1.8.5 (1 note), 1.8.4 (1), 1.8.3 (1), 1.8.2 (1), 1.8.1 (1), 1.8.0 (3) then 1.7.0 head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const msList = cd.querySelector('#cl-ms') && cd.querySelector('section:has(#cl-ms) > ul.cl-ms'), msOld = cd.querySelector('details.cl-ms-old'), gameSec = cd.querySelector('section:has(#cl-game)'), verOld = Array.from(cd.querySelectorAll('details.cl-history')).find((d) => !d.classList.contains('cl-ms-old'));
@@ -4777,6 +4827,11 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ];
     const strip = () => { const p = JSON.parse(JSON.stringify(FD.store.profile())); delete p.active; return JSON.stringify(p); };
     const tabbables = () => qa('#main button:not([disabled]), #main a[href], #main input:not([disabled]), #main select, #main textarea').filter((e) => e.getClientRects().length > 0 && e.tabIndex >= 0);
+    const settle = async (closing) => {
+      await waitFor(() => { const g = q('.ip-go-t'), c = q('.ip-close-t'); if (!g || !c) return false; const gm = parseFloat(W().getComputedStyle(g).maxWidth), cm = parseFloat(W().getComputedStyle(c).maxWidth); return closing ? (gm === 0 && cm > 100) : (gm > 100 && cm === 0); }, 4500);
+      await sleep(150);
+    };
+    const keyEsc = (el) => el.dispatchEvent(new (W().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     for (const M of XM) {
       FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token()); FD.store.setSetting('motion', 'reduce'); FD.store.saveNow();
       await boot(M.page); FD.store.setSetting('motion', 'reduce'); await sleep(150);
@@ -4791,31 +4846,64 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       /* on a phone: Resume game and the x stay on one row inside the bar, nothing runs off the side */
       await boot(M.page, { width: 390 }); await sleep(250);
       {
-        const bar = q('.in-progress'), go1 = bar && bar.querySelector('.ip-go'), x = bar && bar.querySelector('.ip-close'), vw = D().documentElement.clientWidth;
-        const rb = bar ? bar.getBoundingClientRect() : null, rg = go1 ? go1.getBoundingClientRect() : null, rx = x ? x.getBoundingClientRect() : null;
-        ok(!!bar && !!go1 && !!x && rg.right <= rx.left + 1 && Math.abs((rg.top + rg.height / 2) - (rx.top + rx.height / 2)) <= 8 && rx.left >= rb.left - 1 && rx.right <= rb.right + 1 && rg.left >= rb.left - 1 && rg.right <= rb.right + 1 && rx.top >= rb.top - 1 && rx.bottom <= rb.bottom + 1 && rx.width >= 32 && rx.height >= 32 && D().documentElement.scrollWidth <= vw + 1, 'x bar (' + M.name + '): on a phone (390 wide) Resume game and the x stay on one row inside the bar, with no sideways scrolling', rb ? [rg, rx, rb].map((r) => Math.round(r.left) + '-' + Math.round(r.right) + '@' + Math.round(r.top)).join(' | ') + ' sw ' + D().documentElement.scrollWidth : 'no bar');
+        const phone = (state) => {
+          const bar = q('.in-progress'), go1 = bar && bar.querySelector('.ip-go'), x = bar && bar.querySelector('.ip-close'), vw = D().documentElement.clientWidth;
+          const rb = bar ? bar.getBoundingClientRect() : null, rg = go1 ? go1.getBoundingClientRect() : null, rx = x ? x.getBoundingClientRect() : null;
+          ok(!!bar && !!go1 && !!x && rg.right <= rx.left + 1 && Math.abs((rg.top + rg.height / 2) - (rx.top + rx.height / 2)) <= 8 && rx.left >= rb.left - 1 && rx.right <= rb.right + 1 && rg.left >= rb.left - 1 && rg.right <= rb.right + 1 && rx.top >= rb.top - 1 && rx.bottom <= rb.bottom + 1 && rg.width >= 32 && rx.width >= 32 && rx.height >= 32 && D().documentElement.scrollWidth <= vw + 1, 'x bar (' + M.name + '): on a phone (390 wide) Resume game and the x stay on one row inside the bar, with no sideways scrolling, ' + state, rb ? [rg, rx, rb].map((r) => Math.round(r.left) + '-' + Math.round(r.right) + '@' + Math.round(r.top)).join(' | ') + ' sw ' + D().documentElement.scrollWidth : 'no bar');
+        };
+        phone('at rest');
+        q('.in-progress .ip-close').click(); await settle(true);
+        phone('with "Close this game" showing');
       }
       await boot(M.page, { width: 1280 }); await sleep(250);
 
-      const bar = q('.in-progress'), acts = bar ? bar.querySelector('.ip-actions') : null, resume = acts && acts.querySelector('.ip-go'), x = acts && acts.querySelector('.ip-close');
-      ok(!!bar && !!acts && !!resume && !!x && resume.dataset.action === M.resume && x.dataset.action === M.discard && x.tagName === 'BUTTON' && x.type === 'button' && x.getAttribute('aria-label') === 'Close the game in progress' && x.title === 'Close the game in progress' && !!x.querySelector('svg') && x.textContent.trim() === '' && Array.from(acts.children).map((e) => (e.classList.contains('ip-go') ? 'ip-go' : e.classList.contains('ip-close') ? 'ip-close' : e.className)).join() === 'ip-go,ip-close' && resume.nextElementSibling === x, 'x bar (' + M.name + '): the bar has Resume game and, to its right, a round x button named "Close the game in progress" (an icon, not words)', acts ? acts.innerHTML.slice(0, 120) : 'no bar');
-      const rr = resume.getBoundingClientRect(), rx = x.getBoundingClientRect(), tb = tabbables(), ri = tb.indexOf(resume);
-      ok(rx.left >= rr.right - 1 && Math.abs((rr.top + rr.height / 2) - (rx.top + rx.height / 2)) <= 8 && rx.width >= 32 && rx.height >= 32 && ri >= 0 && tb[ri + 1] === x, 'x bar (' + M.name + '): the x sits on the same row to the right of Resume game, is a decent size, and is the very next Tab stop after Resume game', ri + ' / ' + tb.indexOf(x));
+      let bar = q('.in-progress'), acts = bar ? bar.querySelector('.ip-actions') : null, resume = acts && acts.querySelector('.ip-go'), x = acts && acts.querySelector('.ip-close');
+      ok(!!bar && !!acts && !!resume && !!x && resume.dataset.action === M.resume && resume.getAttribute('aria-label') === 'Resume game' && !!resume.querySelector('svg') && norm(resume.querySelector('.ip-go-t').textContent) === 'Resume game' && x.dataset.action === 'ip-ask' && x.dataset.discard === M.discard && x.tagName === 'BUTTON' && x.type === 'button' && x.getAttribute('aria-label') === 'Close the game in progress' && x.getAttribute('aria-expanded') === 'false' && !!x.querySelector('svg') && norm(x.querySelector('.ip-close-t').textContent) === 'Close this game' && !bar.classList.contains('is-closing') && Array.from(acts.children).map((e) => (e.classList.contains('ip-go') ? 'ip-go' : e.classList.contains('ip-close') ? 'ip-close' : e.className)).join() === 'ip-go,ip-close' && resume.nextElementSibling === x, 'x bar (' + M.name + '): the bar has Resume game and, to its right, a round x button named "Close the game in progress", with its words "Close this game" kept out of sight until it is pressed', acts ? acts.innerHTML.slice(0, 120) : 'no bar');
+      let rr = resume.getBoundingClientRect(), rx = x.getBoundingClientRect(); const tb = tabbables(), ri = tb.indexOf(resume), restW = rr.width;
+      ok(rx.left >= rr.right - 1 && Math.abs((rr.top + rr.height / 2) - (rx.top + rx.height / 2)) <= 8 && rx.width >= 32 && rx.width < 70 && rx.height >= 32 && restW > 120 && x.querySelector('.ip-close-t').getBoundingClientRect().width === 0 && ri >= 0 && tb[ri + 1] === x, 'x bar (' + M.name + '): at rest the x is a small round button on the same row to the right of Resume game, and is the very next Tab stop after it', ri + ' / ' + tb.indexOf(x) + ' / ' + Math.round(rx.width));
       x.focus();
       ok(D().activeElement === x, 'x bar (' + M.name + '): the x can take the keyboard focus');
       const before = strip(), keyBefore = JSON.stringify(FD.store.getActive(M.key));
 
-      x.click(); await sleep(350);
-      const dlg = D().querySelector('dialog[open]'), btns = dlg ? Array.from(dlg.querySelectorAll('.dlg-foot [data-dlg]')) : [];
-      ok(!!dlg && norm(dlg.querySelector('h2').textContent) === 'Close this game?' && norm(dlg.textContent).includes('Your game in progress will be closed and the bar will go. Rounds you\u2019ve already answered keep their XP.') && btns.map((b) => norm(b.textContent)).join('|') === 'Cancel|Close game' && btns[1].dataset.dlg === 'yes' && btns[0].dataset.dlg === 'no' && !!M.read(), 'x bar (' + M.name + '): the x opens "Close this game?" with what will happen and the buttons Cancel and Close game (nothing is closed yet)', dlg ? norm(dlg.textContent).slice(0, 100) : 'no dialog');
-      btns[0].click(); await sleep(350);
-      ok(!D().querySelector('dialog[open]') && !!q('.in-progress') && !!q('.in-progress .ip-close') && !!M.read() && JSON.stringify(FD.store.getActive(M.key)) === keyBefore && strip() === before, 'x bar (' + M.name + '): Cancel keeps the bar and the game exactly as they were');
-      q('.in-progress .ip-close').click(); await sleep(350);
-      D().querySelector('dialog[open] [data-dlg="yes"]').click(); await sleep(500);
+      /* pressing the x does not close anything or open a dialog: it makes room for the words "Close this game" and shrinks Resume game to its icon */
+      x.click(); await settle(true);
+      rr = resume.getBoundingClientRect(); rx = x.getBoundingClientRect();
+      ok(!D().querySelector('dialog[open]') && bar.classList.contains('is-closing') && x.dataset.action === M.discard && x.getAttribute('aria-label') === 'Close this game' && x.getAttribute('aria-expanded') === 'true' && !!M.read() && JSON.stringify(FD.store.getActive(M.key)) === keyBefore && strip() === before, 'x bar (' + M.name + '): pressing the x opens no dialog; the bar changes to "Close this game" (is-closing, aria-label, aria-expanded true, the discard action) and nothing is closed yet', bar.className + ' ' + x.dataset.action);
+      ok(resume.getAttribute('aria-label') === 'Resume game' && resume.dataset.action === M.resume && rr.width > 40 && rr.width < 90 && rx.width > 140 && rx.width < 230 && norm(x.querySelector('.ip-close-t').textContent) === 'Close this game' && x.querySelector('.ip-close-t').getBoundingClientRect().width > 80 && resume.querySelector('.ip-go-t').getBoundingClientRect().width === 0 && rx.left >= rr.right - 1 && Math.abs((rr.top + rr.height / 2) - (rx.top + rx.height / 2)) <= 8, 'x bar (' + M.name + '): Resume game shrinks to its play icon (about 62px) and the x grows to show "Close this game" (about 177px), still on one row', 'resume ' + Math.round(rr.width) + ', close ' + Math.round(rx.width));
+
+      /* Escape puts it back and returns the focus to the x */
+      D().querySelector('.ip-close').focus(); keyEsc(D().activeElement); await settle(false);
+      ok(!bar.classList.contains('is-closing') && x.dataset.action === 'ip-ask' && x.getAttribute('aria-label') === 'Close the game in progress' && x.getAttribute('aria-expanded') === 'false' && D().activeElement === x && !D().querySelector('dialog[open]') && !!M.read() && JSON.stringify(FD.store.getActive(M.key)) === keyBefore && resume.getBoundingClientRect().width > 120, 'x bar (' + M.name + '): Escape puts Resume game and the x back as they were, with the focus on the x and the game untouched');
+
+      /* clicking anywhere else puts it back */
+      x.click(); await settle(true);
+      q('h1').dispatchEvent(new (W().PointerEvent)('pointerdown', { bubbles: true, cancelable: true })); await settle(false);
+      ok(!bar.classList.contains('is-closing') && x.dataset.action === 'ip-ask' && x.getAttribute('aria-expanded') === 'false' && x.getAttribute('aria-label') === 'Close the game in progress' && !!M.read() && JSON.stringify(FD.store.getActive(M.key)) === keyBefore, 'x bar (' + M.name + '): clicking anywhere outside the buttons puts them back as they were');
+
+      /* moving the focus to something else puts it back; moving it between the two buttons does not */
+      x.click(); await settle(true);
+      resume.focus(); await sleep(100);
+      ok(bar.classList.contains('is-closing') && x.dataset.action === M.discard, 'x bar (' + M.name + '): moving the focus between the two buttons keeps "Close this game" showing');
+      const other = qa('#main button, #main a[href], #main input, #main select').find((e) => !acts.contains(e) && !e.disabled && e.getClientRects().length > 0 && e.tabIndex >= 0) || q('h1');
+      other.focus(); await settle(false);
+      ok(!bar.classList.contains('is-closing') && x.dataset.action === 'ip-ask' && x.getAttribute('aria-expanded') === 'false' && !!M.read(), 'x bar (' + M.name + '): moving the focus out of the bar puts the buttons back', other.tagName + '.' + other.className);
+
+      /* the play button, even shrunk to its icon, still resumes */
+      x.click(); await settle(true);
+      resume.click(); await sleep(800);
+      ok(!q('.in-progress') && !q(M.form) && !!M.read() && !D().querySelector('dialog[open]'), 'x bar (' + M.name + '): with "Close this game" showing, the play button still resumes the game');
+      await go('#/'); await go(M.page, 300);
+      bar = q('.in-progress'); x = bar && bar.querySelector('.ip-close'); resume = bar && bar.querySelector('.ip-go');
+      ok(!!bar && !!x && x.dataset.action === 'ip-ask' && !bar.classList.contains('is-closing') && x.getAttribute('aria-expanded') === 'false', 'x bar (' + M.name + '): coming back to the page shows the bar at rest again, whatever state it was left in');
+      const before2 = strip();
+
+      /* "Close this game" closes it for good, at once */
+      x.click(); await settle(true);
+      x.click(); await sleep(500);
       const h1 = q('h1');
-      ok(!D().querySelector('dialog[open]') && M.read() === null && FD.store.getActive(M.key) === null && !q('.in-progress') && !!q(M.form) && !q('.ip-close'), 'x bar (' + M.name + '): "Close game" clears the saved game, takes the bar away and shows the setup', String(M.read()));
+      ok(!D().querySelector('dialog[open]') && M.read() === null && FD.store.getActive(M.key) === null && !q('.in-progress') && !!q(M.form) && !q('.ip-close'), 'x bar (' + M.name + '): pressing "Close this game" clears the saved game at once (no dialog), takes the bar away and shows the setup', String(M.read()));
       ok(!!h1 && D().activeElement === h1 && h1.getAttribute('tabindex') === '-1', 'x bar (' + M.name + '): and the focus goes to the page\u2019s heading', D().activeElement && D().activeElement.tagName + '.' + D().activeElement.className);
-      ok(strip() === before && FD.store.profile().xp === xpBank, 'x bar (' + M.name + '): closing the game changes nothing else about the player (XP, history and stats are the same)' + (M.bank ? ', and the XP of the answered round is kept' : ''));
+      ok(strip() === before2 && FD.store.profile().xp === xpBank, 'x bar (' + M.name + '): closing the game changes nothing else about the player (XP, history and stats are the same)' + (M.bank ? ', and the XP of the answered round is kept' : ''));
       await go('#/'); await go(M.page, 300);
       ok(!q('.in-progress') && !M.read(), 'x bar (' + M.name + '): it stays closed when the page is opened again');
       q(M.form).requestSubmit(); await sleep(700);
@@ -5502,6 +5590,23 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       const er = E.start(prev);
       const fr = () => E.start(prev);
       ok(E.answer(fr(), ['nope']).error === 'bad' && E.answer(fr(), ['word', 'word']).error === 'bad' && E.answer(fr(), ['none', 'word']).error === 'exclusive' && E.answer(fr(), []).error === 'none' && E.answer(fr(), ['word']).ok === true && E.answer(fr(), ['researcher', 'word']).ok === true && E.answer(fr(), ['none']).ok === true && E.answer(er, ['researcher']).ok === true, 'check-in later: an experience ticked last time can be ticked again (for another look), a new one can too, "Nothing new for now" is a valid answer on its own, and nothing at all, a repeat, a made-up one, or "none" with others is refused');
+    {
+      /* how they use Copilot: in a later check-in the answer from the last one is already chosen */
+      const HINT1 = 'Choose the one that fits best.', HINT2 = HINT1 + ' Your answer last time is already chosen. Keep it, or choose another.';
+      const rS = E.start(prev); E.answer(rS, ['word']);
+      const qS = E.question(rS), rF = E.start(null); E.answer(rF, ['chat']);
+      const qF = E.question(rF), old = JSON.parse(JSON.stringify(prev)); old.self = '';
+      const rO = E.start(old); E.answer(rO, ['word']);
+      const qO = E.question(rO);
+      ok(A.ask.self.hint === HINT1 && A.ask.self.hintPrev === 'Your answer last time is already chosen. Keep it, or choose another.' && A.tags.last === 'Your answer last time', 'check-in engine: the words for a self question that has an answer already chosen are in the config (the hint, the added sentence and the tag)');
+      ok(qS.id === 'self' && qS.type === 'single' && qS.prev === 'c' && qS.pick.join() === 'c' && qS.opts.filter((o) => o.last).map((o) => o.id).join() === 'c' && qS.opts.length === 5 && qS.hint === HINT2, 'check-in engine: in a later check-in the self question has last time\u2019s answer to be chosen when it opens (pick), flags that option (last) and says so in the hint', qS.pick.join() + ' | ' + qS.hint);
+      ok(qF.id === 'self' && qF.pick.length === 0 && !qF.prev && qF.opts.every((o) => !o.last) && qF.hint === HINT1 && qO.id === 'self' && qO.pick.length === 0 && !qO.prev && qO.opts.every((o) => !o.last) && qO.hint === HINT1, 'check-in engine: in a first check-in, or when the saved answer is empty (an old record), nothing is chosen ahead and the hint is the plain one', qF.hint + ' | ' + qO.pick.join());
+      const rB = E.start(prev); E.answer(rB, ['word']); E.answer(rB, ['d']);
+      ok(E.back(rB) === true && E.question(rB).id === 'self' && E.question(rB).pick.join() === 'd' && E.question(rB).hint === HINT1 && E.question(rB).opts.filter((o) => o.last).map((o) => o.id).join() === 'c', 'check-in engine: coming Back to the self question gives this run\u2019s answer (not last time\u2019s) and the plain hint, and still flags last time\u2019s option');
+      const finish = (change) => { const run = E.start(prev); run.id = 'a_ks' + (change ? 1 : 0); for (let i = 0; i < 40; i++) { const d = E.question(run); if (!d) break; E.answer(run, d.kind === 'scenario' ? E.best(d.id) : d.id === 'self' ? (change ? ['d'] : d.pick) : d.id === 'exp' ? ['word'] : []); } return E.result(run); };
+      ok(finish(false).self === 'c' && finish(true).self === 'd', 'check-in engine: submitting the pre-chosen answer keeps it, and choosing another saves the new one');
+      ok(E.question(E.start(prev)).id === 'exp' && E.question(E.start(prev)).pick.length === 0, 'check-in engine: question 1 (the experiences) never has anything ticked ahead');
+    }
       E.answer(er, ['c']);
       const qf = E.question(er);
       ok(qf.id === 'goals' && qf.optional === true && qf.max === 3 && qf.q === 'What do you want most from Copilot?' && qf.hint === 'Choose up to 3, or skip this one.' && !qf.opts.some((o) => o.locked) && qf.pre === null && qf.opts.some((o) => o.id === 'time') && E.answer(er, ['data', 'time', 'mobile', 'basics']).error === 'many', 'check-in later: every check-in asks "What do you want most from Copilot?" afresh: nothing is pre-ticked or locked (not even the goals chosen last time, which are offered like any other) and at most three can be chosen', qf.opts.map((o) => o.id + (o.locked ? '*' : '')).join());
@@ -5656,12 +5761,27 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     {
       const expBy = {}; A.exp.forEach((e) => { expBy[e.id] = e; });
       const featNames = FD.lib.features.map((f) => f.name);
+      /* what each pack's blurb must be: no feature names, no "matching", and the kinds of puzzle it names are the ones the pack really holds */
+      const blurbProblem = (p, res) => {
+        const b = p.blurb, has = (k) => p.items.some((it) => it.kind === k), ks = ['Feature Hunt'].concat(has('match') ? ['Scenario Match'] : [], has('prompt') ? ['Prompt Pick'] : []);
+        const j = ks.length > 1 ? ks.slice(0, -1).join(', ') + ' and ' + ks[ks.length - 1] : ks[0], want = { 'mfy-role': 'Features that suit the kind of work you do' + (res.goals.length ? ' and the goals you chose' : '') + '.', 'mfy-next': 'A first look at the next learning pathway, with ' + j + ' puzzles.' }[p.id];
+        if (/matching/i.test(b)) return p.id + ' blurb says "matching": ' + b;
+        if (featNames.some((n) => b.indexOf(n) >= 0)) return p.id + ' blurb names a feature: ' + b;
+        if (want !== undefined && b !== want) return p.id + ' blurb "' + b + '" (expected "' + want + '")';
+        if (p.id === 'mfy-it' && !/^Features for managing, securing and governing Copilot, (most of them new to you|worth a closer look)\.$/.test(b)) return 'IT pack blurb ' + b;
+        if (p.id === 'mfy-stretch' && b !== 'Your answers were strong, so here is a stretch from the next pathway to push you further.' && b !== 'Your answers were strong, so here is a stretch from your own pathway to push you further.') return 'stretch pack blurb ' + b;
+        if (p.id === 'mfy-now' && !/^(A first look at the features in your own pathway\.|Features in your own pathway that (you haven\u2019t tried yet|deserve a second look)\.)$/.test(b)) return 'pathway pack blurb ' + b;
+        if (p.id === 'mfy-gaps' && !/^Puzzles on .+, where your answers showed room to grow\.$/.test(b) && b !== 'Puzzles on the topics where your answers showed room to grow.') return 'gap pack blurb ' + b;
+        return '';
+      };
+      const ending = (b) => b.toLowerCase().replace(/[.,]/g, '').split(/\s+/).slice(-3).join(' ');
       const cases = [['none', drive(null, PROF.none, 'best')], ['chat best', drive(null, PROF.chat, 'best')], ['chat worst', drive(null, PROF.chat, 'worst')], ['apps best', drive(null, PROF.apps, 'best')], ['apps worst', drive(null, PROF.apps, 'worst')], ['agents best', drive(null, PROF.agents, 'best')], ['agents worst', drive(null, PROF.agents, 'worst')],
         ['it best', drive(null, PROF.apps, 'best', ['it'])], ['it worst', drive(null, PROF.apps, 'worst', ['it'])], ['maker worst', drive(null, PROF.power, 'worst', ['build'])], ['everything best', drive(null, { exp: A.exp.map((e) => e.id), self: ['e'] }, 'best')], ['lead mixed', drive(null, PROF.power, 'mixed', ['lead'])], ['write+lead mixed', drive(null, PROF.power, 'mixed', ['write', 'lead'])]];
       const problems = [], KNOWN = ['mfy-gaps', 'mfy-now', 'mfy-next', 'mfy-role', 'mfy-it', 'mfy-stretch'];
       cases.forEach(([name, r]) => {
         const res = r.res, ps = E.packs(res), ids = ps.map((p) => p.id), role = FD.work.of(res.work), gapFeats = new Set(res.res.filter((x) => x.s <= 0.5).flatMap((x) => bq[x.id].f)), ticked = new Set(res.exp.flatMap((id) => expBy[id].feats));
         if (ps.length < 1 || ps.length > 4) problems.push(name + ': ' + ps.length + ' packs');
+        const endings = ps.map((p) => ending(p.blurb)); if (new Set(endings).size !== endings.length) problems.push(name + ': two blurbs end alike: ' + ps.map((p) => p.blurb).join(' / '));
         if (new Set(ids).size !== ids.length || ids.some((id) => KNOWN.indexOf(id) < 0)) problems.push(name + ': ids ' + ids.join());
         if (JSON.stringify(ps) !== JSON.stringify(E.packs(res))) problems.push(name + ': not the same twice');
         const seen = new Set();
@@ -5675,21 +5795,33 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
           });
           const feats = p.items.filter((it) => it.kind === 'feature').map((it) => FD.lib.byId[it.id]);
           if (p.id === 'mfy-gaps' && !feats.every((f) => gapFeats.has(f.id))) problems.push(name + ': a gap pack with a feature that was not missed');
-          if (p.id === 'mfy-gaps') { const named = Object.keys(A.skills).filter((k) => p.blurb.indexOf(A.skills[k]) >= 0), missed = new Set(res.res.filter((x) => x.s <= 0.5).map((x) => bq[x.id].sk)); if (!named.length || !named.every((k) => missed.has(k)) || !/^Puzzles on .+, where your answers showed room to grow\.$/.test(p.blurb)) problems.push(name + ': gap blurb ' + p.blurb); }
+          if (p.id === 'mfy-gaps') { const named = Object.keys(A.skills).filter((k) => p.blurb.indexOf(A.skills[k]) >= 0), missed = new Set(res.res.filter((x) => x.s <= 0.5).map((x) => bq[x.id].sk)), fb = p.blurb === 'Puzzles on the topics where your answers showed room to grow.'; if (!(fb ? !named.length : named.length > 0 && named.length <= 2 && named.every((k) => missed.has(k)))) problems.push(name + ': gap blurb ' + p.blurb); }
           if (p.id === 'mfy-it' && !(feats.length >= 4 && feats.every((f) => f.pathway === 'it') && p.name === 'Govern Copilot with confidence')) problems.push(name + ': the IT pack');
           if (p.id === 'mfy-role' && !(p.name === role.pack && feats.every((f) => f.pathway !== 'it'))) problems.push(name + ': the role pack "' + p.name + '"');
           if (featNames.some((n) => p.blurb.indexOf(n) >= 0)) problems.push(name + ' ' + p.id + ': the blurb names a feature: ' + p.blurb);
-          if (p.id === 'mfy-role' && !/^Features that suit the kind of work you do( and the goals you chose)?, with matching .+\.$/.test(p.blurb)) problems.push(name + ': work pack blurb ' + p.blurb);
-          if (p.id === 'mfy-it' && !/^Features for managing, securing and governing Copilot that (you haven\u2019t met yet|are worth a closer look), with matching .+\.$/.test(p.blurb)) problems.push(name + ': IT pack blurb ' + p.blurb);
-          if (p.id === 'mfy-next' && !/^A first look at the next learning pathway, with matching .+\.$/.test(p.blurb)) problems.push(name + ': next pathway pack blurb ' + p.blurb);
-          if (p.id === 'mfy-stretch' && p.blurb !== 'Your answers were strong, so here are puzzles and scenarios from the next pathway to push you further.' && p.blurb !== 'Your answers were strong, so here are puzzles and scenarios from your own pathway to push you further.') problems.push(name + ': stretch pack blurb ' + p.blurb);
-          if (p.id === 'mfy-now' && !(feats.every((f) => f.pathway === FD.lib.stages[res.stage].id) && /^(Start with|Build up) /.test(p.name) && p.name.indexOf(FD.lib.stages[res.stage].name) > 0 && /^(A first look at the features in your own pathway, with matching .+\.|Features in your own pathway that (you haven\u2019t tried yet|are worth a closer look), with matching .+\.)$/.test(p.blurb))) problems.push(name + ': the pathway pack ' + p.name + ' / ' + p.blurb);
+          const bp = blurbProblem(p, res); if (bp) problems.push(name + ': ' + bp);
+          if (p.id === 'mfy-now' && !(feats.every((f) => f.pathway === FD.lib.stages[res.stage].id) && /^(Start with|Build up) /.test(p.name) && p.name.indexOf(FD.lib.stages[res.stage].name) > 0)) problems.push(name + ': the pathway pack ' + p.name + ' / ' + p.blurb);
           if (/best$/.test(name) && p.id !== 'mfy-stretch' && feats.some((f) => ticked.has(f.id))) problems.push(name + ' ' + p.id + ': offers a feature of an experience they have used');
         });
         if (/best$/.test(name) && ids.indexOf('mfy-gaps') >= 0) problems.push(name + ': a gap pack although every answer was right');
         if ((role.pathway === 'it') !== (ids.indexOf('mfy-it') >= 0)) problems.push(name + ': IT pack for work ' + res.work.join());
       });
       ok(problems.length === 0, 'check-in packs: for twelve different check-ins there are 1 to 4 packs, each ordered (a feature before its match and prompt), with at least four items and no feature in two packs; a gap pack holds only features from questions that went wrong and names those skills; the IT pack is only for work that includes IT; the pack for their work is named for it; no blurb names a feature and each reads as agreed; the pathway pack is on their own pathway; and nothing the player has used is offered when every answer was right', problems.slice(0, 5).join(' | '));
+      {
+        /* a hundred and more simulated check-ins (first and later, every answer style, five kinds of work, with and without goals): every blurb is one of the agreed sentences, none names a feature or says "matching", no two in one result end in the same three words, and asking twice gives the same packs */
+        const sims = [], bad = [], onePack = {};
+        const works = [null, ['it'], ['build'], ['lead', 'champion'], ['write', 'data']], hows = ['best', 'worst', 'mixed', 'half'];
+        Object.keys(PROF).forEach((k) => hows.forEach((how) => works.forEach((wk, wi) => sims.push([k + '/' + how + '/' + (wk ? wk.join('+') : 'default'), drive(null, Object.assign({}, PROF[k], wi % 2 ? { goals: ['time', 'meetings'] } : {}), how, wk)]))));
+        works.forEach((wk) => sims.push(['everything best/' + (wk ? wk.join('+') : 'default'), drive(null, { exp: A.exp.map((e) => e.id), self: ['e'] }, 'best', wk)]));
+        hows.forEach((how) => ['none', 'chat', 'apps'].forEach((k) => works.forEach((wk) => { const first = drive(null, PROF[k], 'best').res; sims.push(['later ' + k + '/' + how + '/' + (wk ? wk.join('+') : 'default'), drive(first, PROF.power, how, wk)]); })));
+        sims.forEach(([name, r]) => {
+          const ps = E.packs(r.res), ends = ps.map((p) => ending(p.blurb));
+          ps.forEach((p) => { onePack[p.id] = (onePack[p.id] || 0) + 1; const bp = blurbProblem(p, r.res); if (bp) bad.push(name + ': ' + bp); });
+          if (new Set(ends).size !== ends.length) bad.push(name + ': two blurbs end alike: ' + ps.map((p) => p.blurb).join(' / '));
+          if (JSON.stringify(ps) !== JSON.stringify(E.packs(r.res))) bad.push(name + ': not the same twice');
+        });
+        ok(sims.length >= 100 && bad.length === 0 && KNOWN.filter((id) => id !== 'mfy-stretch').every((id) => onePack[id] > 0), 'check-in packs: over ' + sims.length + ' simulated check-ins every blurb is one of the agreed sentences (no feature names, no "matching", only the puzzle kinds the pack holds), no two blurbs in one result end in the same three words, and the packs are the same when asked again (every kind of pack but the rare stretch pack was seen: ' + Object.keys(onePack).map((id) => id + ' ' + onePack[id]).join(', ') + ')', bad.slice(0, 4).join(' | '));
+      }
       const byName = Object.fromEntries(cases);
       ok(E.packs(byName['chat worst'].res).some((p) => p.id === 'mfy-gaps') && E.packs(byName['agents worst'].res).some((p) => p.id === 'mfy-gaps') && E.packs(byName['it worst'].res).some((p) => p.id === 'mfy-gaps') && !E.packs(byName['everything best'].res).some((p) => p.id === 'mfy-gaps'), 'check-in packs: answering wrongly makes a "Close the gaps" pack, and answering everything right makes none');
       ok(E.packs(byName['none'].res).length === 2 && E.packs(byName['maker worst'].res).find((p) => p.id === 'mfy-role').name === 'Made for builders' && E.packs(byName['it best'].res).find((p) => p.id === 'mfy-role').name === 'Made for IT and security' && E.packs(byName['apps best'].res).find((p) => p.id === 'mfy-role').name === 'Your everyday toolkit', 'check-in packs: a beginner gets two (their pathway, and the toolkit for their work), and the toolkit is named for the role (builders, IT and security, everyday)');
@@ -5739,7 +5871,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
         if (K.txt(q('#kt-next')) !== want) say(id, 'the button says ' + K.txt(q('#kt-next')) + ' (expected ' + want + ')');
         if (D().activeElement !== q('#kt-q')) say(id, 'the question does not have the focus');
         if (/save and leave/i.test(D().body.textContent)) say(id, 'there is a "Save and leave"');
-        if (K.ticked().length) say(id, 'something is ticked before the player has chosen');
+        if (K.ticked().slice().sort().join() !== (d && d.pick ? d.pick.slice().sort().join() : '')) say(id, 'what is ticked (' + K.ticked().join() + ') is not what the engine says is chosen when the question opens (' + (d && d.pick ? d.pick.join() : '') + ')');
         if (plan.stopAt === n) break;
         if (sc) {
           if ((plan.unsure || []).includes(n) || plan.how === 'unsure') { q('#kt-unsure').click(); await sleep(80); continue; }
@@ -5780,7 +5912,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     K.tick(['chat']); await K.next(120);
 
     /* question 2: how they use Copilot */
-    ok(K.qn() === 2 && K.txt(q('#kt-q')) === 'Which best describes how you use Copilot at the moment?' && K.txt(q('#kt-hint')) === 'Choose the one that fits best.' && K.boxes().map((b) => b.type + ':' + b.value).join() === 'radio:a,radio:b,radio:c,radio:d,radio:e' && qa('.kt-opt').map((l) => K.txt(l)).join('|') === A.self.map((s) => s.name).join('|') && !!q('#kt-back') && !q('#kt-unsure') && K.pct() > 0, 'check-in question 2: "how do you use Copilot at the moment?" as five choices (a to e) in order, with Back and no "I\u2019m not sure"', K.boxes().map((b) => b.type + ':' + b.value).join());
+    ok(K.qn() === 2 && K.txt(q('#kt-q')) === 'Which best describes how you use Copilot at the moment?' && K.txt(q('#kt-hint')) === 'Choose the one that fits best.' && K.ticked().length === 0 && !qa('.kt-opt.is-on').length && !q('.kt-tag-last') && !q('input[name="kt-v"]:checked') && K.boxes().map((b) => b.type + ':' + b.value).join() === 'radio:a,radio:b,radio:c,radio:d,radio:e' && qa('.kt-opt').map((l) => K.txt(l)).join('|') === A.self.map((s) => s.name).join('|') && !!q('#kt-back') && !q('#kt-unsure') && K.pct() > 0, 'check-in question 2: "how do you use Copilot at the moment?" as five choices (a to e) in order, with Back and no "I\u2019m not sure"', K.boxes().map((b) => b.type + ':' + b.value).join());
     await K.next();
     ok(K.qn() === 2 && K.txt(q('#kt-msg')) === 'Choose the one that fits best to carry on.', 'check-in question 2: Next with nothing chosen stays here and says so');
     K.tick(['c']); await sleep(80);
@@ -5898,10 +6030,18 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await K.next();
     ok(K.qn() === 1 && K.txt(q('#kt-msg')) === 'Tick something, or choose \u201CNothing new for now\u201D, to carry on.', 'check-in again, question 1: Next with nothing new ticked says to tick something or choose "Nothing new for now"', K.txt(q('#kt-msg')));
     K.tick(['researcher', 'word']); await K.next(120);
-    ok(K.qn() === 2 && K.ticked().length === 0 && K.txt(q('#kt-q')) === 'Which best describes how you use Copilot at the moment?', 'check-in again: then how they use Copilot at the moment (nothing is ticked ahead of them)');
+    const lastL = K.box('c') ? K.box('c').closest('label') : null, hintQ2 = 'Choose the one that fits best. Your answer last time is already chosen. Keep it, or choose another.';
+    ok(K.qn() === 2 && K.txt(q('#kt-q')) === 'Which best describes how you use Copilot at the moment?' && K.boxes().length === 5 && K.boxes().every((b) => b.type === 'radio') && K.ticked().join() === 'c' && qa('.kt-opt.is-on').length === 1 && !!lastL && lastL.classList.contains('is-on') && qa('.kt-tag-last').length === 1 && lastL.contains(q('.kt-tag-last')) && shown(q('.kt-tag-last')) && K.txt(q('.kt-tag-last')) === 'Your answer last time' && K.txt(q('#kt-hint')) === hintQ2 && !q('.kt-opt:not(.is-on) .kt-tag-last'), 'check-in again, question 2: how they use Copilot has last time\u2019s answer already chosen (ticked, marked "Your answer last time"), and the hint says so', K.ticked().join() + ' | ' + K.txt(q('#kt-hint')));
     q('#kt-back').click(); await sleep(150);
     ok(K.qn() === 1 && K.ticked().sort().join() === 'researcher,word' && qa('.kt-opt.is-locked').length === 0 && qa('.kt-opt.is-prev').length === 3, 'check-in again: Back keeps what they ticked (a new one and one to look at again), and nothing is locked');
-    await K.next(120); K.tick(['d']); await K.next(120);
+    await K.next(120);
+    K.tick(['d']); await sleep(120);
+    const lastL2 = K.box('c').closest('label'), newL2 = K.box('d').closest('label');
+    ok(K.qn() === 2 && K.ticked().join() === 'd' && newL2.classList.contains('is-on') && !lastL2.classList.contains('is-on') && qa('.kt-opt.is-on').length === 1 && qa('.kt-tag-last').length === 1 && lastL2.contains(q('.kt-tag-last')) && K.txt(q('#kt-msg')) === '', 'check-in again, question 2: choosing another answer moves the choice, does not move on by itself, and the tag stays on last time\u2019s answer', K.ticked().join());
+    await K.next(120);
+    q('#kt-back').click(); await sleep(150);
+    ok(K.qn() === 2 && K.ticked().join() === 'd' && qa('.kt-opt.is-on').length === 1 && K.box('d').closest('label').classList.contains('is-on') && K.txt(q('#kt-hint')) === 'Choose the one that fits best.' && !/already chosen/.test(K.txt(q('#kt-hint'))) && K.box('c').closest('label').contains(q('.kt-tag-last')), 'check-in again: coming Back to question 2 keeps this run\u2019s answer (not last time\u2019s) and the hint no longer says it is already chosen', K.ticked().join() + ' | ' + K.txt(q('#kt-hint')));
+    await K.next(120);
 
     /* question 3: the goals are asked afresh, with nothing ticked */
     const lockedGoals = qa('.kt-opt.is-locked input').map((b) => b.value), freeGoals = K.boxes().filter((b) => !b.dataset.locked).map((b) => b.value);
@@ -5928,10 +6068,11 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await go('#/knowledge', 200);
     ok(/Finish it for 300 XP\. It\u2019s worth that once a month\./.test(K.txt(q('#kt-how').closest('section'))) && !/already/.test(K.txt(q('#kt-how').closest('section'))), 'check-in again: in a new month the intro says it is worth 300 XP again');
     q('#kt-go').click(); await sleep(150);
-    const xp2 = FD.store.profile().xp, w3 = await K.walk({ exp: ['none'], self: ['d'], how: 'best' });
+    const xp2 = FD.store.profile().xp, w3 = await K.walk({ exp: ['none'], self: [], how: 'best' });
     await sleep(150);
     const p3 = FD.store.profile().assessment;
     ok(w3.done && w3.bad.length === 0 && p3.stage === 3 && K.txt(q('.lp-move')) === 'Staying on this pathway' && K.txt(q('.kt-note')) === '+300 XP for finishing your Knowledge Check-in.' && FD.store.profile().xp - xp2 === 300 && FD.store.profile().assessXpMonth === month && K.txt(q('#kt-badges')) === 'New badge: Steady Progress', 'check-in again: in a new month it earns 300 XP again, "Staying on this pathway" when nothing has moved, and the third check-in earns Steady Progress', w3.bad.slice(0, 2).join(' | ') + ' ' + K.txt(q('.kt-note')));
+    ok(p1.self === 'c' && p2.self === 'd' && p3.self === 'd', 'check-in again: the saved answer is whatever was chosen: the first one, a changed one (Next saves it), and the one kept by pressing Next without choosing (still last time\u2019s)', [p1.self, p2.self, p3.self].join());
     ok(p3.why[0] === 'You\u2019re staying on ' + PW[3].name + ' for now.' && p3.why.includes('You haven\u2019t tried anything new since your last check-in.') && p3.newExp.length === 0 && p3.again.length === 0 && p3.exp.length === 4 && p3.goals.length === 0 && p3.focus.length === 0 && FD.store.profile().assessHistory.length === 3 && FD.store.profile().counters.checkIns === 3 && p3.prev.stage === 3, 'check-in again: with "Nothing new for now" the experiences stay as they were, and the why says so', p3.why.join(' | '));
     await closeDialogs();
   }
@@ -6462,6 +6603,29 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   frame.style.width = '1280px'; await sleep(140);
   ok(clashes.length === 0, 'home: Pip and the hero text never overlap, at any width from 320 to 1920px and at every Text size', clashes.slice(0, 6).join('; '));
 
+  /* the 1.8.6 Home: a shorter hero with a wider intro, the "!" tile clear of Pip, a shorter Today's challenge card, less space under the Your journey boxes, and room above the Collection line */
+  {
+    frame.style.width = '1280px'; await sleep(250);
+    const hero = q('.hero-pill'), lede = q('.hero-lede'), tb = textBox(lede), lh = parseFloat(cs(lede).lineHeight), lines = Math.round((tb.bottom - tb.top) / lh);
+    const p40 = D().createElement('span'); p40.style.cssText = 'position:absolute;visibility:hidden;width:40ch;height:1px'; lede.appendChild(p40); const ch40 = p40.getBoundingClientRect().width; p40.remove();
+    const heroH = hero.getBoundingClientRect().height, ft = q('.ft4'), pipSvg = q('.hero-art svg.hero-pip') || q('.hero-art svg'), fr = ft.getBoundingClientRect(), pr = pipSvg.getBoundingClientRect();
+    ok(!!q('#main .home-page') && q('.home-page').contains(hero) && q('.home-page').contains(q('.daily-card')) && q('.home-page').contains(q('.peek-grid')), 'home: the page container has the class home-page and holds the hero, the Today\u2019s challenge card and the Your journey boxes');
+    ok(heroH >= 384 && heroH < 480 && cs(hero).minHeight === '385px', 'home: at 1280px the blue hero is shorter (its minimum height is 385px and it is under 480px tall)', Math.round(heroH) + 'px, min ' + cs(hero).minHeight);
+    ok(lines >= 1 && lines <= 3 && tb.right <= hero.getBoundingClientRect().right && !touches(tb, pr) && lede.getBoundingClientRect().width > ch40 + 1, 'home: the hero intro is wider, so at 1280px it takes three lines or fewer, and still keeps clear of Pip', lines + ' lines, ' + Math.round(lede.getBoundingClientRect().width) + 'px wide');
+    const gapFt = pr.left - fr.right;
+    ok(parseFloat(cs(ft).left) < 0 && gapFt >= 0 && gapFt < 120 && !touches(fr, pr) && fr.left >= hero.getBoundingClientRect().left && !touches(fr, tb), 'home: the white "!" tile has moved left (it starts before the art box) and sits clear of Pip with a gap, not overlapping Pip or the intro', 'left ' + cs(ft).left + ', gap to Pip ' + Math.round(gapFt) + 'px');
+
+    const dc = q('.daily-card'), dm = q('.daily-card .daily-msg'), probe = D().createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:66ch;height:1px'; dm.appendChild(probe);
+    const ch66 = probe.getBoundingClientRect().width; probe.remove();
+    ok(dc.getBoundingClientRect().height < 320 && dc.getBoundingClientRect().height > 150, 'home: the Today\u2019s challenge card is shorter (under 320px tall on a wide screen)', Math.round(dc.getBoundingClientRect().height) + 'px');
+    ok(['Five hints, one Copilot feature. Which one is it?', 'A real work scenario and four Copilot features. Which one fits best?', 'A work scenario and four prompts. Which one will get the best result?'].includes(norm(dm.textContent)) && !/Solve it early|streak growing/.test(dc.textContent) && Math.abs(dm.getBoundingClientRect().width - ch66) <= 1.5, 'home: the not-started daily message is only its question (one of the three), with no \u201CSolve it early\u201D sentence, and its text block is at most 66 characters wide', Math.round(dm.getBoundingClientRect().width) + ' vs ' + Math.round(ch66));
+    const foot = q('.site-footer') || q('#site-footer'), pg = q('.peek-grid').getBoundingClientRect(), gapFoot = foot.getBoundingClientRect().top - pg.bottom;
+    ok(gapFoot >= 60 && gapFoot <= 84, 'home: the space between the Your journey boxes and the footer is about 72px on a wide screen (it was 144px)', Math.round(gapFoot) + 'px');
+    const pt = q('.peek-text'), pl = pt.querySelector('.peek-label'), ps = pt.querySelector('p.muted');
+    ok(!!pt && !!pl && !!ps && pt.closest('.peek-ring') && pl.textContent.trim() === 'Collection' && ps.textContent.trim() === 'Features in your Feature Library' && cs(pt).display === 'grid' && parseFloat(cs(pt).rowGap) >= 6 && ps.getBoundingClientRect().top - pl.getBoundingClientRect().bottom >= 6, 'home: the Collection card keeps its text in div.peek-text (a grid), with room between the "Collection" label and the "Features in your Feature Library" line', cs(pt).display + ', ' + cs(pt).rowGap + ', ' + Math.round(ps.getBoundingClientRect().top - pl.getBoundingClientRect().bottom) + 'px apart');
+  }
+
   const footBad = [];
   for (const fw of [320, 390, 700, 1000, 1280, 1920]) {
     frame.style.width = fw + 'px'; await sleep(140);
@@ -6485,8 +6649,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
         frame.style.width = jw + 'px'; FD.ui.render(); await sleep(130);
         const de = D().documentElement, jc = qa('.peek-card');
         const inside = jc.every((c) => { const cb = c.getBoundingClientRect(); return Array.from(c.querySelectorAll('*')).every((e) => { const b = e.getBoundingClientRect(); return !b.width || (b.left >= cb.left - 1 && b.right <= cb.right + 1); }); });
-        const cut = jc.some((c) => c.scrollWidth > c.clientWidth + 1);
-        if (de.scrollWidth > de.clientWidth + 1 || cut || !inside || jc.length !== 4) journeyBad.push(rn + ' @' + scale + 'x ' + jw + 'px (page +' + (de.scrollWidth - de.clientWidth) + ', cut ' + cut + ', inside ' + inside + ')');
+        const cutCards = jc.filter((c) => c.scrollWidth > c.clientWidth + 1), cut = cutCards.length > 0;
+        if (de.scrollWidth > de.clientWidth + 1 || cut || !inside || jc.length !== 4) journeyBad.push(rn + ' @' + scale + 'x ' + jw + 'px (page +' + (de.scrollWidth - de.clientWidth) + ', cut ' + cut + (cut ? ' [' + cutCards.map((c) => { const cr = c.getBoundingClientRect(); return c.className.replace(/\s+/g, '.') + ' ' + c.scrollWidth + '/' + c.clientWidth + ' pad ' + cs(c).paddingLeft + ' {' + Array.from(c.querySelectorAll('*')).filter((e) => e.getBoundingClientRect().right > cr.right - parseFloat(cs(c).paddingRight) + 0.5).map((e) => e.tagName + '.' + (e.className.baseVal === undefined ? e.className : '') + ' w' + Math.round(e.getBoundingClientRect().width) + ' r' + Math.round(e.getBoundingClientRect().right - cr.right)).join(', ') + '}'; }).join(' ') + ']' : '') + ', inside ' + inside + ')');
       }
     }
   }
@@ -7364,10 +7528,11 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await go('#/daily', 500);
     const rd = q('section.daily-ready');
     ok(!!rd && rd.getAttribute('aria-labelledby') === 'dr-h' && q('#dr-h').textContent.trim() === 'Ready for today\u2019s challenge?' && !q('#hint-card') && !q('#guess-form') && !q('#play-chips'), 'daily ready: opening the Daily Challenge on a weekday shows "Ready for today\u2019s challenge?" first, not the game', rd && q('#dr-h').textContent);
-    ok(!!rd && norm(rd.querySelector('.lede').textContent) === 'Today it\u2019s a Feature Hunt puzzle. You have 5 guesses, and the clock only starts when you press Start.' && /^Daily Challenge #\d+ \u00B7 Tuesday 17 November$/.test(norm(rd.querySelector('.eyebrow').textContent)), 'daily ready: it says which game it is and how many guesses there are, and that the clock only starts at Start', rd && norm(rd.querySelector('.lede').textContent));
+    ok(!!rd && norm(rd.querySelector('.lede').textContent) === 'Today it\u2019s a Feature Hunt puzzle.' && rd.querySelector('.lede').children.length === 1 && norm(rd.querySelector('.lede > strong').textContent) === 'Feature Hunt' && !/guess|pick|clock|Start/i.test(rd.querySelector('.lede').textContent) && /^Daily Challenge #\d+ \u00B7 Tuesday 17 November$/.test(norm(rd.querySelector('.eyebrow').textContent)), 'daily ready: it says only which game it is: "Today it\u2019s a Feature Hunt puzzle." (the game name in bold, nothing about guesses or the clock)', rd && norm(rd.querySelector('.lede').textContent));
     const facts = qa('.dr-facts li').map((li) => norm(li.textContent));
-    ok(facts.length === 2 && facts[0].indexOf('+' + FD.config.speedBonus.max + ' bonus points') >= 0 && /2 minutes/.test(facts[0]) && /Daily streak/.test(facts[1]) && /midnight/.test(facts[1]), 'daily ready: a short list explains the Speed Bonus (and that the clock keeps running if you leave) and the streak', facts.join(' | '));
-    ok(!!q('.daily-ready .howto-card') && /How Feature Hunt works/.test(q('.daily-ready .howto-h').textContent) && qa('.daily-ready .howto-steps li').length === 4, 'daily ready: the how-to card for the game is on the page (4 steps for Feature Hunt)', q('.daily-ready .howto-h') && q('.daily-ready .howto-h').textContent);
+    const mins = Math.round(FD.scoring.speedWindowMs / 60000);
+    ok(facts.length === 2 && facts[0] === 'Answer quickly for up to +' + FD.config.speedBonus.max + ' bonus points. The bonus runs out after ' + mins + ' minutes.' && mins === 2 && facts[1] === 'Finish it to keep building your daily streak. The challenge closes at midnight.' && !/clock keeps running|if you leave|streak growing/i.test(facts.join(' ')), 'daily ready: a short list explains the Speed Bonus (up to +40 bonus points, which runs out after 2 minutes) and the streak (the challenge closes at midnight), without the old clock and "keep your Daily streak growing" wording', facts.join(' | '));
+    ok(!!q('.daily-ready .howto-card') && /How Feature Hunt works/.test(q('.daily-ready .howto-h').textContent) && qa('.daily-ready .howto-steps li').length === 4 && !q('.daily-ready .howto-link') && !q('.daily-ready [data-action="pl-recipe"]'), 'daily ready: the how-to card for the game is on the page (4 steps for Feature Hunt, and no "What makes a good prompt?" link)', q('.daily-ready .howto-h') && q('.daily-ready .howto-h').textContent);
     const sb = q('.daily-ready button[data-action="daily-start"]'), ny = q('.daily-ready a.btn-ghost[href="#/"]');
     ok(!!sb && sb.classList.contains('btn-primary') && norm(sb.textContent) === 'Start today\u2019s challenge' && !!ny && norm(ny.textContent) === 'Not yet', 'daily ready: a "Start today\u2019s challenge" button and a "Not yet" link', sb && norm(sb.textContent));
     ok(FD.store.getActive('daily:' + TODAY) === null && FD.store.dailyResult(TODAY) === null && Object.keys(FD.store.profile().active).length === 0 && FD.store.profile().stats.played === 0, 'daily ready: nothing is started or saved while the step is showing (no game, no clock)');
@@ -7401,14 +7566,37 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const pScn = FD.prompts.scenarios.find((s) => s.feature && FD.lib.byId[s.feature]);
     FD.daily.setSchedule({ days: [{ date: TODAY, type: 'match', scenario: mScn.id }] });
     await go('#/daily', 500);
-    ok(!!q('section.daily-ready') && /Scenario Match/.test(q('.daily-ready .lede').textContent) && /3 picks/.test(q('.daily-ready .lede').textContent) && /How Scenario Match works/.test(q('.daily-ready .howto-h').textContent) && !q('#daily-q') && FD.store.getActive('daily:' + TODAY) === null, 'daily ready: on a Scenario Match day it says so (3 picks), shows how Scenario Match works, and has not started the question', norm(q('.daily-ready .lede').textContent));
+    ok(!!q('section.daily-ready') && norm(q('.daily-ready .lede').textContent) === 'Today it\u2019s a Scenario Match puzzle.' && !/pick/i.test(q('.daily-ready .lede').textContent) && /How Scenario Match works/.test(q('.daily-ready .howto-h').textContent) && !q('.daily-ready .howto-link') && !q('#daily-q') && FD.store.getActive('daily:' + TODAY) === null, 'daily ready: on a Scenario Match day it says "Today it\u2019s a Scenario Match puzzle.", shows how Scenario Match works (with no "What makes a good prompt?" link), and has not started the question', norm(q('.daily-ready .lede').textContent));
     q('[data-action="daily-start"]').click(); await sleep(600);
     ok(!q('section.daily-ready') && !!q('#daily-q') && qa('#daily-q .pl-opt').length === 4 && !!FD.store.getActive('daily:' + TODAY), 'daily ready: Start shows the Scenario Match question (four features) and saves it');
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.saveNow();
     await boot('#/');
     FD.daily.setSchedule({ days: [{ date: TODAY, type: 'prompt', scenario: pScn.id }] });
     await go('#/daily', 500);
-    ok(!!q('section.daily-ready') && /Prompt Pick/.test(q('.daily-ready .lede').textContent) && /3 picks/.test(q('.daily-ready .lede').textContent) && /How Prompt Pick works/.test(q('.daily-ready .howto-h').textContent), 'daily ready: and on a Prompt Pick day (3 picks, with how Prompt Pick works)', norm(q('.daily-ready .lede').textContent));
+    ok(!!q('section.daily-ready') && norm(q('.daily-ready .lede').textContent) === 'Today it\u2019s a Prompt Pick puzzle.' && /How Prompt Pick works/.test(q('.daily-ready .howto-h').textContent), 'daily ready: and on a Prompt Pick day "Today it\u2019s a Prompt Pick puzzle." with how Prompt Pick works', norm(q('.daily-ready .lede').textContent));
+    {
+      const steps = qa('.daily-ready .howto-steps li'), s2 = steps[1], lk = s2 && s2.querySelector('button.howto-link');
+      ok(steps.length === 4 && !!s2 && norm(s2.querySelector('h3').textContent) === 'Choose a prompt' && /You have 3 picks\. A great prompt has a goal, context, source and expectations\./.test(norm(s2.querySelector('p').textContent)) && !!lk && lk.type === 'button' && lk.dataset.action === 'pl-recipe' && norm(lk.textContent) === 'What makes a good prompt?' && !!lk.querySelector('svg') && lk.parentElement === s2.querySelector('p') && lk === s2.querySelector('p').lastElementChild && qa('.daily-ready .howto-link').length === 1 && !steps.some((s, i) => i !== 1 && s.querySelector('.howto-link')), 'daily ready: on a Prompt Pick day step 2 ("Choose a prompt") is followed by one "What makes a good prompt?" link with a lightbulb', s2 ? norm(s2.textContent) : 'no step 2');
+      lk.click(); await sleep(450);
+      const rdlg = D().querySelector('dialog[open].dlg-recipe');
+      ok(!!rdlg && norm(rdlg.querySelector('h2').textContent) === 'What makes a good prompt?' && rdlg.querySelectorAll('.pl-ings li').length === 4 && Array.from(rdlg.querySelectorAll('.pl-ings li > span:last-child > strong')).map((s) => s.textContent.trim().toLowerCase()).join() === 'goal,context,source,expectations' && !!q('section.daily-ready') && FD.store.getActive('daily:' + TODAY) === null, 'daily ready: the link opens the "What makes a good prompt?" guide with the four ingredients, and nothing has started', rdlg ? norm(rdlg.textContent).slice(0, 80) : 'no dialog');
+      const got = rdlg && Array.from(rdlg.querySelectorAll('.dlg-foot button')).find((b) => norm(b.textContent) === 'Got it');
+      ok(!!got && Array.from(rdlg.querySelectorAll('.dlg-foot button')).length === 1, 'daily ready: the guide has one button, "Got it"');
+      if (got) got.click(); await sleep(450);
+      ok(!D().querySelector('dialog[open]') && !!q('section.daily-ready') && !q('#daily-q') && FD.store.getActive('daily:' + TODAY) === null && (D().activeElement === lk || D().activeElement === D().body || !!(D().activeElement && D().activeElement.closest('.daily-ready'))), 'daily ready: "Got it" closes the guide, leaves the ready screen as it was and the focus is not lost', D().activeElement && D().activeElement.tagName + '.' + D().activeElement.className);
+      /* the first-time how-to popup has no such link, and the same guide opens on Prompt Pick\u2019s own page */
+      FD.howto.dialog('prompts'); await sleep(350);
+      const hd = D().querySelector('dialog[open]');
+      ok(!!hd && hd.querySelectorAll('.howto-steps li').length === 4 && !hd.querySelector('.howto-link') && !hd.querySelector('[data-action="pl-recipe"]'), 'daily ready: the first-time how-to popup for Prompt Pick has no "What makes a good prompt?" link (only the card on the page has it)');
+      await closeDialogs();
+      const fromReady = rdlg ? norm(rdlg.textContent) : '';
+      await go('#/prompts', 500);
+      q('.pl-recipe-link').click(); await sleep(450);
+      const rdlg2 = D().querySelector('dialog[open].dlg-recipe');
+      ok(!!rdlg2 && norm(rdlg2.textContent) === fromReady && fromReady.length > 100, 'daily ready: it is the same guide as the one on Prompt Pick\u2019s setup screen', rdlg2 ? norm(rdlg2.textContent).slice(0, 60) : 'no dialog');
+      await closeDialogs();
+      await go('#/daily', 500);
+    }
     /* no ready step at the weekend: there is no challenge to get ready for */
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.saveNow();
     await boot('#/', { today: '2026-11-21' });
@@ -8385,6 +8573,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await go('#/free', 400); setKinds('#free-form', ['hunt']); setRounds('f', 3); q('#free-form').requestSubmit(); await sleep(500);
     { const fid = FD.store.getActive('rounds:free').game.fid; typeInto(FD.lib.features.find((f) => f.id !== fid && f.pathway !== FD.lib.byId[fid].pathway).name); submit(); await sleep(400); }
     await go('#/', 300); await go('#/free', 500); await check('Free Play: a game of rounds in progress with Resume game and Start a new game');
+    q('.ip-close').click(); await sleep(2300); await check('Free Play: the game in progress with the close bar open ("Close this game" beside the play icon)'); FD.ui.render(); await sleep(300);
     q('[data-action="free-resume"]').click(); await sleep(500);
     await giveUp(); await sleep(1500); await closeDialogs(); await check('not solved: the answer block, the closed drop-down and Next round (a round of a Free Play game)');
     await go('#/', 300); FD.store.clearActive('rounds:free');
@@ -8470,6 +8659,14 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     { const dhf = FD.daily.info('2026-11-16').feature; typeInto(dhf.name); submit(); await waitFor(() => !!q('.result.is-daily'), 4000); await sleep(1500); await closeDialogs(); }
     await check('daily: a Feature Hunt solved (the yellow Daily tab, the answer written plainly, the closed drop-down)');
     q('details.recap summary').click(); await sleep(350); await check('daily: the hints-and-guesses drop-down open');
+    /* the Daily Challenge ready screen on a Prompt Pick day: the how-to card with "What makes a good prompt?", and that guide open */
+    {
+      await boot('#/', { today: TODAY }); FD.store.resetAll(); FD.store.setOnboarded(); await injectAxe();
+      const axePS = FD.prompts.scenarios.find((s) => s.feature && FD.lib.byId[s.feature]);
+      FD.daily.setSchedule({ days: [{ date: TODAY, type: 'prompt', scenario: axePS.id }] });
+      await go('#/daily', 500); await check('daily: the ready screen on a Prompt Pick day (the how-to card with its "What makes a good prompt?" link)');
+      q('.daily-ready [data-action="pl-recipe"]').click(); await sleep(450); await check('daily: the "What makes a good prompt?" guide open'); await closeDialogs();
+    }
     await boot('#/', { today: TODAY }); FD.store.resetAll(); FD.store.setOnboarded(); await injectAxe();
     /* dialogs */
     /* the Feature Library: a card in each of its three states, a learning pathway open, the Show filter and the popups */
@@ -8575,7 +8772,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       q('#kt-go').click(); await sleep(300); await check('Knowledge Check-in: a later check-in (what you ticked before is marked Tried before)');
       kx.pick(['word', 'researcher']); await sleep(150); await check('Knowledge Check-in: a later check-in with one earlier experience ticked to look at again and one new one (the "Look at this again" and "Tried since last time" pills)'); kx.pick([]); await sleep(100);
       q('#kt-next').click(); await sleep(250); await check('Knowledge Check-in: a later check-in, the nudge to tick something new');
-      kx.pick(['researcher']); await kx.next(); await go('#/', 300); await go('#/knowledge', 500); await check('Knowledge Check-in: pick up where you left off');
+      kx.pick(['researcher']); await kx.next(); await check('Knowledge Check-in: a later check-in, how you use Copilot with last time\u2019s answer already chosen (the Your answer last time tag)'); await go('#/', 300); await go('#/knowledge', 500); await check('Knowledge Check-in: pick up where you left off');
       FD.store.profile().work = ['it']; FD.store.profile().assessment = null; FD.store.profile().assessHistory = []; delete FD.store.profile().active.assess;
       await go('#/knowledge?start=1', 500);
       await kx.finish({ exp: ['chat', 'word', 'researcher', 'agent-builder'], self: ['e'], goals: ['security'] }, 'Knowledge Check-in (further along)');

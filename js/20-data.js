@@ -66,6 +66,7 @@
       learnMore: safeLink(f.learnMore),
       learnLabel: str(f.learnLabel) || 'Read more on Microsoft Learn',
       introduced: str(f.introduced),
+      months: Array.from(new Set(strList(f.months).filter((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)))).sort(),
       related: strList(f.related),
       daily: f.daily !== false
     };
@@ -132,7 +133,15 @@
     const want = FD.u.selList(v), list = lib.pathways.map((p) => p.id).filter((id) => want.includes(id));
     return list.length >= lib.pathways.length ? [] : list;
   };
-  const themeFeatures = (tag) => lib.features.filter((f) => f.tags.includes(tag));
+  /* the features of a monthly spotlight. A theme with a tag (and a plain tag string, for older callers) takes the features that carry that tag;
+     a theme without one takes the features Microsoft released or updated in that theme's month (the "YYYY-MM" values in a feature's months) */
+  const themeFeatures = (theme) => {
+    if (typeof theme === 'string') return lib.features.filter((f) => f.tags.includes(theme));
+    if (!theme) return [];
+    if (theme.tag) return lib.features.filter((f) => f.tags.includes(theme.tag));
+    const key = theme.year + '-' + String(theme.month).padStart(2, '0');
+    return lib.features.filter((f) => f.months.includes(key));
+  };
 
   FD.data = { load, build, normFeature, pool, cleanPathways, themeFeatures, pathMeta, pathColor, BRAND_KEYS };
 })();

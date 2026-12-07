@@ -29,7 +29,7 @@
     },
     prompts: () => {
       const c = FD.config.promptPick;
-      return { name: 'Prompt Pick', icon: 'flask', color: 'blue-50', lede: 'Pick the prompt that is most likely to get the best result.', steps: [
+      return { recipe: 1, name: 'Prompt Pick', icon: 'flask', color: 'blue-50', lede: 'Pick the prompt that is most likely to get the best result.', steps: [
         ['Read the scenario', 'You get a work situation and four prompts that could be used for it.'],
         ['Choose a prompt', `Pick the one you think gets the best result. You have <strong>${c.maxTries} picks</strong>. A great prompt has a goal, context, source and expectations.`],
         ['See what makes it stronger', 'After you answer, you see how each prompt uses those four ingredients.'],
@@ -50,12 +50,13 @@
   MODES.prompt = MODES.prompts;
   const KIND_ID = { hunt: 'hunt', match: 'match', prompt: 'prompts', prompts: 'prompts', free: 'free', packs: 'packs' };
 
-  const steps = (kind) => { const m = MODES[kind](); return html`<ol class="howto-steps">${m.steps.map(([t, x], i) => html`<li class="c-${m.color}"><span class="step-n" aria-hidden="true">${i + 1}</span><div><h3>${t}</h3><p>${html([x])}</p></div></li>`)}</ol>`; };
+  /* o.recipe puts a "What makes a good prompt?" link beside the step that mentions the four ingredients (Prompt Pick, on the Daily Challenge's ready screen); it opens the same guide as on the Prompt Pick screen */
+  const steps = (kind, o = {}) => { const m = MODES[kind](); return html`<ol class="howto-steps">${m.steps.map(([t, x], i) => html`<li class="c-${m.color}"><span class="step-n" aria-hidden="true">${i + 1}</span><div><h3>${t}</h3><p>${html([x])}${o.recipe && m.recipe === i ? html` <button class="howto-link" type="button" data-action="pl-recipe">${FD.icon('bulb', { size: 16 })}What makes a good prompt?</button>` : ''}</p></div></li>`)}</ol>`; };
 
   FD.howto = {
     has: (kind) => !!MODES[kind],
     /* the steps on their own, to sit inside a page (the Daily Challenge's ready screen) */
-    card(kind) { const m = MODES[kind](); return html`<div class="howto-card"><h2 class="howto-h">${FD.icon(m.icon, { size: 22 })}How ${m.name} works</h2>${steps(kind)}</div>`; },
+    card(kind) { const m = MODES[kind](); return html`<div class="howto-card"><h2 class="howto-h">${FD.icon(m.icon, { size: 22 })}How ${m.name} works</h2>${steps(kind, { recipe: true })}</div>`; },
     button(kind) { return html`<button class="btn btn-ghost" type="button" data-action="howto" data-kind="${kind}">${FD.icon('info', { size: 20 })}How to play</button>`; },
     dialog(kind) {
       if (!MODES[kind]) return null;

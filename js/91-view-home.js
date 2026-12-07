@@ -66,12 +66,12 @@
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Continue today\u2019s challenge</a>`;
       } else {
         chips = html`${kindChip}<span class="chip">Not started</span>`;
-        dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${ASKS[kind]} Solve it early for more points, and keep your daily streak growing for bonus XP.</span></p>`;
+        dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${ASKS[kind]}</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Play today\u2019s challenge</a>`;
       }
 
       main.innerHTML = flat(html`
-        <div class="container">
+        <div class="container home-page">
           <section class="hero" aria-labelledby="home-h">
             <div class="hero-pill">
               <h1 id="home-h" class="hero-title">${FD.wordmark({ cls: 'wm-hero' })}</h1>
@@ -115,7 +115,7 @@
             <div class="section-head"><h2 id="peek-h">Your journey</h2><a class="btn btn-link" href="#/profile">Your profile ${FD.icon('right', { size: 18 })}</a></div>
             <div class="peek-grid">
               <div class="card peek-card"><p class="peek-label">Rank</p><p class="peek-big">${rk.rank.name}</p>${ui.rankBar(rk, 'Progress to next rank')}<p class="muted small">${p.xp} XP${rk.next ? html` \u00B7 ${rk.toNext} to ${rk.next.name}` : ' \u00B7 top rank!'}</p></div>
-              <div class="card peek-card peek-ring">${ui.ring(lib.features.length ? (have / lib.features.length) * 100 : 0, { color: 'green', label: `${have}`, sub: `of ${lib.features.length}` })}<div><p class="peek-label">Collection</p><p class="muted small">Features in your Feature Library</p></div></div>
+              <div class="card peek-card peek-ring">${ui.ring(lib.features.length ? (have / lib.features.length) * 100 : 0, { color: 'green', label: `${have}`, sub: `of ${lib.features.length}` })}<div class="peek-text"><p class="peek-label">Collection</p><p class="muted small">Features in your Feature Library</p></div></div>
               <div class="card peek-card"><p class="peek-label">Puzzles solved</p><p class="peek-big">${tot.solved}</p><p class="muted small">Across Feature Hunt, Scenario Match and Prompt Pick</p></div>
               <div class="card peek-card"><p class="peek-label">Badges</p><p class="peek-big">${earned}<small> / ${badgeDefs.length}</small></p><p class="muted small">Unlock more by exploring every corner</p></div>
             </div>
@@ -203,13 +203,12 @@
   let readyFor = '';
   function dailyReady(main, today, info) {
     const kind = info.kind || 'hunt', M = FD.puzzles.META[kind], cfg = FD.config, mins = Math.round(FD.scoring.speedWindowMs / 60000);
-    const guesses = kind === 'hunt' ? `${cfg.maxAttempts} guesses` : `${(kind === 'match' ? cfg.scenarioMatch : cfg.promptPick).maxTries} picks`;
     main.innerHTML = flat(html`<div class="container hub"><section class="card daily-ready" aria-labelledby="dr-h">
       <div class="ss-top">${FD.pip('hello', { size: 130, plain: true })}<div><p class="eyebrow">${dailyTitle(today)}</p><h1 id="dr-h">Ready for today\u2019s challenge?</h1>
-        <p class="lede">Today it\u2019s a <strong>${M.name}</strong> puzzle. You have <strong>${guesses}</strong>, and the clock only starts when you press Start.</p></div></div>
+        <p class="lede">Today it\u2019s a <strong>${M.name}</strong> puzzle.</p></div></div>
       <ul class="plain dr-facts">
-        <li>${FD.icon('timer', { size: 18 })}<span>Answer quickly for up to <strong>+${cfg.speedBonus.max} bonus points</strong>. The bonus runs out after ${mins} minutes, and the clock keeps running if you leave.</span></li>
-        <li>${FD.icon('flame', { size: 18 })}<span>Finish it to keep your Daily streak growing. The challenge closes at midnight.</span></li>
+        <li>${FD.icon('timer', { size: 18 })}<span>Answer quickly for up to <strong>+${cfg.speedBonus.max} bonus points</strong>. The bonus runs out after ${mins} minutes.</span></li>
+        <li>${FD.icon('flame', { size: 18 })}<span>Finish it to keep building your daily streak. The challenge closes at midnight.</span></li>
       </ul>
       ${FD.howto && FD.howto.has(kind === 'prompt' ? 'prompts' : kind) ? FD.howto.card(kind === 'prompt' ? 'prompts' : kind) : ''}
       <div class="btn-row"><button class="btn btn-primary btn-lg" type="button" data-action="daily-start">${FD.icon('play', { size: 22 })}Start today\u2019s challenge</button><a class="btn btn-ghost" href="#/">Not yet</a></div>

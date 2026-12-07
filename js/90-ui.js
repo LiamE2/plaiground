@@ -480,7 +480,7 @@
     mount($('#site-footer'), html`<div class="container footer-inner">
       <div class="footer-brand">${FD.logo({ width: 170 })}<p>${FD.tagline()}</p></div>
       <div class="footer-text">
-        <p class="footer-note"><strong>${FD.nameHtml()}</strong> is an independent learning game from Engage Squared and isn\u2019t affiliated with or endorsed by Microsoft. Microsoft, Microsoft 365, Copilot and other product names are trademarks of the Microsoft group of companies.</p>
+        <p class="footer-note"><strong>${FD.name}</strong> is an independent learning game from Engage Squared and isn\u2019t affiliated with or endorsed by Microsoft. Microsoft, Microsoft 365, Copilot and other product names are trademarks of the Microsoft group of companies.</p>
         <p class="footer-copy">\u00A9 2026 Engage Squared. All rights reserved. The software, game design, artwork and associated materials are proprietary and licensed for use.</p>
       </div>
     </div>`);

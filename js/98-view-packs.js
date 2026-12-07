@@ -49,7 +49,7 @@
 
   function allPacks() {
     const lib = FD.lib;
-    const spots = (lib.themes || []).slice().sort((a, b) => a.year - b.year || a.month - b.month).map((t) => build({ id: spotId(t), kind: 'spot', name: t.title, blurb: t.blurb, color: t.color || 'blue', icon: 'sparkle', month: t.month, year: t.year, items: content(t, FD.data.themeFeatures(t.tag)) }));
+    const spots = (lib.themes || []).slice().sort((a, b) => a.year - b.year || a.month - b.month).map((t) => build({ id: spotId(t), kind: 'spot', name: t.title, blurb: t.blurb, color: t.color || 'blue', icon: 'sparkle', month: t.month, year: t.year, items: content(t, FD.data.themeFeatures(t)) }));
     return { spots };
   }
   /* Brush Up is a pack made for you: the puzzles you missed, from all three game modes (see FD.scoring.lookItems): a Feature Hunt you missed, or a Scenario Match
@@ -86,7 +86,7 @@
   FD.packs = { all: allPacks, find: findPack, mixParts, mine: minePacks, mineOpen: minePacksOpen };
 
   /* the monthly spotlights have a year toggle, and it only moves between years that have spotlights */
-  const spotYears = () => Array.from(new Set((FD.lib.themes || []).filter((t) => FD.data.themeFeatures(t.tag).length).map((t) => t.year))).sort((a, b) => a - b);
+  const spotYears = () => Array.from(new Set((FD.lib.themes || []).filter((t) => FD.data.themeFeatures(t).length).map((t) => t.year))).sort((a, b) => a - b);
   let spotYear = 0;
   function currentSpotYear() {
     const ys = spotYears(), now = new Date().getFullYear();

@@ -48,6 +48,12 @@ function Edit-Distance($a, $b) {
   }
   $prev[$b.Length]
 }
+# the features of a monthly spotlight: the same rule as FD.data.themeFeatures in js\20-data.js (a theme with a tag takes the features with that tag; one without takes the features whose months hold its year-month)
+function ThemeMembers($th) {
+  if ($th.tag) { return @($lib.features | Where-Object { @(L $_.tags) -contains $th.tag }) }
+  $key = "{0}-{1:00}" -f $th.year, [int]$th.month
+  @($lib.features | Where-Object { @(L $_.months) -contains $key })
+}
 foreach ($f in $lib.features) {
   $label = "[$($f.name)]"
   if (-not $f.name) { $errors.Add("A feature has no name."); continue }
@@ -67,6 +73,11 @@ foreach ($f in $lib.features) {
   foreach ($k in 'description', 'why', 'prompt') { if (-not $f.$k) { $warns.Add("$label missing '$k'") } }
   if (@(L $f.useCases).Count) { $warns.Add("$label still has 'useCases' in features.json. Example scenarios now live in data\scenarios.json; these are only used if the feature has no scenarios there") }
   if (-not $f.learnMore) { $warns.Add("$label has no learnMore link") } elseif ($f.learnMore -notmatch '^https://') { $errors.Add("$label learnMore must be https") }
+  $monthSeen = @{}
+  foreach ($mo in @(L $f.months)) {
+    if ("$mo" -notmatch '^\d{4}-(0[1-9]|1[0-2])$') { $errors.Add("$label months has '$mo', which must look like 2026-03 (a year, a dash and a month from 01 to 12)") }
+    elseif ($monthSeen.ContainsKey("$mo")) { $errors.Add("$label lists the month $mo more than once") } else { $monthSeen["$mo"] = 1 }
+  }
   foreach ($a in @(L $f.aliases)) { $key = $a.ToLower(); if ($aliasMap.ContainsKey($key) -and $aliasMap[$key] -ne $f.name) { $warns.Add("$label alias '$a' is also used by $($aliasMap[$key])") } else { $aliasMap[$key] = $f.name } }
   foreach ($r in @(L $f.related)) { if (-not ($lib.features | Where-Object { ($_.id -eq $r) -or ((Slug $_.name) -eq $r) })) { $errors.Add("$label related '$r' does not exist") } }
 }
@@ -77,7 +88,13 @@ foreach ($t in @($lib.themes)) {
   if (-not ($t.month -is [int] -or $t.month -is [long]) -or $t.month -lt 1 -or $t.month -gt 12) { $errors.Add("monthly spotlight '$($t.title)': month must be a number from 1 to 12") }
   if (-not $t.year) { $warns.Add("monthly spotlight '$($t.title)' has no year (it will count as the year the library was last updated)") } elseif ("$($t.year)" -notmatch '^\d{4}$') { $errors.Add("monthly spotlight '$($t.title)': year must look like 2026") }
   $slot = "$($t.year)-$($t.month)"; if ($themeSlots.ContainsKey($slot)) { $warns.Add("two monthly spotlights share $slot") } else { $themeSlots[$slot] = 1 }
-  if (-not ($lib.features | Where-Object { (@(L $_.tags)) -contains $t.tag })) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") }
+  $tm = @(ThemeMembers $t).Count
+  if ($t.tag) { if (-not $tm) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") } }
+  else {
+    # no tag: the spotlight holds the features Microsoft released or updated in that month (features have a months list)
+    if ($tm -lt 2) { $errors.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has no tag and only $tm feature(s) with that month in their months list (it needs at least 2 for a pack)") }
+    elseif ($tm -lt 3) { $warns.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has only $tm features (3 or more make a better pack)") }
+  }
 }
 
 Write-Host ("   {0} features" -f @($lib.features).Count)
@@ -379,7 +396,7 @@ if (-not (Test-Path $scPath)) {
     # unless the pack lists its own "scenarios" (ids from either file; [] means Feature Hunt puzzles only)
     Write-Host '   what each pack and monthly spotlight holds:'
     $rows = @()
-        foreach ($tDef in @(L $lib.themes)) { $rows += , @("spotlight $($tDef.id)", $tDef, @($lib.features | Where-Object { @(L $_.tags) -contains $tDef.tag })) }
+    foreach ($tDef in @(L $lib.themes)) { $rows += , @("spotlight $($tDef.id)", $tDef, @(ThemeMembers $tDef)) }
     foreach ($row in $rows) {
       $rowLabel = $row[0]; $rowDef = $row[1]
       $memberIds = @(@($row[2]) | ForEach-Object { if ($_.id) { "$($_.id)" } else { Slug $_.name } })

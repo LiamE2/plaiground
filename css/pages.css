@@ -111,9 +111,11 @@
   .trk-st .fstate { max-width: 100%; white-space: normal; }
   .trk-pies { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
 }
-.book-filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin: 1.25rem 0 .5rem; }
+.book-filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin: 0; }
 .book-filters .field { margin: 0; min-width: 160px; }
-.book-filters .field.grow { flex: 0 1 17rem; }
+.book-filters .field.grow { flex: 0 1 15rem; }
+.book-filters .field:not(.grow) .select { width: 15rem; max-width: 100%; }
+.book-filters .field:last-child .select { width: 10.5rem; }
 @media (max-width: 640px) { .book-filters .field.grow { flex: 1 1 100%; } }
 .fgrid { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
 /* A feature you have done nothing with is plain white and grey (Not collected). Collected (any puzzle done) takes a wash of
@@ -416,10 +418,17 @@
 .ip-body h2 { margin: 0 0 .1rem; font-size: 1.1rem; }
 .ip-body p { margin: 0; font-size: .95rem; }
 .ip-actions { flex: none; display: flex; align-items: center; gap: .5rem; }
-.ip-go { flex: none; }
-.ip-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 2px solid var(--navy-10); border-radius: 50%; background: #fff; color: var(--navy); cursor: pointer; transition: border-color .15s; }
+.ip-go .ip-go-t { margin-left: .5rem; }
+.ip-go-t, .ip-close-t { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 12rem; transition: max-width .25s ease, margin .25s ease, opacity .2s ease; }
+.ip-close { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 9px; border: 2px solid var(--navy-10); border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 700 .9rem var(--font-head); cursor: pointer; transition: border-color .15s, padding .25s ease; }
 .ip-close:hover { border-color: var(--navy); }
-@media (max-width: 560px) { .ip-actions { flex: 1 1 100%; } .ip-go { flex: 1 1 auto; } }
+.ip-close-t { max-width: 0; opacity: 0; }
+.in-progress.is-closing .ip-close { padding: 0 1rem 0 .7rem; border-color: var(--red); }
+.in-progress.is-closing .ip-close-t { max-width: 12rem; margin-left: .45rem; opacity: 1; }
+.in-progress.is-closing .ip-go { padding-inline: .9rem; }
+.in-progress.is-closing .ip-go .ip-go-t { max-width: 0; margin-left: 0; opacity: 0; }
+@media (max-width: 560px) { .ip-actions { flex: 1 1 100%; } .ip-go { flex: 1 1 auto; } .in-progress.is-closing .ip-go { flex: 0 0 auto; } .in-progress.is-closing .ip-close { flex: 1 1 auto; } }
+.ip-go { flex: none; }
 /* five numbers sit in one row on a wide screen; on a narrower one Total score takes a row of its own on top and the other four make two rows of two */
 @media (max-width: 1100px) {
   .num-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

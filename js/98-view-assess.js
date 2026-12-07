@@ -154,14 +154,14 @@
       function ask() {
         const d = E2.question(run);
         if (!d) { finish(); return; }
-        const multi = d.type === 'multi', pre = d.pre ? d.pre.v : [], scenario = d.kind === 'scenario', plain = d.sentences, later = d.id === 'exp' && !d.first, T = A().tags;
+        const multi = d.type === 'multi', pre = d.pick || [], scenario = d.kind === 'scenario', plain = d.sentences, later = d.id === 'exp' && !d.first, T = A().tags;
         const none = d.opts.find((o) => o.exclusive);
         shown = Math.max(shown, d.progress || 0);
         const pct = Math.round(shown * 100);
         const option = (o) => {
           const on = pre.includes(o.id);
           /* a later check-in's experiences each carry words for what ticking them means (colour is never the only cue): one used before says "Tried before" and, once ticked, "Look at this again"; a new one, once ticked, says "Tried since last time" */
-          const label = !later || o.exclusive ? '' : o.prev
+          const label = o.last ? html` <span class="kt-tag kt-tag-last">${T.last}</span>` : !later || o.exclusive ? '' : o.prev
             ? html` <span class="kt-tag kt-tag-before">${T.before}</span><span class="kt-tag kt-tag-again">${FD.icon('refresh', { size: 13 })}${T.again}</span>`
             : html`<span class="kt-tag kt-tag-since">${FD.icon('check', { size: 13 })}${T.since}</span>`;
           return html`<label class="kt-opt${on ? ' is-on' : ''}${o.prev ? ' is-prev' : ''}${o.exclusive ? ' is-none' : ''}"><input type="${multi ? 'checkbox' : 'radio'}" name="kt-v" value="${o.id}"${attrs({ checked: on, 'data-prev': o.prev ? '1' : false, 'data-exclusive': o.exclusive ? '1' : false })} aria-describedby="kt-hint"><span class="kt-opt-t">${plain ? html`<span class="kt-opt-line">${o.name}${label}</span>` : html`<strong>${o.name}${label}</strong>${o.text ? html`<span>${o.text}</span>` : ''}`}</span></label>`;

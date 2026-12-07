@@ -57,108 +57,96 @@
       "month": 1,
       "year": 2026,
       "id": "new-year-prompts",
-      "title": "New year, new prompts",
-      "blurb": "Start the year with sharper prompts. Save, reuse and share the ones that work.",
-      "tag": "prompting",
+      "title": "January releases",
+      "blurb": "New in January: Agent Builder, Researcher agents, Computer Use and the Copilot APIs.",
       "color": "blue"
     },
     {
       "month": 2,
       "year": 2026,
       "id": "meetings-that-matter",
-      "title": "Meetings that matter",
-      "blurb": "Recaps, notes and live help so every meeting ends with clear next steps.",
-      "tag": "meetings",
+      "title": "February releases",
+      "blurb": "New in February: Agent 365 blueprints, Intelligent Recap and Copilot in PowerPoint.",
       "color": "purple"
     },
     {
       "month": 3,
       "year": 2026,
       "id": "data-day",
-      "title": "Data day",
-      "blurb": "From messy spreadsheets to clear stories with Copilot’s number-crunching features.",
-      "tag": "data",
+      "title": "Wave 3 and Cowork",
+      "blurb": "New in March: Copilot Wave 3, Copilot Cowork and Edit with Copilot.",
       "color": "green"
     },
     {
       "month": 4,
       "year": 2026,
       "id": "agent-season",
-      "title": "Agent season",
-      "blurb": "Meet the specialist helpers that research, analyse and tackle tasks for you.",
-      "tag": "agents",
+      "title": "Agents get identities",
+      "blurb": "New in April: Entra Agent ID, the Agent Registry, multi-agent updates and more Copilot Cowork.",
       "color": "orange"
     },
     {
       "month": 5,
       "year": 2026,
       "id": "build-season",
-      "title": "Build season",
-      "blurb": "Dive into the maker and developer side: studio, connectors, protocols and more.",
-      "tag": "build",
+      "title": "Agent 365 goes live",
+      "blurb": "New in May: Agent 365 general availability, Computer Use and Copilot Cowork.",
       "color": "navy"
     },
     {
       "month": 6,
       "year": 2026,
       "id": "inbox-zero",
-      "title": "Inbox zero",
-      "blurb": "Tame the inbox with summaries, drafting help and smarter prioritising.",
-      "tag": "email",
+      "title": "Cowork, Work IQ and Autopilot",
+      "blurb": "New in June: Autopilot, Work IQ, Microsoft IQ, Teams Phone Agent and Copilot Cowork.",
       "color": "red"
     },
     {
       "month": 7,
       "year": 2026,
       "id": "collaboration-summer",
-      "title": "Collaboration summer",
-      "blurb": "Co-create out in the open with Pages, Loop, Whiteboard and friends.",
-      "tag": "collaboration",
+      "title": "Prompts, notebooks and Facilitator",
+      "blurb": "New in July: Copilot Notebooks, Prompt Gallery, Facilitator and Edit with Copilot.",
       "color": "pink"
     },
     {
       "month": 8,
       "year": 2026,
       "id": "back-to-learning",
-      "title": "Back to learning",
-      "blurb": "Training, adoption and learning resources that help Copilot stick.",
-      "tag": "learning",
+      "title": "Planner Agent and coaching",
+      "blurb": "New in August: Planner Agent, coaching in Outlook, Work IQ and Microsoft IQ updates.",
       "color": "yellow"
     },
     {
       "month": 9,
       "year": 2026,
       "id": "wave-riders",
-      "title": "Wave riders",
-      "blurb": "Ride the release waves, from Wave 2 to Wave 3 and beyond.",
-      "tag": "wave",
+      "title": "Forms, Vision and Planner",
+      "blurb": "New in September: Copilot in Forms, Copilot Vision, Planner Agent and the GitHub Copilot Harness.",
       "color": "blue"
     },
     {
       "month": 10,
       "year": 2026,
       "id": "secure-and-sound",
-      "title": "Secure & sound",
-      "blurb": "Privacy, permissions and governance, because trust is the foundation of every good Copilot rollout.",
-      "tag": "security",
+      "title": "Governance and reports",
+      "blurb": "New in October: SharePoint Advanced Management, Data Access Governance reports and Copilot Usage Reports.",
       "color": "purple"
     },
     {
       "month": 11,
       "year": 2026,
       "id": "everyday-automation",
-      "title": "Everyday automation",
-      "blurb": "Let Copilot take care of the repetitive stuff so you can get on with the interesting bit.",
-      "tag": "automation",
+      "title": "Ignite 2026",
+      "blurb": "New in November: news from Ignite including Autopilot, Agent 365, Entra Agent ID and Teams Phone Agent.",
       "color": "orange"
     },
     {
       "month": 12,
       "year": 2026,
       "id": "greatest-hits",
-      "title": "Greatest hits",
-      "blurb": "A friendly refresher of the Copilot essentials everyone should know.",
-      "tag": "essentials",
+      "title": "December so far",
+      "blurb": "New in early December: Copilot Cowork, the GitHub Copilot Harness and Planner Agent.",
       "color": "green"
     }
   ],
@@ -200,6 +188,7 @@
       "pathway": "agents",
       "tags": ["agents", "adoption", "wave"],
       "introduced": "2025-04",
+      "months": ["2026-01", "2026-07"],
       "hints": [
         "Think shop window, but for helpers rather than products.",
         "People come to me to discover assistants from Microsoft, trusted partners and their own colleagues.",
@@ -225,6 +214,7 @@
       ],
       "pathway": "agents",
       "tags": ["agents", "builders", "creation"],
+      "months": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-07"],
       "hints": [
         "No code, no problem: describe what you want in plain English and I’ll set up the rest.",
         "I live right inside Copilot, so makers needn’t leave the chat to create their own helper.",
@@ -245,6 +235,20 @@
       "aliases": ["Microsoft Copilot Studio", "Power Virtual Agents", "PVA", "Studio"],
       "pathway": "studio",
       "tags": ["studio", "builders", "automation", "extensibility"],
+      "months": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
       "hints": [
         "I’m a workshop where makers build helpers without needing to be developers.",
         "Low-code is my thing: describe, connect and test, then publish to Teams, websites and Copilot.",
@@ -269,6 +273,16 @@
       ],
       "pathway": "agents",
       "tags": ["agents", "builders", "extensibility", "developers"],
+      "months": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-07",
+        "2026-09",
+        "2026-10"
+      ],
       "hints": [
         "I describe what to do rather than doing it myself: there’s no custom orchestrator inside me.",
         "I run on Copilot’s own brain, using its orchestrator and models.",
@@ -290,6 +304,7 @@
       "pathway": "studio",
       "tags": ["agents", "developers", "extensibility"],
       "introduced": "2025-07",
+      "months": ["2026-01", "2026-11"],
       "hints": [
         "I bring my own brain to the party instead of borrowing Copilot’s.",
         "My makers keep full control of orchestration, models and data connections.",
@@ -316,6 +331,16 @@
       "pathway": "studio",
       "tags": ["knowledge", "search", "extensibility", "admin"],
       "introduced": "2025-05",
+      "months": [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-06",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
       "hints": [
         "I’m a bridge to data that lives beyond Microsoft 365.",
         "Permissions are my superpower: people only see what they could already see in the source.",
@@ -337,6 +362,7 @@
       "pathway": "studio",
       "tags": ["automation", "studio", "builders"],
       "introduced": "2025-04",
+      "months": ["2026-03", "2026-05"],
       "hints": [
         "Same input, same output: predictability is my whole personality.",
         "I start with a trigger and need at least one action.",
@@ -358,6 +384,7 @@
       "pathway": "agents",
       "tags": ["automation", "studio", "windows", "agents"],
       "introduced": "2025-05",
+      "months": ["2026-01", "2026-02", "2026-05"],
       "hints": [
         "I click and type so the humans don’t have to.",
         "I work with websites and desktop apps on a Windows machine, even ones with no API.",
@@ -385,6 +412,7 @@
       "tags": ["agents", "studio", "builders", "extensibility"],
       "introduced": "2025-05",
       "daily": false,
+      "months": ["2026-01", "2026-04", "2026-06"],
       "hints": [
         "I’m about teamwork between agents, not one agent doing everything.",
         "A main agent can hand a conversation to a specialist, then carry on afterwards.",
@@ -434,6 +462,7 @@
       "pathway": "studio",
       "tags": ["extensibility", "developers", "studio", "build"],
       "introduced": "2025-03",
+      "months": ["2026-03", "2026-06", "2026-07", "2026-10"],
       "hints": [
         "I’m a standard handshake between agents and the tools they use.",
         "I have three building blocks, tools, resources and prompts, and Copilot Studio supports two of them.",
@@ -481,6 +510,7 @@
       "pathway": "power",
       "tags": ["agents", "search", "knowledge"],
       "introduced": "2025-03",
+      "months": ["2026-01", "2026-08", "2026-10", "2026-11"],
       "hints": [
         "I’m not a quick-answer chatbot. I’d rather vanish for a while and come back with footnotes.",
         "Hand me a big, thorny question and I’ll comb through your work content and the open web.",
@@ -532,6 +562,7 @@
       ],
       "pathway": "agents",
       "tags": ["meetings", "teams", "collaboration", "agents"],
+      "months": ["2026-07"],
       "hints": [
         "I’m the one at the table who watches the clock, so nobody else has to.",
         "I keep a meeting on track by taking notes, answering questions and drafting documents as it happens.",
@@ -552,6 +583,7 @@
       "aliases": ["Project Manager agent", "Project Manager", "Microsoft Planner Agent"],
       "pathway": "agents",
       "tags": ["agents", "automation", "collaboration"],
+      "months": ["2026-08", "2026-09", "2026-12"],
       "hints": [
         "I’m assignable like any teammate, but you won’t find me on the org chart.",
         "Assign me a task and I’ll draft the work, while you stay assigned too to follow along.",
@@ -579,6 +611,7 @@
       "pathway": "agents",
       "tags": ["agents", "studio", "knowledge", "automation"],
       "daily": false,
+      "months": ["2026-04"],
       "hints": [
         "I’m a head start, not a blank page: organisations add their own knowledge and systems.",
         "People ask me about policies, benefits or a stubborn laptop, and I can raise a ticket.",
@@ -604,6 +637,7 @@
       ],
       "pathway": "it",
       "tags": ["agents", "governance", "admin"],
+      "months": ["2026-04"],
       "hints": [
         "I’m the admin’s roll call, not the shop window.",
         "I give admins one central place to monitor, manage and govern every agent available to their organisation.",
@@ -707,6 +741,7 @@
       "pathway": "foundations",
       "tags": ["chat", "essentials"],
       "introduced": "2023-03",
+      "months": ["2026-01", "2026-03", "2026-04", "2026-05", "2026-08", "2026-09"],
       "hints": [
         "I’m not a search tab, a canvas or a notebook; I’m the one you simply talk to.",
         "I answer, draft and summarise using the web and, with one toggle on, your work data.",
@@ -728,6 +763,7 @@
       "pathway": "it",
       "tags": ["governance", "admin"],
       "daily": false,
+      "months": ["2026-01"],
       "hints": [
         "I’m not a switch, a product or a licence - think of me as an umbrella.",
         "I help IT and security teams secure, manage and measure Copilot and agents as they scale.",
@@ -753,6 +789,7 @@
       "pathway": "everyday",
       "tags": ["creation"],
       "introduced": "2025-04",
+      "months": ["2026-07"],
       "hints": [
         "I’m a workshop where a single sentence does the heavy lifting.",
         "I turn what you describe into visuals or written drafts.",
@@ -777,6 +814,7 @@
       ],
       "pathway": "it",
       "tags": ["analytics", "adoption", "admin"],
+      "months": ["2026-02", "2026-04", "2026-05", "2026-09", "2026-10"],
       "hints": [
         "Think of me as a four-part report card on an organisation’s AI journey.",
         "I help leaders judge if Copilot is landing: are people ready, using it, gaining from it, happy?",
@@ -822,6 +860,7 @@
       "aliases": ["Forms", "Copilot in Microsoft Forms", "Forms Copilot"],
       "pathway": "everyday",
       "tags": ["creation", "collaboration"],
+      "months": ["2026-09"],
       "hints": [
         "I’m a ghostwriter for questions that other people will end up answering.",
         "Describe what you want to find out and I’ll propose a title, questions and answer options.",
@@ -909,6 +948,7 @@
       ],
       "pathway": "everyday",
       "tags": ["email", "essentials"],
+      "months": ["2026-05", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"],
       "hints": [
         "I’m a chat partner for your messages and meetings, but my home isn’t Teams.",
         "I let you manage your mail and calendar just by asking in plain words.",
@@ -938,6 +978,7 @@
       ],
       "pathway": "everyday",
       "tags": ["files", "knowledge", "agents"],
+      "months": ["2026-11"],
       "hints": [
         "I don’t just fetch things; I can build whole rooms from a plain-English request.",
         "I find content, answer questions about it and help you catch up.",
@@ -990,6 +1031,7 @@
       ],
       "pathway": "everyday",
       "tags": ["meetings", "teams", "chat", "essentials"],
+      "months": ["2026-04", "2026-12"],
       "hints": [
         "I’m the colleague who skimmed every message while you were on holiday.",
         "I pull the takeaways, action items and decisions out of a long, noisy conversation.",
@@ -1015,6 +1057,7 @@
       ],
       "pathway": "everyday",
       "tags": ["meetings", "teams", "chat"],
+      "months": ["2026-02"],
       "hints": [
         "I’m the whisper at your shoulder; nobody else in the room hears what we say.",
         "I’ll point out where people disagree and suggest questions that might move things forward.",
@@ -1041,6 +1084,7 @@
       ],
       "pathway": "everyday",
       "tags": ["meetings", "teams", "voice"],
+      "months": ["2026-10"],
       "hints": [
         "I’m the note-taker for conversations that begin with a ring, not a calendar invite.",
         "While you’re still talking, I can list action items and suggest follow-up questions.",
@@ -1112,6 +1156,7 @@
       ],
       "pathway": "foundations",
       "tags": ["mobile"],
+      "months": ["2026-05"],
       "hints": [
         "I’m Copilot’s carry-on luggage.",
         "I put Copilot conversations in your hand, wherever you happen to be.",
@@ -1138,6 +1183,7 @@
       "pathway": "power",
       "tags": ["knowledge", "files", "creation"],
       "introduced": "2025-04",
+      "months": ["2026-07", "2026-08", "2026-09", "2026-10"],
       "hints": [
         "I’m a briefcase whose contents stay live: when a source changes, my answers follow.",
         "I take in chats, files, meetings and links, then find themes and draft from them.",
@@ -1160,6 +1206,7 @@
       "tags": ["collaboration", "creation"],
       "introduced": "2024-09",
       "daily": false,
+      "months": ["2026-01", "2026-08"],
       "hints": [
         "I collect ideas, but I’m not OneNote.",
         "I help preserve AI-generated work.",
@@ -1180,6 +1227,7 @@
       "aliases": ["Copilot Prompt Gallery", "Copilot Lab", "Prompt library", "Saved prompts"],
       "pathway": "foundations",
       "tags": ["prompting", "learning", "essentials"],
+      "months": ["2026-07"],
       "hints": [
         "I’m a cookbook, not a kitchen.",
         "I offer ready-made starting points, with tips for making each one your own.",
@@ -1206,6 +1254,7 @@
       "pathway": "power",
       "tags": ["search", "knowledge"],
       "introduced": "2025-04",
+      "months": ["2026-02"],
       "hints": [
         "Microsoft calls me the ‘organising layer’; my sibling is where the work gets done.",
         "Type plain words or keywords and I’ll look through emails, files, chats, meetings and connected third-party sources.",
@@ -1256,6 +1305,7 @@
       ],
       "pathway": "it",
       "tags": ["analytics", "admin", "adoption"],
+      "months": ["2026-10", "2026-11"],
       "hints": [
         "I’m the scoreboard, not the game: I only count who’s playing with AI at work.",
         "Admins visit me to learn who’s picked AI up, who keeps coming back and in which apps.",
@@ -1331,6 +1381,7 @@
       "tags": ["developers", "extensibility", "data"],
       "introduced": "2025-05",
       "daily": false,
+      "months": ["2026-01"],
       "hints": [
         "No button, no chat window: other people’s software simply calls me.",
         "I let builders use retrieval, chat and meeting smarts inside their own apps.",
@@ -1352,6 +1403,7 @@
       "pathway": "it",
       "tags": ["governance", "security", "agents", "admin"],
       "introduced": "2025-11",
+      "months": ["2026-02", "2026-05", "2026-08", "2026-11"],
       "hints": [
         "I’m not an AI assistant; I’m the supervisor who keeps an eye on all of them.",
         "IT and security teams use me to see, govern and secure AI helpers across the organisation.",
@@ -1373,6 +1425,7 @@
       "pathway": "it",
       "tags": ["security", "governance", "agents", "developers"],
       "introduced": "2025-05",
+      "months": ["2026-04", "2026-05", "2026-06", "2026-07", "2026-11"],
       "hints": [
         "Staff carry badges to get through the door. I’m the badge office for their AI colleagues.",
         "Protections built for people, like Conditional Access and audit logs, now reach AI workers too.",
@@ -1395,6 +1448,7 @@
       "tags": ["extensibility", "agents", "data", "developers"],
       "introduced": "2026-06",
       "daily": false,
+      "months": ["2026-03", "2026-06", "2026-07", "2026-08", "2026-10"],
       "hints": [
         "I sound like a test result, but I’m not a score; I’m a layer.",
         "I let AI helpers reason over organisational data, context and tools, always respecting permissions.",
@@ -1415,6 +1469,7 @@
       "aliases": ["DAG reports", "Data access governance", "Oversharing reports", "DAG"],
       "pathway": "it",
       "tags": ["security", "governance", "files", "admin"],
+      "months": ["2026-10"],
       "hints": [
         "I’m a torch, not a broom: I light up the mess rather than sweeping it.",
         "I help admins find sites shared too widely, ideally before Copilot shows that content to more people.",
@@ -1436,6 +1491,7 @@
       "pathway": "it",
       "tags": ["security", "governance"],
       "daily": false,
+      "months": ["2026-04", "2026-05"],
       "hints": [
         "I’m more of a health check for your data than a lock on it.",
         "I show security teams where sensitive data lives, who can reach it and how well it’s protected.",
@@ -1490,6 +1546,7 @@
       "pathway": "agents",
       "tags": ["knowledge", "studio", "builders"],
       "daily": false,
+      "months": ["2026-03", "2026-06", "2026-08", "2026-09", "2026-10"],
       "hints": [
         "I’m the bookshelf an agent checks before it answers.",
         "I let makers ground an agent’s replies in company data and chosen websites.",
@@ -1539,6 +1596,17 @@
       "pathway": "agents",
       "tags": ["agents", "automation", "wave"],
       "introduced": "2026-03",
+      "months": [
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
       "hints": [
         "I’m not for quick questions: I’m the colleague you hand a whole task to.",
         "Describe the outcome you want and I turn it into a plan, then work through the steps.",
@@ -1561,6 +1629,7 @@
       "tags": ["agents", "automation", "build"],
       "introduced": "2026-06",
       "daily": false,
+      "months": ["2026-06", "2026-07", "2026-08", "2026-11"],
       "hints": [
         "I’m the teammate who never clocks off and never needs a nudge.",
         "Give me a name, role and goal and I’ll watch channels and follow up on threads.",
@@ -1588,6 +1657,7 @@
       "pathway": "studio",
       "tags": ["studio", "agents", "builders"],
       "daily": false,
+      "months": ["2026-06", "2026-07", "2026-09", "2026-10", "2026-11", "2026-12"],
       "hints": [
         "I’m the reins, not the horse: I steer a model without being one.",
         "Give me a goal and I break it into steps, calling tools and adjusting when one fails.",
@@ -1610,6 +1680,7 @@
       "tags": ["knowledge", "data", "developers", "build"],
       "introduced": "2026-06",
       "daily": false,
+      "months": ["2026-06", "2026-08"],
       "hints": [
         "I’m a family whose members all share one surname.",
         "I’m a shared foundation of organisational context that agents can reuse wherever they run.",
@@ -1661,6 +1732,7 @@
       "tags": ["automation", "chat"],
       "introduced": "2024-11",
       "daily": false,
+      "months": ["2026-04", "2026-07"],
       "hints": [
         "I’m the slow cooker of prompts: fill in the blanks, then walk away.",
         "I was made for repeat jobs rather than one-off questions.",
@@ -1687,6 +1759,7 @@
       ],
       "pathway": "power",
       "tags": ["vision", "mobile", "windows"],
+      "months": ["2026-09"],
       "hints": [
         "I’m not Recall: every session starts fresh, with only what you show me right now.",
         "I’m a second pair of eyes that talks you through whatever you show me.",
@@ -1740,6 +1813,7 @@
       "pathway": "foundations",
       "tags": ["chat", "essentials"],
       "daily": false,
+      "months": ["2026-01", "2026-11"],
       "hints": [
         "I’m a front door, not a room.",
         "One place to chat, search, create and delegate bigger jobs.",
@@ -1767,6 +1841,7 @@
       "pathway": "everyday",
       "tags": ["creation", "essentials"],
       "introduced": "2023-03",
+      "months": ["2026-03", "2026-06", "2026-07", "2026-08"],
       "hints": [
         "I turn ‘where do I even start?’ into a first draft.",
         "I can start from files you already have: type a slash and pick one.",
@@ -1794,6 +1869,16 @@
       "pathway": "everyday",
       "tags": ["creation", "essentials"],
       "introduced": "2023-03",
+      "months": [
+        "2026-02",
+        "2026-03",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+      ],
       "hints": [
         "Hand me a prompt or a document and I’ll hand back a first draft deck.",
         "I add slides, rewrite text, generate images and summarise what’s already there.",
@@ -1847,6 +1932,7 @@
       "pathway": "everyday",
       "tags": ["data", "analysis", "essentials"],
       "introduced": "2023-03",
+      "months": ["2026-03", "2026-08", "2026-09", "2026-11"],
       "hints": [
         "I borrow the tools you already use, so what I leave behind stays editable.",
         "Describe what you want and I’ll add formulas, charts and PivotTables.",
@@ -1875,6 +1961,7 @@
       "tags": ["creation", "agents"],
       "introduced": "2025-09",
       "daily": false,
+      "months": ["2026-03", "2026-06", "2026-07", "2026-08"],
       "hints": [
         "My launch slogan nodded to a trend that had already transformed software development.",
         "Give me a simple prompt and I’ll handle the multi-step work while you steer.",
@@ -1944,6 +2031,7 @@
       "tags": ["wave", "learning"],
       "introduced": "2026-03",
       "daily": false,
+      "months": ["2026-03"],
       "hints": [
         "I’m the moment Microsoft said it was moving ‘beyond assistance’.",
         "I made chat ‘the entry point for chat-first creation and execution’.",
@@ -1970,6 +2058,7 @@
       "pathway": "power",
       "tags": ["teams", "agents", "voice"],
       "daily": false,
+      "months": ["2026-04"],
       "hints": [
         "I’m not voicemail: I talk with whoever rings you and find out what they want.",
         "I answer for just one person, screen who’s ringing and escalate the urgent ones.",
@@ -1990,6 +2079,7 @@
       "aliases": ["Teams Intelligent Recap", "AI notes in Teams", "Intelligent meeting recap"],
       "pathway": "power",
       "tags": ["meetings", "teams"],
+      "months": ["2026-01", "2026-02", "2026-07"],
       "hints": [
         "I’m no person, yet I take the notes and suggest the homework.",
         "I help you jump straight to the moments that matter to you.",
@@ -2197,6 +2287,7 @@
       ],
       "pathway": "everyday",
       "tags": ["email", "creation"],
+      "months": ["2026-08"],
       "hints": [
         "I’m the second opinion you ask before pressing send.",
         "My goal is to help your message come across as you intended.",
@@ -2279,6 +2370,7 @@
       ],
       "pathway": "it",
       "tags": ["security", "governance", "privacy"],
+      "months": ["2026-06", "2026-07"],
       "hints": [
         "I’m not a Copilot add-on; I’m existing safeguards, stretched to cover AI.",
         "I help organisations protect, audit and retain what AI apps read and produce.",
@@ -2420,6 +2512,7 @@
       ],
       "pathway": "it",
       "tags": ["admin", "governance", "security", "files"],
+      "months": ["2026-10"],
       "hints": [
         "I’m a caretaker’s keyring: lots of keys, one job, keeping the whole estate in order.",
         "I help admins keep things tidy and tightly governed, so Copilot draws on the right content.",
@@ -2471,6 +2564,7 @@
       ],
       "pathway": "everyday",
       "tags": ["meetings", "teams", "email", "essentials"],
+      "months": ["2026-02"],
       "hints": [
         "I’m the goodie bag at the end of the party, not the party itself.",
         "I let absentees catch up without juggling a pile of different apps.",
@@ -2497,6 +2591,7 @@
       "pathway": "agents",
       "tags": ["teams", "agents", "voice", "admin"],
       "introduced": "2026-06",
+      "months": ["2026-06", "2026-11"],
       "hints": [
         "I’m what you get when ‘press 1 for sales’ becomes an actual conversation.",
         "I screen callers, answer common questions and book appointments, then route people where they need to go.",
