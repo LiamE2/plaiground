@@ -82,6 +82,7 @@
               </div>
             </div>
             <div class="hero-art">
+              <span class="float-tile ft1" aria-hidden="true">C</span><span class="float-tile ft2" aria-hidden="true">?</span><span class="float-tile ft3" aria-hidden="true">P</span><span class="float-tile ft4" aria-hidden="true">!</span>
               ${ui.pipButton()}
             </div>
           </section>

@@ -1,18 +1,9 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "date": "2026-12-07",
-  "intro": "Your work is now the kind of work you do (and you can choose more than one), the Feature Library has a progress bar, a timeline graph and pages, and the demo and the Knowledge Check-in are tidier.",
+  "intro": "The curved blue shape and the floating letter tiles are back on Home.",
   "game": [
-    { "title": "Which best describes your work?", "text": "Pip now asks what kind of work you do, not your industry or job title, and you can choose as many as fit: writing, presenting, data, research, leading people, supporting people, hands-on work, building solutions, managing technology or helping others use Copilot. You choose them when you first say hello and change them on Your profile, in a new box above the Daily Challenge. A job you chose before is moved to the nearest kind of work." },
-    { "title": "A progress bar in the Feature Library", "text": "Your learning pathway is now a progress bar that fills as you move along, with a tick on every stage you have passed and You are here on the one you are on. Governance & Security sits to the right, past a gap and a line, with a bar of its own, and only shows if your work includes managing and securing technology. The Knowledge Check-in asks you about it too." },
-    { "title": "Your timeline as a graph", "text": "Show my timeline opens a graph of where each Knowledge Check-in placed you on the learning pathway." },
-    { "title": "Pages in the Feature Library", "text": "The features now show 20 at a time, with page numbers and arrows under them. The search box is shorter so it sits on the same line as Learning pathway and Show, the learning pathway boxes are three across and two down, and Why this pathway now only appears on your Knowledge Check-in result." },
-    { "title": "A shorter Knowledge Check-in", "text": "Which Copilot experiences have you used? now lists only the biggest ones, with up to eight choices including I haven’t used Copilot yet. Goals from an earlier check-in no longer carry over, so every check-in asks what you want most afresh. A few extra lines are gone from the popup and the result page, and the packs made for you describe the kind of content in them instead of naming features." },
-    { "title": "See your answers", "text": "At the end of a Scenario Match or Prompt Pick game, or a Free Play game that had them, Review your answers shows what you picked in every round and the best answer." },
-    { "title": "A tidier Home", "text": "The monthly spotlight, the How it works steps and the Free Play, Packs and Feature Library tiles are gone from Home, and so is the Engage Squared logo tab. The blue box now has rounded corners instead of a pill shape, and the Scenario Match tile ends with a full stop." },
-    { "title": "A better demo", "text": "The game mode demos now come straight after the Play stop. Each one waits for you to read it and press Start the demo, runs about 30 percent slower, and the Feature Hunt one now explains Hot, Warm and Cold and whether a guess is in the same learning pathway." },
-    { "title": "Smaller tweaks", "text": "Coming soon shows on the Leaderboard page only, not in the menu. Pip on the About page lost his pink dot and star, and its learning pathway list no longer counts features. Surprise me and the other Start buttons are the same size as How to play. In the top bar only the AI of PLAIGROUND is bold, and it is no longer italic. Settings sits in two neat columns, and a finished pack no longer says it comes off your list." },
-    { "title": "PLAIGROUND everywhere", "text": "The game now uses its new name in its saved game and its backups too. Your earlier save and backups are carried over, so nothing is lost." }
+    { "title": "Home looks like itself again", "text": "The blue box on Home has its curved right side back, and the floating C, P, ! and ? tiles are back around Pip." }
   ],
   "microsoft": [
     { "name": "Autopilot", "description": "An always-on digital teammate for Microsoft 365. Give it a name, a role and a goal and it works in the background under its own governed identity.", "when": "In preview from June 2026", "link": "https://learn.microsoft.com/en-us/microsoft-scout/overview" },
@@ -26,6 +17,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.0", "date": "2026-12-07", "notes": ["Which best describes your work? Pip now asks the kind of work you do, and you can choose more than one.", "A progress bar, a timeline graph and pages in the Feature Library, a shorter Knowledge Check-in and a Review your answers panel after Scenario Match and Prompt Pick.", "A better demo, a tidier Home and Settings, and the game now uses the PLAIGROUND name for its saved game and backups."] },
     { "version": "1.7.0", "date": "2026-12-06", "notes": ["Learning pathways replaced categories and difficulty, and your stats now live on Your profile.", "A rebuilt Knowledge Check-in, a Feature Library with your journey, and a ready step, locks and a demo for new players.", "Dark mode, harder badges and ranks, Brush Up in place of official packs, and a new name: PLAIGROUND."] },
     { "version": "1.6.0", "date": "2026-11-18", "notes": ["A calmer Feature Hunt and a Speed Bonus that counts down, with a bigger Daily streak bonus.", "One round tracker in every game, tidier menus, and a clearer About page, Stats page and Leaderboard.", "A profile menu, your name and picture, picking more than one difficulty, a friendlier first hello and Take a demo.", "Test my knowledge, a livelier rank-up, and Prompt Lab became Prompt Pick."] },
     { "version": "1.5.1", "date": "2026-11-17", "notes": ["One word for difficulty everywhere, and updates that show up the moment you open the game."] },

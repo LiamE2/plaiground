@@ -120,7 +120,7 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .hero-pip-btn svg.pip > rect[fill="#12134B"] { fill: #12134B; }
 :where(html[data-theme="dark"]) .hero-pip-btn .pip-ears[stroke="#12134B"] { stroke: #12134B; }
 /* dark text on a bright fill (yellow, green, orange, light blue) */
-:where(html[data-theme="dark"]) :is(.pip-bubble, .pip-bubble-ic, .mode-ic, .daily-tab, .xp-pill, .soon-tag, .pf-avatar-edit, .pl-pts) { color: var(--on-fill); }
+:where(html[data-theme="dark"]) :is(.float-tile.ft1, .float-tile.ft3, .pip-bubble, .pip-bubble-ic, .mode-ic, .daily-tab, .xp-pill, .soon-tag, .pf-avatar-edit, .pl-pts) { color: var(--on-fill); }
 /* navy used as a solid fill with white text becomes the lifted navy */
 :where(html[data-theme="dark"]) :is(.timer-chip, .g-n, .x-count, .uc-n, .pl-letter) { background: var(--navy-fill); }
 :where(html[data-theme="dark"]) .hint-left.is-final { background: var(--navy-fill); }

@@ -6,7 +6,7 @@
 .hero { position: relative; margin: 1.5rem 0 2.5rem; container: hero / inline-size; }
 .hero-pill {
   position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 430px; container: pill / inline-size;
-  background: var(--blue); color: #fff; border-radius: 40px;
+  background: var(--blue); color: #fff; border-radius: 40px 999px 999px 40px;
   padding: clamp(2rem, 5vw, 3.75rem) max(min(40%, 27rem), calc(min(36%, 390px) + 1.5% + 1.5rem)) clamp(2rem, 5vw, 3.75rem) clamp(1.5rem, 4.5vw, 4rem);
 }
 .hero-pill .btn:focus-visible, .hero-pill a:focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--navy); }
@@ -30,6 +30,11 @@
 .hero-pip-btn.has-note:hover .pip-bubble { animation-play-state: paused; }
 @keyframes bubblebob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
 @keyframes floaty { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+.float-tile { position: absolute; display: grid; place-items: center; width: 58px; height: 68px; border-radius: 16px; font: 900 1.7rem var(--font-head); box-shadow: var(--shadow-md); animation: floaty 6s ease-in-out infinite; z-index: 1; }
+.ft1 { background: var(--yellow); color: var(--navy); left: 2%; top: 10%; transform: rotate(-12deg); }
+.ft2 { background: var(--pink); color: #000; right: 4%; top: 4%; transform: rotate(10deg); animation-delay: -2s; }
+.ft3 { background: var(--green); color: var(--navy); right: 0; top: 46%; transform: rotate(-6deg); animation-delay: -4s; }
+.ft4 { background: #fff; color: var(--blue); left: 6%; top: 52%; transform: rotate(8deg); animation-delay: -1s; }
 
 .daily-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0; overflow: hidden; border-radius: var(--r-xl); margin-bottom: 1rem; }
 .daily-main { padding: clamp(1.4rem, 3vw, 2.4rem); }
@@ -265,11 +270,12 @@
   .result-hero { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pip main" "score score" "notes notes"; }
 }
 @media (max-width: 860px) {
-  .hero-pill { border-radius: 36px; padding: 2rem 1.5rem 13rem 1.5rem; min-height: 0; }
+  .hero-pill { border-radius: 36px 160px 160px 36px; padding: 2rem 1.5rem 13rem 1.5rem; min-height: 0; }
   .hero-art { top: auto; bottom: 0; right: 1rem; height: 12.5rem; width: 14rem; }
   .hero-pip-btn { width: 150px; }
   .pip-bubble { right: 38%; bottom: 74%; max-width: 11.5rem; font-size: .85rem; padding: .5rem .7rem .5rem .5rem; }
   .pip-bubble-ic { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
+  .float-tile { width: 40px; height: 48px; font-size: 1.2rem; border-radius: 12px; }
   .daily-card { grid-template-columns: 1fr; }
   .daily-side { border-radius: 0 0 var(--r-xl) var(--r-xl); padding: 1.5rem; flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
   .result-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pip" "main" "score" "notes"; border-radius: 36px; }
