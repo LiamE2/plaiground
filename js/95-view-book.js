@@ -184,11 +184,13 @@
       };
 
       const grid = $('#bk-grid', main), pager = $('#bk-pager', main);
-      /* the page numbers: every page when there are few, otherwise the first, the last and the ones around this one */
+      /* the page numbers: three at a time (this one and its neighbours), with a gap mark on a side that has more pages beyond it */
       function pageList(pages) {
-        if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
-        const keep = new Set([1, pages, f.page - 1, f.page, f.page + 1].filter((n) => n >= 1 && n <= pages)), out = [];
-        Array.from(keep).sort((x, y) => x - y).forEach((n, i, a) => { if (i && n - a[i - 1] > 1) out.push(0); out.push(n); });
+        if (pages <= 3) return Array.from({ length: pages }, (_, i) => i + 1);
+        const start = Math.max(1, Math.min(pages - 2, f.page - 1)), out = [];
+        if (start > 1) out.push(0);
+        for (let n = start; n < start + 3; n++) out.push(n);
+        if (start + 2 < pages) out.push(0);
         return out;
       }
       function drawPager(pages) {
@@ -219,12 +221,11 @@
       $('#bk-q', main).addEventListener('input', (e) => { f.q = e.target.value; f.page = 1; draw(); });
       $('#bk-path', main).addEventListener('change', (e) => { f.path = e.target.value; f.page = 1; draw(); });
       $('#bk-st', main).addEventListener('change', (e) => { f.status = e.target.value; f.page = 1; draw(); });
-      /* another page: the grid starts again from its top, and the focus stays on the page buttons */
+      /* another page: the screen stays where it is (the page buttons are above the cards), and the focus stays on the page buttons */
       pager.addEventListener('click', (e) => {
         const b = e.target.closest('[data-page]'); if (!b || b.disabled) return;
         f.page = +b.dataset.page; draw();
         const on = pager.querySelector('.pg-btn.is-on'); if (on) on.focus({ preventScroll: true });
-        $('#bk-count', main).scrollIntoView({ block: 'start', behavior: FD.u.reduceMotion() ? 'auto' : 'smooth' });
       });
 
       /* the timeline of Knowledge Check-ins opens under the journey as a graph, and is redrawn if the page is resized */

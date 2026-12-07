@@ -1,15 +1,15 @@
 /* PLAIGROUND demo: three small, animated worked examples, one for each game mode (Feature Hunt, Scenario Match, Prompt Pick).
-   Each is an EASY made-up puzzle played by a pretend player and narrated by Pip, so a newcomer sees how the mode works and how it differs from the others.
+   Each is an EASY made-up puzzle played by a pretend player and narrated by Pip, so a newcomer sees how the mode works and how it differs from the others. Prompt Pick shows the ordering game: drag four prompts into order, strongest first, check once, see the true order and the points (FD.config.promptPick.rankPoints).
    They are mock-ups built from the real game's own classes and design tokens, so they look like the real screens in any theme. They are only ever shown:
    no game is started and nothing is recorded or saved (no points, streak, XP, badges or stats), and the pages of the real games are never opened.
 
    FD.demo.mount(host, kind, opts)  puts one in any element and returns its controller { kind, el, play, pause, toggle, replay, next, prev, goto, state, focus, destroy }
                                     (kind: 'hunt' | 'match' | 'prompts'; opts.autoplay = false keeps it still, showing the puzzle and a big Start button, until Start is pressed)
-   FD.demo.start(kind)              opens one on its own in a dialog (used by "watch a quick demo" buttons: it plays at once)
+   FD.demo.start(kind)              opens one on its own in a dialog: the "Watch a quick demo" button of the first-open How to play popup (90-howto.js) calls it, and it plays at once
    FD.demo.info(kind)               { kind, name, verb, icon, color, lede, steps } so a caller can describe a mode without mounting it
    FD.demo.active()                 true while any example is on screen
 
-   The Pip tour (90-tour.js) uses mount() with autoplay off. With reduced motion (the game's setting or the system's) nothing animates: the steps are static panels, moved on with Next step.
+   The Pip app tour (90-tour.js) no longer has game-mode stops: it only mentions these demos on its Play stop. With reduced motion (the game's setting or the system's) nothing animates: the steps are static panels, moved on with Next step.
    Every wait, pause and typing delay in the animation is scaled by PACE (below), so the whole thing can be sped up or slowed down in one place. */
 (function () {
   'use strict';
@@ -46,10 +46,8 @@
   ];
   const ings = () => (FD.prompts && FD.prompts.ingredients && FD.prompts.ingredients.length === 4 ? FD.prompts.ingredients : INGS);
   const temp = (t) => (ui && ui.tempChip ? ui.tempChip(t) : html`<span class="chip chip-solid temp temp-${t}">${t}</span>`);
-  const pill = (f) => {
-    const p = pathOf(f.pathway, { name: '', color: 'green', icon: 'apps' });
-    return html`<span class="pl-feat c-${p.color}"><span class="pl-feat-ic" aria-hidden="true">${ic(p.icon || 'sparkle', 22)}</span><span class="pl-feat-name">${f.name}</span></span>`;
-  };
+  /* what each prompt is worth in Prompt Pick, strongest rank first: the game's own numbers, with the same plain fallback the how-to uses */
+  const rankPoints = () => { const r = ((FD.config || {}).promptPick || {}).rankPoints; return Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n > 0) ? r.slice() : [40, 20, 12, 8]; };
   const strip = (has) => html`<ul class="pl-strip">${ings().map((g) => { const on = has.indexOf(g.id) >= 0; return html`<li class="pl-chip c-${g.color} ${on ? 'is-on' : 'is-off'}">${ic(on ? 'check' : 'minus', 14)}${g.name}</li>`; })}</ul>`;
   const ladder = (label, list, lit, noun) => html`<p class="demo-small">${label}</p><ol class="demo-ladder">${list.map((p, i) => html`<li class="chip${i === lit ? ' chip-solid c-green is-on' : ''}">${noun} ${i + 1}<strong>${p}</strong></li>`)}</ol>`;
 
@@ -178,7 +176,7 @@
     const Q = quizCfg('match'), M = meta('match');
     const OPT = [feat('copilot-in-word', 'Copilot in Word', 'everyday'), feat('copilot-in-outlook', 'Copilot in Outlook', 'everyday'), feat('copilot-in-excel', 'Copilot in Excel', 'everyday'), feat('researcher', 'Researcher', 'power')];
     const LETTERS = ['A', 'B', 'C', 'D'];
-    const item = (f, i) => html`<li class="pl-item demo-in" data-d="item" style="--i:${i}" hidden><span class="pl-opt pl-opt-feat" data-d="opt"><span class="pl-letter" aria-hidden="true">${LETTERS[i]}</span><span class="pl-text">${pill(f)}</span></span><div class="pl-fb" data-d="fb" hidden></div></li>`;
+    const item = (f, i) => html`<li class="pl-item demo-in" data-d="item" style="--i:${i}" hidden><span class="pl-opt pl-opt-feat" data-d="opt"><span class="pl-letter" aria-hidden="true">${LETTERS[i]}</span><span class="pl-text pl-text-feat">${f.name}</span></span><div class="pl-fb" data-d="fb" hidden></div></li>`;
     const open = (c, i, state, head, why, more) => {
       const li = c.qa('[data-d="item"]')[i], fb = li.querySelector('[data-d="fb"]');
       li.classList.add('is-' + state);
@@ -216,7 +214,7 @@
             c.follow(li, 0.1);
             await c.wait(900);
             await c.click(li.querySelector('[data-d="opt"]'), { fx: 0.5 });
-            open(c, 0, 'wrong', 'Not quite', 'Copilot in Word helps you write and edit documents. Your email thread lives in Outlook, so Word isn\u2019t where you\u2019d catch up on it.',
+            open(c, 0, 'wrong', 'Not quite', 'It helps you write and edit documents. Your email thread lives in Outlook, so Word isn\u2019t where you\u2019d catch up on it.',
               html`<p class="pl-next-hint">${ic('right', 16)}<span>Pick another feature for <strong>${Q.pts[1]} points</strong>.</span></p>`);
             await c.wait(3600);
           } },
@@ -227,7 +225,7 @@
             c.follow(li, 0.1);
             await c.wait(700);
             await c.click(li.querySelector('[data-d="opt"]'), { fx: 0.5 });
-            open(c, 1, 'best', 'The best fit', 'Copilot in Outlook can summarise a long email thread in seconds and help you write your reply, right where the email lives.');
+            open(c, 1, 'best', 'The best fit', 'It can summarise a long email thread in seconds and help you write your reply, right where the email lives.');
             c.follow(li, 0.05);
             await c.wait(3600);
           } },
@@ -242,106 +240,142 @@
     };
   };
 
-  /* ---------- Prompt Pick ---------- */
+  /* ---------- Prompt Pick ----------
+     The real game gives four prompts to put in order, from strongest to weakest, by dragging them (or with Move up and Move down), checks the order once (no retries) and then shows the true order and why.
+     Each prompt is worth points by its true rank (FD.config.promptPick.rankPoints): the right place earns them all, one place away half. The pretend player drags the cards, presses Check my order and
+     Pip shows the true order. The mock-up is built from the demo's own classes (demo-rk-*), so it never depends on the real ordering screen. */
   SPEC.prompts = () => {
-    const Q = quizCfg('prompts'), M = meta('prompts'), G = ings();
+    const M = meta('prompts'), G = ings(), RP = rankPoints(), MAX = RP.reduce((a, b) => a + b, 0);
     const using = feat('copilot-in-outlook', 'Copilot in Outlook', 'everyday');
-    const LETTERS = ['A', 'B', 'C', 'D'];
-    /* the best prompt is written in pieces, so each ingredient can be highlighted where it appears */
-    const BEST = [['goal', 'Write a polite reply to this customer'], [0, ', '], ['context', 'who is upset their order arrived late and damaged, so I can put it right and keep them happy'], [0, '. '],
-      ['source', 'Use this email thread and our returns policy'], [0, '. '], ['expectations', 'Keep it under 100 words, warm and professional'], [0, '.']];
-    const PROMPTS = [
-      { text: 'Reply to this email.', has: ['goal'] },
-      { text: 'Write a polite reply to this email in under 100 words.', has: ['goal', 'expectations'] },
-      { best: true, has: ['goal', 'context', 'source', 'expectations'] },
-      { text: 'Write something nice for the customer.', has: ['goal'] }
+    /* the four prompts in their TRUE order, strongest first; START is the order the player begins with and PLAYER the order they check */
+    const P = [
+      { id: 'a', text: 'Write a polite reply to this customer, who is upset that their order arrived late and damaged. Use this email thread and our returns policy. Keep it under 100 words, warm and professional.', has: ['goal', 'context', 'source', 'expectations'], why: 'It says what to do, why it matters, what to use and how the reply should sound.' },
+      { id: 'b', text: 'Write a polite reply to this email in under 100 words.', has: ['goal', 'expectations'], why: 'A clear goal and a length, but no context or source to base the reply on.' },
+      { id: 'c', text: 'Reply to this email.', has: ['goal'], why: 'It has a goal and nothing else, so Copilot has to guess the rest.' },
+      { id: 'd', text: 'Write something nice for the customer.', has: [], why: 'It is vague. Copilot cannot tell what you want, who it is for or how it should sound.' }
     ];
-    const body = (p) => (p.best ? BEST.map((b) => (b[0] ? html`<span class="demo-seg" data-ing="${b[0]}">${b[1]}</span>` : b[1])) : p.text);
-    const item = (p, i) => html`<li class="pl-item demo-in" data-d="item" style="--i:${i}" hidden><span class="pl-opt" data-d="opt"><span class="pl-letter" aria-hidden="true">${LETTERS[i]}</span><span class="pl-text">${body(p)}</span></span><div class="pl-fb" data-d="fb" hidden></div></li>`;
-    const open = (c, i, state, head, why, more) => {
-      const li = c.qa('[data-d="item"]')[i], fb = li.querySelector('[data-d="fb"]');
-      li.classList.add('is-' + state);
-      fb.innerHTML = flat(html`<p class="pl-fb-h">${ic(state === 'best' ? 'check' : 'x', 18)}${head}</p><p class="pl-why">${why}</p>${strip(PROMPTS[i].has)}${more || ''}`);
-      fb.hidden = false; c.pop(fb);
-      return li;
+    const START = ['d', 'b', 'a', 'c'], PLAYER = ['a', 'c', 'b', 'd'];
+    const LABEL = ['Strongest', '2nd', '3rd', 'Weakest'];
+    const byId = (id) => P.filter((p) => p.id === id)[0];
+    const hc = ((FD.config || {}).promptPick || {}).halfCredit, half = (n) => Math.round(n * (typeof hc === 'number' && hc > 0 && hc < 1 ? hc : 0.5));
+    /* what the player scored: the right place is worth the prompt's full points, one place away half */
+    const result = (p) => {
+      const t = P.indexOf(p), at = PLAYER.indexOf(p.id), d = Math.abs(t - at);
+      return { t, at, kind: d === 0 ? 'exact' : d === 1 ? 'near' : 'off', pts: d === 0 ? RP[t] : d === 1 ? half(RP[t]) : 0 };
     };
-    const lit = (c, id) => {
-      const g = G.filter((x) => x.id === id)[0], chip = c.q('[data-d="ing"][data-id="' + id + '"]');
-      if (chip) { chip.classList.remove('is-off'); chip.classList.add('is-on'); chip.innerHTML = flat(html`${ic('check', 14)}${g.name}`); }
+    const TOTAL = P.reduce((a, p) => a + result(p).pts, 0);
+    const list3 = RP.slice(0, -1).join(', ') + ' and ' + RP[RP.length - 1];
+    const card = (p, i) => html`<li class="demo-rk-card" data-d="card" data-id="${p.id}"><div class="demo-rk-row"><span class="demo-grip" aria-hidden="true"></span><span class="demo-rk-n" aria-hidden="true">${i + 1}</span><span class="demo-rk-text">${p.text}</span><span class="demo-rk-mv" aria-hidden="true"><span class="demo-rk-b" data-d="up">${ic('up', 16)}</span><span class="demo-rk-b" data-d="down">${ic('down', 16)}</span></span></div><div class="demo-rk-res" data-d="res" hidden></div></li>`;
+    const renumber = (list) => Array.prototype.forEach.call(list.children, (k, i) => { k.querySelector('.demo-rk-n').textContent = String(i + 1); });
+    /* the cards slide to their new places: they are measured, moved, and let go from where they were */
+    const slide = (list, mutate, animate) => {
+      const kids = Array.prototype.slice.call(list.children), before = new Map(kids.map((k) => [k, k.getBoundingClientRect().top]));
+      mutate();
+      if (!animate) return;
+      kids.forEach((k) => { const dy = before.get(k) - k.getBoundingClientRect().top; if (Math.abs(dy) > 1) { k.style.transition = 'none'; k.style.transform = 'translateY(' + Math.round(dy) + 'px)'; } });
+      void list.offsetWidth;
+      kids.forEach((k) => { k.style.transition = ''; k.style.transform = ''; });
     };
-    const NOTE_ALL = 'Look for these four in every prompt. The more it has, the stronger it is.';
+    const moveTo = (list, el, to) => { const rest = Array.prototype.slice.call(list.children).filter((k) => k !== el); list.insertBefore(el, rest[to] || null); renumber(list); };
+    /* drag a card by its grip to a new place (the pointer and the card travel together), or with c.fast put it there at once */
+    async function drag(c, id, to) {
+      const list = c.q('[data-d="list"]'), el = c.q('[data-id="' + id + '"]');
+      if (Array.prototype.indexOf.call(list.children, el) === to) return;
+      if (c.fast) { moveTo(list, el, to); return; }
+      await c.point(el.querySelector('.demo-grip'), { ms: 900 });
+      el.classList.add('is-lift'); await c.wait(450);
+      const target = list.children[to], dy = target.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      el.style.transform = 'translateY(' + Math.round(dy) + 'px) scale(1.02)';
+      await c.point(target, { fx: 0.04, ms: 900 });
+      await c.wait(300);
+      slide(list, () => { el.style.transition = 'none'; el.style.transform = ''; el.classList.remove('is-lift'); moveTo(list, el, to); }, true);
+      await c.wait(900);
+    }
+    /* the same, with the card's Move up or Move down button */
+    async function nudge(c, id, dir) {
+      const list = c.q('[data-d="list"]'), el = c.q('[data-id="' + id + '"]'), i = Array.prototype.indexOf.call(list.children, el);
+      if (c.fast) { moveTo(list, el, i + dir); return; }
+      await c.click(el.querySelector('[data-d="' + (dir < 0 ? 'up' : 'down') + '"]'));
+      slide(list, () => moveTo(list, el, i + dir), true);
+      await c.wait(900);
+    }
+    /* the true order, with why: rank, points, where the player put it, the ingredients */
+    const fill = (p) => {
+      const r = result(p), YOU = { exact: 'the right place, so full points', near: 'one place away, so half points', off: 'too far away for points' };
+      return html`<p class="demo-rk-rank"><strong class="demo-rk-label">${LABEL[r.t]}</strong><span class="demo-rk-pts">+${r.pts} points</span></p>
+        <p class="demo-rk-you">${ic(r.kind === 'exact' ? 'check' : r.kind === 'near' ? 'minus' : 'x', 16)}<span>You put it ${NTH[r.at]}: ${YOU[r.kind]}.</span></p>
+        <p class="demo-rk-why">${p.why}</p>${strip(p.has)}`;
+    };
+    const ladderRank = html`<ol class="demo-ladder">${RP.map((n, i) => html`<li class="chip${i === 0 ? ' chip-solid c-green is-on' : ''}">${LABEL[i]}<strong>${n}</strong></li>`)}</ol>`;
     return {
       name: M.name || 'Prompt Pick', verb: M.verb || 'Prompt it', icon: M.icon || 'flask', color: M.color || 'blue-50',
-      lede: `Prompt it: read a scenario and pick the strongest of four prompts, in up to ${Q.tries} picks.`,
-      poster: (c) => { c.show('[data-d="scn"]'); },
+      lede: `Prompt it: put four prompts in order, from the strongest to the weakest, then check your order. One check, up to ${MAX} points.`,
+      poster: (c) => { c.show('[data-d="scn"]'); c.show('[data-d="rk"]'); },
       build: () => html`
-        <div class="demo-head"><p class="eyebrow">${M.name || 'Prompt Pick'}</p><p class="demo-q">Which prompt will get the best result?</p></div>
+        <div class="demo-head"><p class="eyebrow">${M.name || 'Prompt Pick'}</p><p class="demo-q">Put the prompts in order, strongest first</p></div>
         <section class="card pl-scenario" data-d="scn" hidden><div class="pl-scn-top"><p class="pl-scn-label">Scenario</p></div><p class="pl-sit"><span class="pl-using">You\u2019re using <strong class="pl-using-feat">${using.name}</strong>.</span> A customer has emailed to say their order arrived late and damaged. You want to send a helpful reply before lunch.</p></section>
-        <section class="demo-legend" data-d="legend" hidden><p class="mini-h">The four ingredients</p>
-          <ul class="pl-strip">${G.map((g) => html`<li class="pl-chip c-${g.color} is-off" data-d="ing" data-id="${g.id}">${ic('minus', 14)}${g.name}</li>`)}</ul>
-          <p class="demo-note" data-d="note">${NOTE_ALL}</p></section>
-        <ul class="pl-options" data-d="opts">${PROMPTS.map((p, i) => item(p, i))}</ul>
-        <section class="card pl-win demo-win" data-d="win" hidden>
-          <div class="pl-win-top"><span class="pl-pts"><strong>+${Q.pts[1]}</strong> points</span><h2>Got it on the second pick.</h2></div>
-          <p class="pl-tip">${ic('bulb', 20)}<span><strong>The takeaway:</strong> a Goal, Context, a Source and Expectations together beat a short, vague prompt. The more of the four you include, the closer Copilot\u2019s first answer will be.</span></p>
-          ${ladder('The sooner you find the best prompt, the more you score:', Q.pts, 1, 'Pick')}
+        <div class="demo-rk" data-d="rk" hidden>
+          <p class="demo-rk-end" data-d="top">${ic('up', 16)}<span>Strongest</span></p>
+          <ol class="demo-rk-list" data-d="list">${START.map((id, i) => card(byId(id), i))}</ol>
+          <p class="demo-rk-end">${ic('down', 16)}<span>Weakest</span></p>
+          <p class="demo-rk-act" data-d="act"><span class="btn btn-primary btn-lg" data-d="check">${ic('check', 20)}<span>Check my order</span></span></p>
+        </div>
+        <section class="demo-rk-win" data-d="win" hidden>
+          <div class="demo-rk-win-top"><span class="demo-rk-total"><strong>+${TOTAL}</strong> points</span><h2>Strongest first, ${TOTAL} of ${MAX} points.</h2></div>
+          <p class="demo-small">Each prompt is worth points by its true rank:</p>${ladderRank}
+          <p class="demo-small">The right place earns them all, and one place away earns half.</p>
         </section>`,
       steps: [
         { title: 'Read the scenario', mood: 'think',
-          say: 'You get a short work scenario about one Copilot feature, and four prompts you could type. Pick the one most likely to get the best result.',
+          say: 'You get a short work scenario and four prompts someone could type. Your job is to put the prompts in order, with the strongest on top and the weakest at the bottom.',
           run: async (c) => {
             if (c.q('[data-d="scn"]').hidden) { c.show('[data-d="scn"]'); c.pop('[data-d="scn"]'); }
-            if (!c.fast) await c.wait(2000);
-            c.qa('[data-d="item"]').forEach((li) => { li.hidden = false; c.pop(li); });
+            if (!c.fast) await c.wait(1800);
+            c.show('[data-d="rk"]'); c.pop('[data-d="rk"]');
             c.follow('[data-d="scn"]', 0);
             await c.wait(3000);
           } },
-        { title: 'Spot the four ingredients', mood: 'hello',
-          say: 'Strong prompts are built from four ingredients: a Goal, some Context, a Source and your Expectations. Watch for them as you read the prompts.',
+        { title: 'Drag the strongest to the top', mood: 'hello',
+          say: 'Press and hold a prompt, then drag it to a new place. The others slide out of the way. Our player spots the prompt with the most detail and drags it to the top.',
           run: async (c) => {
-            c.qa('[data-d="item"]').forEach((li) => { li.hidden = false; });
-            const note = c.q('[data-d="note"]');
-            c.show('[data-d="legend"]'); c.pop('[data-d="legend"]'); c.follow('[data-d="legend"]', 0.05);
-            if (!c.fast) {
-              await c.wait(900);
-              for (let k = 0; k < G.length; k++) {
-                lit(c, G[k].id); c.pop('[data-d="ing"][data-id="' + G[k].id + '"]');
-                note.innerHTML = flat(html`<strong>${G[k].name}:</strong> ${G[k].text}`);
-                await c.wait(1500);
-              }
-            }
-            G.forEach((g) => lit(c, g.id));
-            note.textContent = NOTE_ALL;
+            c.view('[data-d="top"]', '[data-d="list"]');
+            await c.wait(1200);
+            await drag(c, 'a', 0);
             await c.wait(1200);
           } },
-        { title: 'Choose a prompt', mood: 'oops',
-          say: 'Our player picks a short, clear prompt first. It has a goal and a length, but no context or source, so it is weaker. Each prompt shows which ingredients it has.',
+        { title: 'Put the rest in order', mood: 'hello',
+          say: 'Keep going until all four are in order, strongest on top and weakest at the bottom. No mouse? Use the Move up and Move down buttons on each prompt.',
           run: async (c) => {
-            const li = c.qa('[data-d="item"]')[1];
-            c.follow(li, 0.1);
-            await c.wait(800);
-            await c.click(li.querySelector('[data-d="opt"]'), { fx: 0.5 });
-            open(c, 1, 'wrong', 'Not quite', 'A clear goal and a length are a good start. But Copilot doesn\u2019t know why the reply matters or what to base it on, so it has to guess.',
-              html`<p class="pl-next-hint">${ic('right', 16)}<span>Pick another prompt for <strong>${Q.pts[1]} points</strong>.</span></p>`);
-            await c.skim(li, 2000);
-            await c.wait(2200);
-          } },
-        { title: 'Find the strongest', mood: 'hello',
-          say: 'The best prompt uses all four ingredients. They are highlighted so you can see exactly what each one adds.',
-          run: async (c) => {
-            const li = c.qa('[data-d="item"]')[2];
-            c.follow(li, 0.1);
+            c.view('[data-d="top"]', '[data-d="list"]');
+            await c.wait(900);
+            await drag(c, 'c', 1);
             await c.wait(700);
-            await c.click(li.querySelector('[data-d="opt"]'), { fx: 0.5 });
-            open(c, 2, 'best', 'The best pick', 'It says what to do, why it matters, what to use and how the reply should sound. That gives Copilot everything it needs for a useful first draft.');
-            const segs = c.qa('[data-d="item"]:nth-child(3) .demo-seg');
-            const mark = (el) => { const g = G.filter((x) => x.id === el.dataset.ing)[0]; el.classList.add('pl-hl', 'c-' + g.color); };
-            if (c.fast) segs.forEach(mark);
-            else { c.follow(li, 0.02); for (let k = 0; k < segs.length; k++) { mark(segs[k]); await c.wait(900); } }
-            await c.wait(1800);
+            await nudge(c, 'd', 1);
+            await c.wait(1400);
           } },
-        { title: 'Fewer picks, more points', mood: 'cheer', hold: 2400,
-          say: `Found on the second pick, so that is ${Q.pts[1]} points. The first pick earns ${Q.pts[0]} and the third ${Q.pts[2]}. The more ingredients, the better the result.`,
+        { title: 'Check my order', mood: 'think', hold: 2200,
+          say: 'Press Check my order. You only get one check for each puzzle, so there are no retries. Then you see the true order, and why each prompt ranks where it does.',
+          run: async (c) => {
+            const list = c.q('[data-d="list"]');
+            c.follow('[data-d="list"]', 0.02);
+            await c.wait(900);
+            await c.click(c.q('[data-d="check"]'), { fx: 0.5 });
+            c.hide('[data-d="act"]');
+            await c.wait(900);
+            c.qa('[data-d="card"]').forEach((k) => k.classList.add('is-checked'));
+            slide(list, () => { P.forEach((p) => list.appendChild(c.q('[data-id="' + p.id + '"]'))); renumber(list); }, !c.fast);
+            await c.wait(1400);
+            const cards = c.qa('[data-d="card"]');
+            for (let k = 0; k < cards.length; k++) {
+              const p = P[k], r = result(p), res = cards[k].querySelector('[data-d="res"]');
+              res.innerHTML = flat(fill(p)); res.hidden = false; cards[k].classList.add('is-' + r.kind);
+              c.pop(res); c.follow(cards[k], 0.08);
+              await c.wait(2600);
+            }
+            if (c.fast) c.follow('[data-d="top"]', 0.02);
+          } },
+        { title: 'Points for each place', mood: 'cheer', hold: 2600,
+          say: `Each prompt scores by its true rank: ${list3}. The right place earns full points, and one place away earns half. Our player scored ${TOTAL} of ${MAX}.`,
           run: async (c) => {
             c.show('[data-d="win"]'); c.pop('[data-d="win"]');
             await c.skim('[data-d="win"]', 2400, true);
@@ -350,7 +384,6 @@
       ]
     };
   };
-
   /* ======================================================================== the stage */
   function mount(host, kindIn, opts) {
     const kind = kindOf(kindIn);

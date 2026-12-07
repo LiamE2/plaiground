@@ -1,6 +1,6 @@
 /* PLAIGROUND · Packs: themed sets of puzzles.
    A pack mixes all three game modes: Feature Hunt puzzles ("Which Copilot feature am I?", five hints), Scenario Match questions (a work scenario, pick the feature
-   that fits) and Prompt Pick questions (a scenario and four prompts). Monthly spotlights and the packs made for you each have their own progress: a puzzle that is done (in the pack, or anywhere else in the game)
+   that fits) and Prompt Pick questions (a scenario and four prompts to put in order, strongest first). Monthly spotlights and the packs made for you each have their own progress: a puzzle that is done (in the pack, or anywhere else in the game)
    is not offered again until you finish the pack. */
 (function () {
   'use strict';
@@ -52,8 +52,14 @@
     const spots = (lib.themes || []).slice().sort((a, b) => a.year - b.year || a.month - b.month).map((t) => build({ id: spotId(t), kind: 'spot', name: t.title, blurb: t.blurb, color: t.color || 'blue', icon: 'sparkle', month: t.month, year: t.year, items: content(t, FD.data.themeFeatures(t)) }));
     return { spots };
   }
+  /* this month's spotlight as a row (the Home screen shows it): the one for the current month, or the latest one so far if this month has none. Nothing at all when there are no spotlights. */
+  function homeSpot() {
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, spots = allPacks().spots.filter((s) => s.ids.length);
+    const pk = spots.find((s) => s.year === y && s.month === m) || spots.filter((s) => s.year * 12 + s.month <= y * 12 + m).pop() || spots[0];
+    return pk ? spotRow(pk, pk.year === y && pk.month === m) : null;
+  }
   /* Brush Up is a pack made for you: the puzzles you missed, from all three game modes (see FD.scoring.lookItems): a Feature Hunt you missed, or a Scenario Match
-     or Prompt Pick question you missed in three picks. It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.
+     question you missed in three picks, or a Prompt Pick question where you did not put the strongest prompt first. It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.
      While a run is on, its list is frozen as a queue so each puzzle is played once. It only shows up in Packs when there is something in it. */
   const REVIEW = 'review';
   /* a queue key back into a pack item: a feature's id is a Feature Hunt puzzle, 'match:<id>' and 'prompt:<id>' are questions */
@@ -83,7 +89,7 @@
   };
   /* the packs from the knowledge check that are still to play: one that has been finished comes off the Made for you list (it can still be opened, to see its complete screen) */
   const minePacksOpen = () => minePacks().filter((pk) => !FD.store.packProgress(pk.id, pk.ids).complete);
-  FD.packs = { all: allPacks, find: findPack, mixParts, mine: minePacks, mineOpen: minePacksOpen };
+  FD.packs = { all: allPacks, find: findPack, mixParts, mine: minePacks, mineOpen: minePacksOpen, homeSpot: () => homeSpot() };
 
   /* the monthly spotlights have a year toggle, and it only moves between years that have spotlights */
   const spotYears = () => Array.from(new Set((FD.lib.themes || []).filter((t) => FD.data.themeFeatures(t).length).map((t) => t.year))).sort((a, b) => a - b);
@@ -118,9 +124,8 @@
     return html`<li><article class="sp-row c-${pk.color} ${thisMonth ? 'is-now' : ''}" aria-labelledby="pk-${pk.id}">
       <span class="sp-month">${monthName(pk.month)}</span>
       <div class="sp-body">
-        <h3 id="pk-${pk.id}">${pk.name}${thisMonth ? html` <span class="chip chip-solid c-green">This month</span>` : ''}</h3>
+        <div class="sp-title"><h3 id="pk-${pk.id}">${pk.name}${thisMonth ? html` <span class="chip chip-solid c-green">This month</span>` : ''}</h3>${hasNews(monthKey(pk)) ? html`<button class="btn btn-link sp-news" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}See updates<span class="sr-only"> for ${monthName(pk.month)} (opens What\u2019s New)</span></button>` : ''}</div>
         <p>${pk.blurb}</p>
-        ${hasNews(monthKey(pk)) ? html`<p class="sp-news"><button class="btn btn-link" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}Read the Microsoft updates for ${monthName(pk.month)}<span class="sr-only"> (opens What\u2019s New)</span></button></p>` : ''}
         ${empty ? '' : progressBar(pk, pr)}
       </div>
       <div class="sp-actions">${packButtons(pk, pr, empty)}</div>
@@ -309,17 +314,19 @@
         stop();
         const order = saved && FD.quizUI.validOrder(saved.order) ? saved.order.slice() : FD.quizUI.freshOrder();
         const wrong = saved && FD.quizUI.validOrder(saved.order) && Array.isArray(saved.wrong) ? saved.wrong : [];
+        const live = kind === 'prompt' && saved && FD.quizUI.validOrder(saved.order) && FD.quizUI.validOrder(saved.live) ? saved.live.slice() : null; /* Prompt Pick: the order that was on screen */
         main.innerHTML = flat(html`<div class="container play-wrap pl-wrap">${FD.quizUI.head(kind, [pk.name, FD.puzzles.name(kind)])}${tracker(pr)}<div id="pl-body"></div></div>`);
-        /* the question in play is saved after every pick, so leaving never loses it (the pack then offers Play remaining) */
-        const keep = () => { if (qctl) FD.store.setActive(KEY, { kind, id: scn.id, order: qctl.state.order, wrong: qctl.state.wrong, savedAt: Date.now() }); };
+        /* the question in play is saved after every pick (Prompt Pick: after every move), so leaving never loses it (the pack then offers Play remaining) */
+        const keep = () => { if (qctl) FD.store.setActive(KEY, Object.assign({ kind, id: scn.id, order: qctl.state.order, wrong: qctl.state.wrong, savedAt: Date.now() }, kind === 'prompt' ? { live: qctl.state.live.slice() } : {})); };
         let finished = false;
         qctl = FD.quizUI.mount($('#pl-body', main), {
-          kind, scn, order, wrong,
+          kind, scn, order, wrong, live,
           onWrong: keep,
-          /* the question counts the moment it is answered, exactly as in its own game mode: its points are XP, and it is added to your play history. Three weaker picks and it is a miss:
-             nothing is earned, the answer is shown and it goes to Brush Up (it still counts as completed in the pack). */
-          record: ({ tries, points, solved }) => {
-            const out = FD.store.recordQuizRound(kind, { id: scn.id, tries, points, solved: solved !== false }, feat, { mode: 'pack' });
+          onMove: keep,
+          /* the question counts the moment it is answered, exactly as in its own game mode: its points are XP, and it is added to your play history. A Scenario Match question missed in three picks earns
+             nothing; a Prompt Pick round earns what its order is worth. Either way a miss shows the answer and goes to Brush Up (it still counts as completed in the pack). */
+          record: ({ tries, points, solved, exact }) => {
+            const out = FD.store.recordQuizRound(kind, { id: scn.id, tries, points, solved: solved !== false, exact }, feat, { mode: 'pack' });
             FD.store.clearActive(KEY);
             finished = FD.store.packMarkDone(pk.id, it.key, pk.ids);
             return out;

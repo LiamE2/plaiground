@@ -14,7 +14,7 @@
   const ASKS = {
     hunt: 'Five hints, one Copilot feature. Which one is it?',
     match: 'A real work scenario and four Copilot features. Which one fits best?',
-    prompt: 'A work scenario and four prompts. Which one will get the best result?'
+    prompt: 'Put four prompts in order, from strongest to weakest.'
   };
 
   /* Fridays and weekends: remind players with a streak that a weekend never breaks a Daily streak (no streak, nothing to protect) */
@@ -61,10 +61,7 @@
       const act = info.weekend ? null : FD.store.getActive('daily:' + today);
       const inProgress = !res && !!act;
       const streak = FD.store.dailyStreak();
-      const rk = FD.scoring.rank(p.xp);
-      const have = lib.features.filter((f) => FD.scoring.collected(p, f)).length;
-      const badgeDefs = FD.badges.all(lib), earned = badgeDefs.filter((b) => p.badges[b.id]).length;
-      const tot = FD.scoring.totals(p);
+      const spotRow = FD.packs && FD.packs.homeSpot ? FD.packs.homeSpot() : null;
 
       const kind = info.kind || 'hunt';
       const kindChip = ui.kindChip(kind);
@@ -77,8 +74,10 @@
         const unit = (res.kind || 'hunt') === 'hunt' ? 'hint' : 'pick';
         chips = html`${kindChip}<span class="chip chip-solid ${res.won ? 'c-green' : 'c-orange'}">${res.won ? 'Solved' : 'Revealed'}</span>`;
         dailyState = res.won
-          ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`
-          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time \u2013 but you\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
+          ? (res.kind === 'prompt'
+            ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
+            : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
+          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time \u2013 ${res.kind === 'prompt' && res.score ? `the strongest prompt wasn\u2019t first, so it was ${res.score} points, ` : ''}but you\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
       } else if (inProgress) {
         chips = html`${kindChip}<span class="chip chip-solid c-blue">In progress</span>`;
@@ -140,16 +139,11 @@
             </div>
           </section>
 
-          <section class="section peek" aria-labelledby="peek-h">
-            <div class="section-head"><h2 id="peek-h">Your journey</h2><a class="btn btn-link" href="#/profile">Your profile ${FD.icon('right', { size: 18 })}</a></div>
-            <div class="peek-grid">
-              <div class="card peek-card"><p class="peek-label">Rank</p><p class="peek-big">${rk.rank.name}</p>${ui.rankBar(rk, 'Progress to next rank')}<p class="muted small">${p.xp} XP${rk.next ? html` \u00B7 ${rk.toNext} to ${rk.next.name}` : ' \u00B7 top rank!'}</p></div>
-              <div class="card peek-card peek-ring">${ui.ring(lib.features.length ? (have / lib.features.length) * 100 : 0, { color: 'green', label: `${have}`, sub: `of ${lib.features.length}` })}<div class="peek-text"><p class="peek-label">Collection</p><p class="muted small">Features in your Feature Library</p></div></div>
-              <div class="card peek-card"><p class="peek-label">Puzzles solved</p><p class="peek-big">${tot.solved}</p><p class="muted small">Across Feature Hunt, Scenario Match and Prompt Pick</p></div>
-              <div class="card peek-card"><p class="peek-label">Badges</p><p class="peek-big">${earned}<small> / ${badgeDefs.length}</small></p><p class="muted small">Unlock more by exploring every corner</p></div>
-            </div>
-          </section>
-        </div>`);
+          ${spotRow ? html`<section class="section home-spot" aria-labelledby="spot-h">
+            <div class="section-head"><h2 id="spot-h">Monthly spotlight</h2></div>
+            <ul class="sp-list">${spotRow}</ul>
+            <div class="btn-row home-spot-more"><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Browse all packs</a></div>
+          </section>` : html`<section class="section home-spot" aria-labelledby="spot-h"><div class="section-head"><h2 id="spot-h">Packs</h2></div><div class="btn-row"><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Browse all packs</a></div></section>`}        </div>`);
       return startReel(main);
     }
   };
@@ -168,8 +162,9 @@
     return () => { window.removeEventListener('pagehide', apply); apply(); };
   }
 
-  /* a Scenario Match or Prompt Pick Daily Challenge: one question, worth 50, 30 or 10 points by the pick it is found on, plus the Speed Bonus. It is saved the moment it opens,
-     with its own real-time clock, so leaving never loses it and the day's end still ends it. */
+  /* a Scenario Match or Prompt Pick Daily Challenge: one question. Scenario Match is worth 50, 30 or 10 points by the pick it is found on, plus the Speed Bonus. Prompt Pick is one check of an order of
+     four prompts: its rank points (up to 80, see FD.prompts.score), plus the Speed Bonus when the strongest prompt was put first, which is also what counts as won (an order with the strongest prompt not
+     first is a missed day that still earns its points). It is saved the moment it opens (and, for Prompt Pick, after every move), with its own real-time clock, so leaving never loses it and the day's end still ends it. */
   function dailyQuestion(main, today, info) {
     const { kind, scenario: scn, feature: f } = info, Q = FD.quiz(kind), key = 'daily:' + today, maxTries = Q.maxTries();
     const res = FD.store.dailyResult(today);
@@ -178,8 +173,8 @@
       const saved = FD.store.getActive(key);
       const reuse = saved && saved.kind === kind && saved.id === scn.id && FD.quizUI.validOrder(saved.order);
       st = reuse
-        ? { order: saved.order, wrong: Array.isArray(saved.wrong) ? saved.wrong : [], startedAt: +saved.startedAt || Date.now() }
-        : { order: FD.quizUI.freshOrder(), wrong: [], startedAt: Date.now() };
+        ? { order: saved.order, wrong: Array.isArray(saved.wrong) ? saved.wrong : [], live: kind === 'prompt' && FD.quizUI.validOrder(saved.live) ? saved.live : null, startedAt: +saved.startedAt || Date.now() }
+        : { order: FD.quizUI.freshOrder(), wrong: [], live: null, startedAt: Date.now() };
       fresh = !reuse;
       FD.store.setActive(key, { kind, id: scn.id, ...st });
     }
@@ -198,18 +193,22 @@
       FD.result.renderQuestion($('#result-host', main), { ...base, ...d }, { actions, learnHost: $('#learn-host', main) });
       if (fresh) setTimeout(() => { const h = $('#result-host', main); if (h) { h.scrollIntoView({ behavior: FD.u.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); h.focus({ preventScroll: true }); } }, 450);
     };
-    const stored = (r) => ({ won: !!r.won, expired: !!r.expired, tries: r.hints, timeMs: r.timeMs, breakdown: r.breakdown || null, xp: r.xp || 0, bonusXp: r.bonusXp || [], dailyStreak: FD.store.dailyStreak(), revisit: true });
+    const stored = (r) => ({ won: !!r.won, expired: !!r.expired, tries: r.hints, timeMs: r.timeMs, breakdown: r.breakdown || null, xp: r.xp || 0, bonusXp: r.bonusXp || [], dailyStreak: FD.store.dailyStreak(), revisit: true, exact: !!r.exact });
     let ctl = null, finished = !!res, timer = 0;
     ctl = FD.quizUI.mount($('#pl-body', main), {
-      kind, scn, order: res ? FD.quizUI.freshOrder() : st.order, wrong: res ? [] : st.wrong,
-      solved: res ? { tries: Math.min(maxTries, Math.max(1, res.hints || maxTries)), points: res.won ? Q.pointsFor(res.hints) : 0, solved: !!res.won } : null,
+      kind, scn, order: res ? FD.quizUI.freshOrder() : st.order, wrong: res ? [] : st.wrong, live: res ? null : st.live,
+      solved: res ? (kind === 'prompt'
+        ? { tries: 1, points: res.points || 0, solved: !!res.won, exact: !!res.exact, order: res.order || null }
+        : { tries: Math.min(maxTries, Math.max(1, res.hints || maxTries)), points: res.won ? Q.pointsFor(res.hints) : 0, solved: !!res.won }) : null,
       quiet: true, noFocus: !!res,
       onWrong: (oi, s) => FD.store.setActive(key, { kind, id: scn.id, order: s.order, wrong: s.wrong, startedAt: st.startedAt }),
-      /* the right pick scores the pick it was found on plus the Speed Bonus; every pick missed (three) is a lost day that ends the streak */
-      record: (r) => { finished = true; return FD.store.recordDailyQuiz(kind, { scn, feature: f, tries: r.tries, timeMs: Date.now() - st.startedAt, dateKey: today, won: r.solved !== false }); },
+      onMove: (s) => FD.store.setActive(key, { kind, id: scn.id, order: s.order, wrong: [], live: s.live.slice(), startedAt: st.startedAt }),
+      /* Scenario Match: the right pick scores the pick it was found on plus the Speed Bonus; every pick missed (three) is a lost day that ends the streak.
+         Prompt Pick: the one check scores its rank points, plus the Speed Bonus when the strongest prompt was first (won); otherwise it is a lost day that still keeps its points */
+      record: (r) => { finished = true; return FD.store.recordDailyQuiz(kind, { scn, feature: f, tries: r.tries, timeMs: Date.now() - st.startedAt, dateKey: today, won: r.solved !== false, points: r.points, exact: r.exact, order: r.order }); },
       finish: (r, out) => {
         if (res) showResult(stored(res), false);
-        else if (out) showResult({ won: r.solved !== false, tries: r.tries, timeMs: out.timeMs, breakdown: out.breakdown, xp: out.xp, bonusXp: out.bonusXp, dailyStreak: out.dailyStreak, review: out.review, revisit: false }, true);
+        else if (out) showResult({ won: r.solved !== false, tries: r.tries, timeMs: out.timeMs, breakdown: out.breakdown, xp: out.xp, bonusXp: out.bonusXp, dailyStreak: out.dailyStreak, review: out.review, revisit: false, exact: !!r.exact }, true);
         return { panel: html`<p class="sr-only">Answered. Your result is below.</p>` };
       }
     });
@@ -219,12 +218,12 @@
       finished = true;
       const out = FD.store.recordDailyQuiz(kind, { scn, feature: f, tries: maxTries, timeMs: 0, dateKey: today, won: false, expired: true });
       ctl.state.done = true;
-      scn.options.forEach((o, oi) => { if (!ctl.state.wrong.includes(oi)) FD.quizUI.reveal(ctl.host, kind, scn, oi, o.best ? 'best' : 'other', 0); });
+      if (kind === 'prompt') ctl.showAnswer(); else scn.options.forEach((o, oi) => { if (!ctl.state.wrong.includes(oi)) FD.quizUI.reveal(ctl.host, kind, scn, oi, o.best ? 'best' : 'other', 0); });
       showResult({ won: false, expired: true, tries: maxTries, timeMs: 0, breakdown: null, xp: out.xp, bonusXp: out.bonusXp, dailyStreak: out.dailyStreak, review: out.review, revisit: false }, true);
       ui.celebrate(out);
     };
     if (!res) timer = setInterval(expire, 1000);
-    const peek = res ? null : quickPeek(key, fresh, () => finished || ctl.state.wrong.length > 0 || ctl.state.done);
+    const peek = res ? null : quickPeek(key, fresh, () => finished || ctl.state.wrong.length > 0 || ctl.state.moved || ctl.state.done);
     return () => { clearInterval(timer); expire(); ctl.destroy(); if (peek) peek(); };
   }
 

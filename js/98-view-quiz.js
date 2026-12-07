@@ -1,9 +1,12 @@
 /* PLAIGROUND · Prompt Pick and Scenario Match: the two question-and-answer game modes, one screen design.
-   Prompt Pick:     read a workplace scenario, pick the strongest of four PROMPTS, see why.  (Prompt it)
+   Prompt Pick:     read a workplace scenario, put its four PROMPTS in order from strongest to weakest, then check the order once and see the true order and why.  (Prompt it)
+                    The ordering screen and the reveal are in js/98-view-rank.js. Each prompt is worth points by its true rank (40, 20, 12, 8: up to 80 a round), in full when it is in
+                    exactly the right place and half when it is one place out. The strongest prompt not first is a miss that still earns its points, and goes to Brush Up.
    Scenario Match: read a first-person need ("I want to ..."), pick the Copilot FEATURE that fits best, see why.  (Use it)
-   A weaker pick explains itself and lets you try again for fewer points: up to three picks, worth 50, 30 and 10 points. Miss all three and the answer is shown for no points, and
-   the puzzle goes to Brush Up. A game is a few rounds (you choose how many), every round you answer is recorded straight away (its points are XP and it joins your
-   Stats) but the XP is only shown at the end. The game is saved as it goes, so leaving never loses it. A rank-up is held until the game ends or you leave.
+                    A weaker pick explains itself and lets you try again for fewer points: up to three picks, worth 50, 30 and 10 points. Miss all three and the answer is shown for no points,
+                    and the puzzle goes to Brush Up.
+   A game is a few rounds (you choose how many), every round you answer is recorded straight away (its points are XP and it joins your
+   Stats) but the XP is only shown at the end. The game is saved as it goes (a Prompt Pick round also keeps the order on screen), so leaving never loses it. A rank-up is held until the game ends or you leave.
    The question itself (FD.quizUI.mount) is shared: Free Play's rounds, Packs, the Daily Challenge and the Feature Library all ask it the same way. */
 (function () {
   'use strict';
@@ -16,8 +19,8 @@
   const KIND = {
     prompt: {
       name: 'Prompt Pick', route: '#/prompts', icon: 'flask', prefs: 'promptLab' /* the saved key keeps its old name so players' remembered choices carry over */, cfg: 'promptPick',
-      QUESTION: 'Which prompt will get the best result?', optionsLabel: 'The four prompts', optionWord: 'prompt',
-      first: 'Best pick, first try!', plus: 'Found it', headBest: 'The best pick', headOther: 'Why this one is weaker', recapTitle: 'The prompts worth keeping',
+      QUESTION: 'Order the prompts', optionsLabel: 'The four prompts', optionWord: 'prompt',
+      first: 'Perfect order!', plus: 'Found it', headBest: 'The strongest prompt', headOther: 'Why this one is weaker', recapTitle: 'The prompts worth keeping',
       priText: 'Prioritise prompts I haven\u2019t met yet'
     },
     match: {
@@ -114,7 +117,8 @@
       </section>`;
   };
 
-  /* A question on screen. spec = {
+  /* A question on screen. Prompt Pick hands over to FD.quizUI.mountRank, whose spec is described in js/98-view-rank.js (it has live and onMove(state) in place of wrong and onWrong,
+     and its record() gets { tries: 1, points, solved, exact, order }). Scenario Match: spec = {
        kind, scn, order, wrong             what to ask, in what order, and any weaker picks already made (a saved question coming back)
        solved                              { tries, points, solved } when the question was already answered (a saved round waiting for Next); solved is false for a miss
        onWrong(oi, state)                  after a weaker pick (save it)
@@ -123,6 +127,7 @@
        finish({ tries, points, solved }, out)  what to show in the panel: { buttons, note } or { panel } to replace the whole panel (the Daily Challenge)
      } */
   function mount(host, spec) {
+    if (spec.kind === 'prompt') return FD.quizUI.mountRank(host, spec); /* Prompt Pick puts the prompts in order (js/98-view-rank.js); the rest of this is Scenario Match's pick-the-best */
     const { kind, scn } = spec, Q = FD.quiz(kind), K = KIND[kind], maxTries = Q.maxTries();
     const st = { order: spec.order.slice(), wrong: (spec.wrong || []).filter((x, k, a) => [0, 1, 2, 3].includes(x) && a.indexOf(x) === k && x !== scn.bestIndex).slice(0, maxTries), done: false };
     host.innerHTML = flat(html`${scenarioCard(kind, scn)}${optionList(kind, scn, st.order, 'q-pick')}<p class="sr-only" id="pl-status"></p><div class="pl-after" id="pl-after"></div>`);
@@ -191,8 +196,8 @@
   const validOrder = (o) => Array.isArray(o) && o.length === 4 && [0, 1, 2, 3].every((i) => o.includes(i));
 
   /* ======================================================================== the answer review (the end of a game: what you picked, and the best answer) */
-  /* Every question that is answered notes its picks here, in the order they were made (kind:id -> [option, ...]). It lives in memory only: it is never saved, and it never touches the score,
-     XP, badges, streaks or Brush Up. Scenario Match and Prompt Pick keep the picks in the game itself (run.picks) and hand them over; a game of rounds that doesn't (Free Play) is looked up here. */
+  /* Every question that is answered notes its picks here, in the order they were made (kind:id -> [option, ...]); for Prompt Pick that is the order the prompts were checked in (strongest first). It lives in memory
+     only: it is never saved, and it never touches the score, XP, badges, streaks or Brush Up. Scenario Match and Prompt Pick keep the picks in the game itself (run.picks) and hand them over; a game of rounds that doesn't (Free Play) is looked up here. */
   const noted = new Map();
   const noteAnswer = (kind, scn, picks) => { if (scn && Array.isArray(picks) && picks.length) noted.set(kind + ':' + scn.id, picks.slice()); };
   const PICK_WORD = ['first', 'second', 'third', 'fourth'];
@@ -206,6 +211,34 @@
     if (!Q.picksFit(scn, picks, solved == null ? undefined : solved, solved === true ? tries : null)) picks = null; /* never trust picks that don't fit how the round ended */
     if (solved === true && !picks && tries === 1) picks = [scn.bestIndex];
     return { solved, tries: solved === true ? (picks ? picks.length : tries) : null, picks };
+  }
+  /* Prompt Pick: how a round ended, from whatever is known: the order it was checked with (or null), whether the strongest prompt was first (true, false or null when it was not answered) and whether every place was right */
+  function reviewEntryRank(Q, scn, it) {
+    const order = [it.picks, it.order, it.picks === undefined && it.order === undefined ? noted.get(it.kind + ':' + scn.id) : null].find((a) => Q.picksFit(scn, a)) || null;
+    let solved = it.solved != null ? it.solved !== false : it.won != null ? !!it.won : null;
+    if (order) solved = order[0] === scn.bestIndex;
+    return { solved, exact: order ? order.every((oi, k) => oi === scn.order[k]) : solved === true && !!it.exact, order };
+  }
+  const RANK_NAME = ['Strongest', '2nd', '3rd', 'Weakest'], PLACE = ['1st', '2nd', '3rd', '4th'];
+  /* one Prompt Pick round: the prompts in their true order, each with where the player put it (a tick when it was exactly right, a gentle note when it was one place out) and why it ranks there */
+  function reviewRoundRank(scn, n, e) {
+    const f = featOf(scn), sc = e.order ? FD.prompts.score(scn, e.order) : null;
+    const state = e.solved == null ? 'none' : e.exact ? 'first' : e.solved ? 'later' : 'miss';
+    const chip = { first: ['check', 'Perfect order'], later: ['check', 'Strongest first'], miss: ['info', 'Strongest not first'], none: ['minus', 'Not answered'] }[state];
+    const right = sc ? sc.positions.filter((p) => p.credit === 1).length : 0;
+    const note = { first: 'Every prompt was in exactly the right place.', later: `You put the strongest prompt first. ${right} of 4 were in exactly the right place.`, miss: 'You didn\u2019t put the strongest prompt first.', none: 'You didn\u2019t answer this round.' }[state];
+    return html`<li class="ar-round is-${state}" data-kind="prompt" data-id="${scn.id}">
+        <div class="ar-top"><h3 class="ar-rh">Round ${n}</h3><span class="ar-result is-${state}">${FD.icon(chip[0], { size: 16 })}${chip[1]}${sc ? html`<span class="sr-only">, ${sc.points} points</span>` : ''}</span></div>
+        <p class="ar-sit"><span class="ar-using">You\u2019re using <strong>${f ? f.name : scn.app}</strong>.</span> ${scn.situation}</p>
+        ${!sc && state !== 'none' ? html`<p class="ar-lost">Your order was not kept.</p>` : ''}
+        <ol class="ar-cards" aria-label="${sc ? 'The prompts from strongest to weakest, and where you put each one' : 'The prompts from strongest to weakest'}">
+          ${scn.order.map((oi, r) => {
+            const p = sc ? sc.positions.find((x) => x.index === oi) : null, st = !p ? (r === 0 ? 'best' : 'plain') : p.credit === 1 ? 'best' : p.credit > 0 ? 'near' : 'wrong';
+            return html`<li class="ar-card is-${st}"><p class="ar-card-h"><span class="ar-pn">${RANK_NAME[r]}</span>${p ? html`<span class="ar-tag">${FD.icon(p.credit === 1 ? 'check' : p.credit > 0 ? 'info' : 'x', { size: 14 })}You put this ${PLACE[p.at - 1]}${p.credit > 0 && p.credit < 1 ? ' (one place out)' : ''}</span>` : ''}</p>
+              <p class="ar-prompt">${scn.options[oi].text}</p><p class="ar-why"><span class="ar-why-l">Why:</span> ${scn.options[oi].why}</p></li>`;
+          })}
+        </ol>
+        <p class="ar-note ${state === 'miss' || state === 'none' ? 'is-info' : ''}">${FD.icon(state === 'first' || state === 'later' ? 'check' : 'info', { size: 16 })}<span>${note}</span></p></li>`;
   }
   const featPlain = (f, fallback) => html`<span class="ar-feat">${f ? f.name : fallback}</span>`;
   const reviewOption = (kind, scn, oi) => {
@@ -241,13 +274,13 @@
       const rows = [];
       (Array.isArray(items) ? items : []).forEach((it, i) => {
         const kind = it && it.kind, Q = kind === 'match' || kind === 'prompt' ? FD.quiz(kind) : null, scn = Q && Q.ready && Q.byId[it.id];
-        if (scn) rows.push(reviewRound(kind, scn, i + 1, reviewEntry(Q, scn, it)));
+        if (scn) rows.push(kind === 'prompt' ? reviewRoundRank(scn, i + 1, reviewEntryRank(Q, scn, it)) : reviewRound(kind, scn, i + 1, reviewEntry(Q, scn, it)));
       });
       if (!rows.length) return '';
       return html`<div class="ar" id="ar">
         <h2 class="ar-h" id="ar-h"><button class="ar-toggle" type="button" id="ar-toggle" data-action="ar-toggle" aria-expanded="false" aria-controls="ar-panel">
           <span class="ar-ic" aria-hidden="true">${FD.icon('eye', { size: 20 })}</span>
-          <span class="ar-t"><strong>Review your answers</strong><span class="ar-sub">See what you picked in each round, and the best answer.</span></span>
+          <span class="ar-t"><strong>Review your answers</strong><span class="ar-sub">See how you answered each round, and the best answer.</span></span>
           <span class="ar-state" aria-hidden="true"></span><span class="ar-chev" aria-hidden="true">${FD.icon('chevdown', { size: 20 })}</span></button></h2>
         <div class="ar-panel" id="ar-panel" hidden><ol class="ar-list">${rows}</ol></div></div>`;
     } catch (err) { if (typeof console !== 'undefined') console.warn('The answer review could not be drawn:', err); return ''; }
@@ -375,7 +408,6 @@
       e.preventDefault();
       const f = filter(), n = P.clampRounds(range.value, f);
       savePrefs(kind, want, f, extra());
-      if (P.readRun(FD.store.profile()) && !(await ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game'))) return;
       start(n, f, extra());
     });
   }
@@ -411,17 +443,20 @@
     </div>`);
     const last = run.i >= run.ids.length - 1;
     if (run.ids.length > 1) announce(`Round ${run.i + 1} of ${run.ids.length}.`);
-    const solved = run.done ? { tries: run.items[run.i].tries, points: run.items[run.i].points, solved: run.items[run.i].solved !== false } : null;
+    const pk = kind === 'prompt', it0 = run.done ? run.items[run.i] : null;
+    const solved = it0 ? { tries: it0.tries, points: it0.points, solved: it0.solved !== false, exact: !!it0.exact, order: pk && run.picks ? run.picks[run.i] : null } : null;
     if (lab.ctl) lab.ctl.destroy();
     lab.ctl = mount($('#pl-body', lab.main), {
-      kind, scn, order, wrong: run.wrong, solved,
+      kind, scn, order, wrong: run.wrong, solved, live: pk ? run.live : null,
       onWrong: (oi) => { run.wrong.push(oi); persist(); },
-      record: ({ tries, points, solved: ok, picks }) => {
-        /* the round counts the moment it is answered: points, XP and a line in your play history. A missed one earns nothing and goes to Brush Up. */
-        const won = ok !== false, item = { id: scn.id, tries, points: won ? points : 0, solved: won, xp: 0 }; /* the XP is kept for the results, never shown during a round */
+      onMove: (s) => { run.live = s.live.slice(); persist(); }, /* Prompt Pick: the order on screen is kept, so leaving and coming back finds it as it was */
+      record: ({ tries, points, solved: ok, exact, picks }) => {
+        /* the round counts the moment it is answered: points, XP and a line in your play history. A Scenario Match miss earns nothing; a Prompt Pick round earns what its order is worth. Either goes to Brush Up. */
+        const won = ok !== false, item = { id: scn.id, tries, points: won || pk ? points : 0, solved: won, xp: 0 }; /* the XP is kept for the results, never shown during a round */
+        if (pk) item.exact = !!exact;
         const out = FD.store.recordQuizRound(kind, item, featOf(scn), { mode: kind });
         item.xp = out.xp;
-        run.items.push(item); run.points += item.points; run.done = true;
+        run.items.push(item); run.points += item.points; run.done = true; if (pk) run.live = null;
         (run.picks = run.picks || [])[run.items.length - 1] = Array.isArray(picks) ? picks.slice() : null; /* for the answer review at the end: it is not part of the score, and goes when the game ends */
         persist(); updateMeter(run);
         return out;
@@ -432,7 +467,7 @@
   ui.actions['pl-next'] = () => {
     const run = lab.run; if (!run || !run.done) return;
     if (run.i >= run.ids.length - 1) { finish(); return; }
-    run.i++; run.wrong = []; run.done = false;
+    run.i++; run.wrong = []; run.done = false; run.live = null;
     persist();
     show();
     ui.scrollTop();
@@ -452,12 +487,12 @@
     FD.fx.play('win'); FD.fx.confetti({ count: out.perfect ? 220 : 120 });
     ui.celebrate(out);
     const isPrompt = kind === 'prompt';
-    /* every pick right first time is a perfect run of picks, even in a game too short for the perfect-game bonus */
-    const allFirst = out.perfect || (out.missed === 0 && out.firstTry === items.length), firstWords = items.length === 1 ? 'Right on the first try.' : `All ${items.length} on the first try.`;
+    /* every pick right first time (Prompt Pick: every order exactly right) is a perfect run, even in a game too short for the perfect-game bonus */
+    const allFirst = out.perfect || (out.missed === 0 && out.firstTry === items.length), firstWords = isPrompt ? (items.length === 1 ? 'The perfect order.' : `All ${items.length} in exactly the right order.`) : (items.length === 1 ? 'Right on the first try.' : `All ${items.length} on the first try.`);
     const [title, lede] = allFirst ? [isPrompt ? 'Prompt pro!' : 'Perfect match!', isPrompt ? `${firstWords} Copilot would love your prompts.` : `${firstWords} You know exactly when to reach for each feature.`]
       : out.missed ? ['Good effort!', `${plural(out.missed, 'puzzle')} went to Brush Up, so you can try ${out.missed === 1 ? 'it' : 'them'} again from Packs whenever you like.`]
-        : out.points >= P.maxPoints(items.length) * 0.6 ? ['Nicely done!', isPrompt ? 'Strong prompts. Look at the ingredients you skipped and you\u2019ll be unstoppable.' : 'Great instincts. Check the scenarios you needed a second look at and you\u2019ll be unstoppable.']
-          : ['Good start!', isPrompt ? 'You found every best prompt, and now you know what to add next time: a goal, context, a source and expectations.' : 'You found every best fit, and you now know what a few more Copilot features are really for.'];
+        : out.points >= P.maxPoints(items.length) * 0.6 ? ['Nicely done!', isPrompt ? 'You know a strong prompt when you see one. Look at what the weaker ones left out and you\u2019ll be unstoppable.' : 'Great instincts. Check the scenarios you needed a second look at and you\u2019ll be unstoppable.']
+          : ['Good start!', isPrompt ? 'You put the strongest prompt first every time, and now you know what to add to the rest: a goal, context, a source and expectations.' : 'You found every best fit, and you now know what a few more Copilot features are really for.'];
     const p = FD.store.profile(), rk = FD.scoring.rank(p.xp), st = isPrompt ? p.prompts : p.match;
     const recapItem = (it) => {
       const scn = P.byId[it.id]; if (!scn) return '';
@@ -473,10 +508,10 @@
     };
     lab.main.innerHTML = flat(html`<div class="container hub"><section class="card speed-summary pl-summary" aria-labelledby="pl-done">
       <div class="ss-top">${FD.pip(out.perfect ? 'cheer' : 'hello', { size: 130 })}<div><p class="eyebrow">${[K().name + ' complete', focus, plural(items.length, 'round')].filter(Boolean).join(' \u00B7 ')}</p><h1 id="pl-done">${title}</h1><p class="lede">${lede}</p></div></div>
-      <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.firstTry}/${items.length}</strong><span>first-${isPrompt ? 'try' : 'pick'} ${isPrompt ? 'picks' : 'matches'}</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${st.bestRun}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
+      <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.firstTry}/${items.length}</strong><span>${isPrompt ? 'perfect orders' : 'first-pick matches'}</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${st.bestRun}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
       ${out.bonusXp ? html`<div class="xp-row"><span class="chip">Perfect game bonus +${out.bonusXp} XP</span></div>` : ''}
       <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
-      ${reviewSection(items.map((it, i) => ({ kind, id: it.id, tries: it.tries, solved: it.solved, picks: (run.picks && run.picks[i]) || null })))}
+      ${reviewSection(items.map((it, i) => ({ kind, id: it.id, tries: it.tries, solved: it.solved, exact: it.exact, picks: (run.picks && run.picks[i]) || null })))}
       <section class="pl-recap" aria-labelledby="pl-recap-h">
         <h2 id="pl-recap-h">${K().recapTitle}</h2>
         <p class="met-help">${FD.icon('info', { size: 18 })}${isPrompt ? 'Here\u2019s the strongest prompt from each round. Copy one and try it in Copilot with your own details.' : 'Here\u2019s the feature that best matched each scenario and how it helps. Select About to learn more in the Feature Library.'}</p>

@@ -528,7 +528,7 @@
     free: 'Mix and match game modes and play your way.',
     hunt: 'Read the hints and guess which Copilot feature they describe.',
     match: 'Read a work scenario and choose the Copilot feature that fits best.',
-    prompts: 'Read the scenario and choose the strongest prompt for the job.',
+    prompts: 'Read the scenario, then drag four prompts into order, from strongest to weakest.',
     packs: 'Curated bundles that mix all three game modes together.',
     book: 'Explore every Copilot feature and learn what it is, when to use it and how.'
   };

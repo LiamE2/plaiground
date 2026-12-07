@@ -1,4 +1,4 @@
-/* PLAIGROUND demo styles: the worked examples (js/90-demo.js) and the demo stops of Pip's tour (js/90-tour.js).
+/* PLAIGROUND demo styles: the animated worked examples of the three game modes (js/90-demo.js), opened from the first-open How to play popup (js/90-howto.js), and the lock note on Pip's tour stops (js/90-tour.js).
    The mock-up screens use the game's own classes (.card, .chip, .hint-card, .pl-opt ...), so they follow the theme; everything written here uses the design tokens
    (never a fixed white or black for a surface or for text), so it also looks right in dark mode. */
 
@@ -44,7 +44,7 @@
 .demo-input.is-focus .demo-caret { display: block; }
 .demo-input.is-focus { border-color: var(--blue); outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 2px var(--white); }
 
-/* the real Scenario Match and Prompt Pick pieces */
+/* the real Scenario Match pieces (the answer options are the letter and the feature's name, as in the game) */
 .demo-screen .pl-scenario { padding: .85rem 1.1rem; }
 .demo-screen .pl-scn-top { margin-bottom: .55rem; }
 .demo-screen .pl-sit { font-size: clamp(1rem, .95rem + .3vw, 1.15rem); }
@@ -52,8 +52,6 @@
 .demo-screen .pl-opt { padding: .7rem 1rem; gap: .75rem; cursor: default; }
 .demo-screen .pl-letter { width: 34px; height: 34px; font-size: .95rem; }
 .demo-screen .pl-text { font-size: .98rem; line-height: 1.45; }
-.demo-screen .pl-feat { gap: .6rem; font-size: .98rem; }
-.demo-screen .pl-feat-ic { width: 38px; height: 38px; }
 .demo-screen .pl-fb { padding: 0 1rem .75rem calc(1rem + 34px + .75rem); }
 .demo-screen .pl-win { padding: .85rem 1.1rem; }
 .demo-screen .pl-tip { margin-top: .6rem; }
@@ -131,24 +129,43 @@ html[data-theme="dark"] .demo-stage { --demo-veil: rgba(15, 19, 48, .8); }
   .demo-pop, .demo-caret, .demo-stage.is-waiting .demo-big { animation: none; }
 }
 
-/* ---------- the three game demos inside Pip's tour: a taller panel, the page behind dimmed ---------- */
-dialog.dlg-tour.is-stage { width: min(860px, calc(100vw - 1.5rem)); }
-dialog.dlg-tour.is-stage::backdrop { background: rgba(18, 19, 75, .6); }
-dialog.dlg-tour.is-stage .tour-card { display: flex; flex-direction: column; align-items: stretch; gap: 0; overflow: hidden; max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem); }
-dialog.dlg-tour.is-stage .tour-pip { display: none; }
-dialog.dlg-tour.is-stage .tour-main, dialog.dlg-tour.is-stage .tour-foot { flex: none; }
-.tour-stage { flex: 1 1 auto; min-width: 0; min-height: 0; margin: 1px -8px -2px; padding: 6px 8px 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
-.tour-stage[hidden] { display: none; }
-/* Pip's box stays in sight at the top while the puzzle below it scrolls (a phone, or a short window): an opaque tint, so nothing shows through it */
-.tour-stage { --tour-solid: #fff; }
-html[data-theme="dark"] .tour-stage { --tour-solid: var(--d-pop); }
-.tour-stage .demo-say { position: sticky; top: 0; z-index: 50; background: linear-gradient(var(--c-tint, var(--demo-tint)), var(--c-tint, var(--demo-tint))), var(--tour-solid); }
-@media (max-width: 920px) {
-  dialog.dlg-tour.is-stage .tour-card { max-height: calc(100vh - var(--nav-h) - 1.5rem - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - var(--nav-h) - 1.5rem - env(safe-area-inset-bottom, 0px)); }
-}
-
+/* ---------- Prompt Pick: put four prompts in order ----------
+   Built from the demo's own pieces (demo-rk-*), so it does not depend on the real ordering screen. A card lifts, travels to its new place and the others slide (js/90-demo.js). */
+.demo-rk { display: grid; gap: .45rem; }
+.demo-rk-end { display: flex; align-items: center; gap: .4rem; margin: 0; font: 800 .82rem/1.2 var(--font-head); letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+.demo-rk-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.demo-rk-card { --rk-bg: var(--white); --rk-line: var(--navy-10); position: relative; padding: .55rem .7rem; border: 2px solid var(--rk-line); border-radius: var(--r-lg); background: var(--rk-bg); color: var(--navy);
+  transition: transform calc(.8s * var(--demo-pace, 1)) cubic-bezier(.4, 0, .2, 1), box-shadow .25s, border-color .25s, background-color .25s; }
+:where(html[data-theme="dark"]) .demo-rk-card { --rk-bg: var(--d-surface); --rk-line: var(--ctl-line); }
+.demo-rk-card.is-lift { z-index: 3; --rk-line: var(--blue-t, var(--blue)); box-shadow: 0 12px 26px rgba(18, 19, 75, .3); }
+.demo-rk-card.is-exact { --rk-bg: var(--green-10); --rk-line: var(--green); }
+.demo-rk-card.is-near { --rk-bg: var(--yellow-10); --rk-line: var(--yellow); }
+.demo-rk-card.is-off { --rk-bg: var(--orange-10); --rk-line: var(--orange); }
+.demo-rk-row { display: flex; align-items: center; gap: .55rem; }
+.demo-grip { flex: none; width: 14px; height: 24px; background: radial-gradient(circle, var(--navy-50) 1.7px, transparent 2.3px) 0 0 / 7px 8px; }
+.demo-rk-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: var(--on-fill, #fff); font: 900 .92rem var(--font-head); }
+.demo-rk-text { flex: 1 1 auto; min-width: 0; font-size: .95rem; line-height: 1.4; }
+.demo-rk-mv { flex: none; display: grid; gap: .25rem; }
+.demo-rk-b { display: grid; place-items: center; width: 28px; height: 24px; border: 2px solid var(--navy-50); border-radius: 8px; color: var(--navy); }
+.demo-rk-card.is-checked .demo-grip, .demo-rk-card.is-checked .demo-rk-mv { display: none; }
+.demo-rk-act { display: flex; justify-content: center; margin: .3rem 0 0; }
+.demo-rk-res { margin: .5rem 0 0; padding-top: .5rem; border-top: 2px dashed var(--navy-10); }
+:where(html[data-theme="dark"]) .demo-rk-res { border-top-color: var(--ctl-line); }
+.demo-rk-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .6rem; margin: 0 0 .25rem; }
+.demo-rk-label { font: 800 .8rem/1.2 var(--font-head); letter-spacing: .05em; text-transform: uppercase; }
+.demo-rk-pts { font: 900 1rem/1.2 var(--font-head); }
+.demo-rk-you { display: flex; align-items: flex-start; gap: .35rem; margin: 0; font-size: .88rem; font-weight: 700; line-height: 1.4; }
+.demo-rk-you .ic { flex: none; margin-top: .1rem; }
+.demo-rk-why { margin: .25rem 0 0; font-size: .9rem; line-height: 1.4; }
+.demo-rk-res .pl-strip { margin-top: .45rem; }
+.demo-rk-win { padding: .85rem 1.1rem; border: 2px solid var(--green); border-radius: var(--r-lg); background: var(--green-10); color: var(--navy); }
+.demo-rk-win-top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.demo-rk-win h2 { margin: 0; font-size: clamp(1.05rem, 1rem + .5vw, 1.3rem); }
+.demo-rk-total { display: inline-grid; justify-items: center; padding: .35rem .85rem; border-radius: var(--r-md); background: var(--green); color: var(--on-fill, var(--navy)); font: 700 .8rem/1.1 var(--font-head); }
+.demo-rk-total strong { font-size: 1.4rem; }
 /* ---------- one example on its own (FD.demo.start) ---------- */
 .dlg-demo .dlg-body { overflow-x: hidden; }
+.dlg-demo .demo-view { height: clamp(14rem, calc(100vh - 27rem), 34rem); height: clamp(14rem, calc(100dvh - 27rem), 34rem); }
 
 /* ---------- the note on a stop whose page is still locked for the player (Play, Feature Library, Leaderboard) ---------- */
 .tour-main .tour-lock { display: flex; align-items: flex-start; gap: .6rem; margin: .65rem 0 0; padding: .6rem .9rem; border: 1px solid var(--yellow); border-left-width: 5px; border-radius: var(--r-sm); background: var(--yellow-10); color: var(--navy); font-size: .98rem; font-weight: 600; line-height: 1.4; }
@@ -160,7 +177,7 @@ html[data-theme="dark"] .tour-lock-ic { color: var(--yellow-t); }
 /* ---------- phones ---------- */
 @media (max-width: 560px) {
   .demo-view { height: clamp(11rem, calc(100vh - 33rem), 21rem); height: clamp(11rem, calc(100dvh - 33rem), 21rem); }
-  .dlg-demo .demo-view { height: clamp(10rem, calc(55vh - 12rem), 21rem); height: clamp(10rem, calc(55dvh - 12rem), 21rem); }
+  .dlg-demo .demo-view { height: clamp(10rem, calc(58vh - 11rem), 22rem); height: clamp(10rem, calc(58dvh - 11rem), 22rem); }
   .demo-screen { padding: .7rem .75rem .9rem; }
   .demo-screen .hint-pip .pip { width: 56px; }
   .demo-screen .hint-bubble { padding-top: 1.1rem; }

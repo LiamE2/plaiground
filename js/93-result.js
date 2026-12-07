@@ -132,11 +132,13 @@
     if (o.learnHost) o.learnHost.innerHTML = flat(learnHtml); else host.insertAdjacentHTML('beforeend', flat(learnHtml));
   }
 
-  /* ---------- a Daily Challenge that was a Scenario Match or Prompt Pick question: the same answer block, scored by the pick it was found on plus the Speed Bonus ---------- */
+  /* ---------- a Daily Challenge that was a Scenario Match or Prompt Pick question: the same answer block. Scenario Match is scored by the pick it was found on plus the Speed Bonus. Prompt Pick is scored by its order
+     (d.points: the rank points, up to 80), plus the Speed Bonus only when the strongest prompt was first (d.won); d.exact: every prompt was in its exact place; an order with the strongest prompt not first still shows its points. ---------- */
   const Q_WIN_LINES = { 1: ['Spot on, first pick!', 'You went straight to the right one.'], 2: ['Great stuff!', 'Second pick and you had it.'], 3: ['Phew, got there!', 'The last pick came through for you.'] };
   function renderQuestion(host, d, o = {}) {
     const f = d.feature, won = d.won, M = FD.puzzles.META[d.kind], b = d.breakdown, max = FD.quiz(d.kind).maxTries(), tries = Math.min(max, Math.max(1, d.tries || 1));
-    const lines = won ? Q_WIN_LINES[tries] : d.expired ? EXPIRED_LINES : LOSS_LINES;
+    const pk = d.kind === 'prompt';
+    const lines = won ? (pk ? (d.exact ? ['Perfect order!', 'Every prompt was in exactly the right place.'] : ['Strongest prompt first!', 'You spotted the strongest prompt.']) : Q_WIN_LINES[tries]) : d.expired ? EXPIRED_LINES : (pk ? ['So close!', 'The strongest prompt wasn\u2019t first this time, but you can see the right order below.'] : LOSS_LINES);
     const rk = FD.scoring.rank(FD.store.profile().xp);
     const notes = [
       d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
@@ -151,15 +153,15 @@
           <div class="result-main">
             <p class="eyebrow">${M.name}</p>
             <h1 id="res-h" class="result-title">${lines[0]}</h1>
-            <p class="result-sub">${won ? html`${lines[1]} <strong>${tries} ${tries === 1 ? 'pick' : 'picks'}</strong>${d.timeMs != null ? html` in <strong>${FD.u.fmtSeconds(d.timeMs)}</strong>` : ''}.` : lines[1]}</p>
+            <p class="result-sub">${won ? (pk ? html`${lines[1]}${d.timeMs != null ? html` Checked in <strong>${FD.u.fmtSeconds(d.timeMs)}</strong>.` : ''}` : html`${lines[1]} <strong>${tries} ${tries === 1 ? 'pick' : 'picks'}</strong>${d.timeMs != null ? html` in <strong>${FD.u.fmtSeconds(d.timeMs)}</strong>` : ''}.`) : lines[1]}</p>
             ${answerLine(f)}
             <div class="chips">${ui.kindChip(d.kind)}${ui.pathChip(f.pathway)}</div>
           </div>
           <div class="result-score">
             <h2 class="mini-h">${won ? 'Your score' : 'What you earned'}</h2>
-            ${won && b ? html`<p class="rs-total"><strong>${b.total}</strong><span>points</span></p>
+            ${b && (won || pk) ? html`<p class="rs-total"><strong>${b.total}</strong><span>points</span></p>
               <dl class="score-table">
-                <div><dt>Pick ${tries} of ${max}</dt><dd>+${b.base}</dd></div>
+                <div><dt>${pk ? `Prompt order (${d.exact ? 'perfect' : won ? 'strongest first' : 'strongest not first'})` : `Pick ${tries} of ${max}`}</dt><dd>+${b.base}</dd></div>
                 ${b.speed ? html`<div><dt>Speed bonus <small>(${FD.u.fmtSeconds(d.timeMs)})</small></dt><dd>+${b.speed}</dd></div>` : ''}
               </dl>` : html`<p class="muted rs-none">${d.revisit ? 'No points for this one.' : 'No points this time, but you still earned a little XP.'}</p>`}
             ${d.xp ? html`<div class="xp-row"><span class="xp-pill">${FD.icon('bolt', { size: 18 })}+${d.xp} XP</span>${(d.bonusXp || []).map(([l, v]) => html`<span class="chip">${l} +${v}</span>`)}</div>` : ''}

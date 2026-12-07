@@ -2,7 +2,7 @@
    A puzzle is one thing to answer about a Copilot feature:
      hunt   (Feature Hunt)   guess the feature from hints                      -> Know it
      match  (Scenario Match) pick the feature that fits a first-person need   -> Use it
-     prompt (Prompt Pick)     pick the best of four prompts for a scenario     -> Prompt it
+     prompt (Prompt Pick)     put four prompts for a scenario in order, strongest first -> Prompt it
    Free Play (a game of rounds, from any game mode), Feature Hunt (a game of rounds, hunts only), Packs and the Daily Challenge choose from these; every puzzle belongs to a feature, so the same filters
    (learning pathways) work for each kind. This file has no screens: it only knows what the kinds are and how to pick one. */
 (function () {

@@ -18,7 +18,7 @@
   const withSpeed = (b, ms, mode) => { const s = speedApplies(mode) ? speed(ms) : 0; return { base: b, speed: s, total: b + s }; };
   /* a Feature Hunt answer: the points for the hint it was solved on, plus the Speed Bonus on a Daily Challenge */
   const compute = ({ hints, ms, mode }) => withSpeed(base(hints), ms, mode);
-  /* a Scenario Match or Prompt Pick answer: the points for the pick it was found on, plus the Speed Bonus on a Daily Challenge */
+  /* a Scenario Match answer (the points for the pick it was found on) or a Prompt Pick answer (its rank points, up to 80), plus the Speed Bonus on a Daily Challenge */
   const computeQuiz = ({ points, ms, mode }) => withSpeed(Math.max(0, points || 0), ms, mode);
   /* what the score would be right now if the player nailed it (for the live score panel) */
 
@@ -37,7 +37,7 @@
 
   /* ---------- what a player has done with a feature ----------
      Every feature has up to three layers of puzzles: KNOW it (its Feature Hunt, always one), USE it (its Scenario Match scenarios) and PROMPT it (its Prompt Pick scenarios,
-     which not every feature has yet). A puzzle is done once it has been solved (a Feature Hunt solved, the best option picked within the allowed picks). A puzzle that was
+     which not every feature has yet). A puzzle is done once it has been solved (a Feature Hunt solved, the best option picked within the allowed picks, or the strongest prompt put first in a Prompt Pick). A puzzle that was
      missed is not done: it waits in Brush Up until it is solved.
        known      its Feature Hunt is solved
        collected  at least one of its puzzles is done (the Feature Library colours it)
@@ -75,8 +75,8 @@
     return L.any ? 'collected' : 'new';
   }
 
-  /* ---------- Brush Up: the puzzles you missed. A Feature Hunt you missed (revealed, or out of hints), or a Scenario Match or Prompt Pick question you missed (three
-     picks, no best one). Get one right, in any number of hints or picks, and it comes off the list. The rule reads the latest try.
+  /* ---------- Brush Up: the puzzles you missed. A Feature Hunt you missed (revealed, or out of hints), or a Scenario Match or Prompt Pick question you missed (a Scenario Match with three
+     picks and no best one, or a Prompt Pick with the strongest prompt not first). Get one right, in any number of hints, picks or checks, and it comes off the list. The rule reads the latest try.
      A Feature Hunt save from before that was tracked is judged on what the Feature Library already knew (seen, but never solved). ---------- */
   const needsLook = (e) => {
     if (!e) return false;
@@ -148,8 +148,8 @@
     { id: 'check-in-up', name: 'Moving Up', desc: 'Reach a higher learning pathway in a Knowledge Check-in than the one before it.', color: 'purple', icon: 'up', check: (p) => (p.counters.checkInUps || 0) >= 1 },
     { id: 'pack-leader', name: 'Pack Leader', desc: 'Finish 3 whole packs made for you.', color: 'orange', icon: 'package', check: (p) => (p.counters.packsFinished || 0) - (p.counters.spotlightsFinished || 0) >= 3 },
     { id: 'second-look', name: 'Second Look', desc: 'Clear 5 puzzles from Brush Up.', color: 'orange', icon: 'refresh', check: (p) => (p.counters.reviewCleared || 0) >= 5 },
-    { id: 'prompt-crafter', name: 'Prompt Crafter', desc: 'Pick the best prompt first time, 25 times in Prompt Pick.', color: 'blue', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 25 },
-    { id: 'prompt-pro', name: 'Prompt Pro', desc: `Get every pick right first time in a Prompt Pick game of ${cfg.promptPick.perfectBadgeRounds} or more rounds.`, color: 'purple', icon: 'flask', check: (p) => (p.counters.promptPerfectLong || 0) >= 1 },
+    { id: 'prompt-crafter', name: 'Prompt Crafter', desc: 'Put the four prompts in exactly the right order, 25 times in Prompt Pick.', color: 'blue', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 25 },
+    { id: 'prompt-pro', name: 'Prompt Pro', desc: `Put the prompts in exactly the right order in every round of a Prompt Pick game of ${cfg.promptPick.perfectBadgeRounds} or more rounds.`, color: 'purple', icon: 'flask', check: (p) => (p.counters.promptPerfectLong || 0) >= 1 },
 
     /* A badge's id is its original name, so the number in an id (collector-10, match-50...) is not always the number it asks for now: the numbers moved up when the badges were made harder, and anyone who had earned one keeps it. */
     /* ----- the harder ones, and the badges for the newer ways to play (rounds in Free Play and Feature Hunt, Packs, Brush Up, Scenario Match, Prompt Pick).
@@ -167,9 +167,9 @@
     { id: 'match-pro', name: 'Perfect Match', desc: `Get every pick right first time in a Scenario Match game of ${cfg.scenarioMatch.perfectBadgeRounds} or more rounds.`, color: 'pink', icon: 'puzzle', check: (p) => (p.counters.matchPerfectLong || 0) >= 1 },
     { id: 'spotlight', name: 'Spotlight Seeker', desc: 'Finish 3 monthly spotlights.', color: 'yellow', icon: 'sparkle', check: (p) => (p.counters.spotlightsFinished || 0) >= 3 },
     { id: 'review-10', name: 'Redemption Arc', desc: 'Clear 25 puzzles from Brush Up.', color: 'red', icon: 'shield', check: (p) => (p.counters.reviewCleared || 0) >= 25 },
-    { id: 'prompt-50', name: 'Prompt Master', desc: 'Pick the best prompt first time, 100 times in Prompt Pick.', color: 'pink', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 100 },
-    { id: 'prompt-ten', name: 'Perfect Ten', desc: 'Get all 10 picks right first time in a 10-round Prompt Pick game.', color: 'purple', icon: 'crown', check: (p) => (p.counters.promptPerfectTen || 0) >= 1 },
-    { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and pick its best prompt.', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= 5 },
+    { id: 'prompt-50', name: 'Prompt Master', desc: 'Put the four prompts in exactly the right order, 100 times in Prompt Pick.', color: 'pink', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 100 },
+    { id: 'prompt-ten', name: 'Perfect Ten', desc: 'Put the prompts in exactly the right order in all 10 rounds of a 10-round Prompt Pick game.', color: 'purple', icon: 'crown', check: (p) => (p.counters.promptPerfectTen || 0) >= 1 },
+    { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and put the strongest of its prompts first in Prompt Pick.', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= 5 },
     { id: 'toolkit-10', name: 'Toolkit Builder', desc: 'Master 20 features: complete every puzzle they have, in every game mode.', color: 'red', icon: 'medal', check: (p, c, lib) => masteredCount(p, lib) >= 20 },
     { id: 'pip-friend', name: 'Pip\u2019s Friend', desc: 'Click Pip on the home page to say hello again.', color: 'green', icon: 'sparkle', check: (p) => (p.counters.pipHellos || 0) >= 1 },
     { id: 'check-in-3', name: 'Steady Progress', desc: 'Finish 3 Knowledge Check-ins.', color: 'green', icon: 'target', check: (p) => (p.counters.checkIns || 0) >= 3 },

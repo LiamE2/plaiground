@@ -2,7 +2,7 @@
    The same puzzle for everyone on a given (local) date, weekdays only. The puzzle is one of the three game modes:
      hunt   (Feature Hunt)   guess the feature from hints
      match  (Scenario Match) pick the feature that fits a first-person need
-     prompt (Prompt Pick)     pick the best of four prompts for a scenario
+     prompt (Prompt Pick)     put four prompts for a scenario in order, strongest first
 
    1. data/daily.json is the plan: a list of "on this date, this puzzle". A weekday that is in the plan shows exactly that puzzle.
    2. Any weekday that is NOT in the plan, including every day after the plan's last date, falls back to the random rotation below.

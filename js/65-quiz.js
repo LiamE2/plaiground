@@ -1,10 +1,13 @@
 /* PLAIGROUND · quiz engine: the two question-and-answer game modes. No DOM in here.
-   - Prompt Pick (FD.prompts, data/prompts.json): a workplace scenario and four prompts, one of them best. It trains Prompt it: how to prompt a feature.
+   - Prompt Pick (FD.prompts, data/prompts.json): a workplace scenario and four prompts that the player puts in order, from strongest to weakest. It trains Prompt it: how to prompt a feature.
+     Every prompt has a `rank` (1 = the strongest ... 4 = the weakest, each used once; rank 1 is also the prompt marked `best`). The order is checked once: FD.prompts.score() gives
+     each prompt its points by its true rank (FD.config.promptPick.rankPoints), in full when it is in exactly the right place and in half when it is one place out. A round where the
+     strongest prompt is not first is a miss: it still earns points but goes to Brush Up. Without ranks in the file the order is worked out from the ingredients (normPrompt).
      The four ingredients come from Microsoft's own guidance on writing Copilot prompts: a goal, context, a source and expectations.
    - Scenario Match (FD.scenarios, data/scenarios.json): a first-person need ("I want to ...") and four Copilot features, one of them the best fit.
      It trains Use it: when to use a feature. Each scenario also shows up as an "Example scenario" in the Feature Library.
-   Both are a handful of rounds (the player picks how many). Picking a weaker option explains why and lets you try again for fewer points, up to three picks:
-   after that the answer is shown, no points are earned and the puzzle goes to Brush Up. */
+     Picking a weaker feature explains why and lets you try again for fewer points, up to three picks: after that the answer is shown, no points are earned and the puzzle goes to Brush Up.
+   Both are a handful of rounds (the player picks how many). */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -17,12 +20,20 @@
     source: { name: 'Source', color: 'green', text: 'The files, meetings, emails or sites to use.', example: 'Use the meeting transcript and my notes.' },
     expectations: { name: 'Expectations', color: 'orange', text: 'The format, length and tone you want back.', example: 'Give me five friendly bullets, under 100 words.' }
   };
-  const OPTIONS = 4; /* four options, exactly one of them best */
+  const OPTIONS = 4; /* four options, exactly one of them best (in Prompt Pick every one of them has its own rank, 1 to 4) */
   const MAX_AGE = 14 * 24 * 3600 * 1000; /* a game left alone for two weeks is let go */
   const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
   const safeLink = (v) => { const s = String(v || '').trim(); return /^https:\/\/[^\s"'<>\\]+$/i.test(s) ? s : ''; };
   const ALL = Array.from({ length: OPTIONS }, (_, i) => i); /* [0, 1, 2, 3] */
   const perm = (a) => Array.isArray(a) && a.length === OPTIONS && ALL.every((i) => a.includes(i));
+  const sameOrder = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+  /* a file with no ranks (or bad ones): the strongest is the one marked best, then the more ingredients a prompt has the stronger it is, ties in the order of the file. Returns each option's rank (1 to 4). */
+  function deriveRanks(options) {
+    const bi = options.findIndex((o) => o.best), idx = ALL.slice().sort((a, b) => (b === bi) - (a === bi) || options[b].has.length - options[a].has.length || a - b);
+    const ranks = [];
+    idx.forEach((oi, k) => { ranks[oi] = k + 1; });
+    return ranks;
+  }
 
   /* what a wrong feature is for, in one sentence, taken from its own description. It never repeats the feature's name: the name is the answer it sits under. A sentence that starts with the name
      ("Copilot Pages is a shareable, editable canvas ...") says "It" instead ("It is a shareable, editable canvas ..."). */
@@ -38,6 +49,7 @@
 
   function makeQuiz(kind) {
     const prompt = kind === 'prompt';
+    const RUN_V = prompt ? 2 : 1; /* the saved game's version: a Prompt Pick game saved before the ordering game (v 1) is let go */
     const cfg = () => FD.config[prompt ? 'promptPick' : 'scenarioMatch'];
     const q = { kind, key: prompt ? 'prompt' : 'match', ready: false, scenarios: [], byId: {}, problems: [] };
     if (prompt) { q.ingredients = []; q.learn = null; }
@@ -57,9 +69,18 @@
         has: Array.from(new Set((Array.isArray(o && o.has) ? o.has : []).map((h) => String(h)).filter((h) => ING.includes(h))))
       }));
       if (options.some((o) => !o.text || !o.why)) { problems.push(`${at}: every prompt needs text and a "why"`); return null; }
-      if (options.filter((o) => o.best).length !== 1) { problems.push(`${at}: exactly one prompt must be best`); return null; }
+      /* the ranks in the file are the truth (1 = strongest ... 4 = weakest, each used once). If they are missing or not a permutation the order is worked out from the ingredients. */
+      const given = raw.map((o) => (o && o.rank != null && Number.isInteger(+o.rank) ? +o.rank : 0));
+      const ranked = given.every((r) => r >= 1 && r <= OPTIONS) && new Set(given).size === OPTIONS;
+      if (!ranked && raw.some((o) => o && o.rank != null)) problems.push(`${at}: the ranks must be 1 to ${OPTIONS}, each used once (the order is worked out from the ingredients instead)`);
+      const flagged = options.filter((o) => o.best).length;
+      if (!ranked && flagged !== 1) { problems.push(`${at}: exactly one prompt must be best`); return null; }
+      if (ranked && flagged && !options[given.indexOf(1)].best) problems.push(`${at}: the prompt marked best is not rank 1 (the ranks are used)`);
+      const ranks = ranked ? given : deriveRanks(options);
+      options.forEach((o, i) => { o.rank = ranks[i]; o.best = ranks[i] === 1; });
+      const order = ALL.slice().sort((a, b) => options[a].rank - options[b].rank);
       const f = s.feature && FD.lib && FD.lib.byId ? FD.lib.byId[String(s.feature)] : null;
-      return { id, app: str(s.app, 24), feature: f ? f.id : '', situation, options, tip: str(s.tip, 240), bestIndex: options.findIndex((o) => o.best) };
+      return { id, app: str(s.app, 24), feature: f ? f.id : '', situation, options, tip: str(s.tip, 240), bestIndex: order[0], order, ranked };
     }
     /* a Scenario Match scenario: the right feature is option 0 and the three wrong ones follow (the order shown to the player is shuffled) */
     function normMatch(s, i, problems) {
@@ -124,12 +145,32 @@
     };
 
     /* ---------- scoring ---------- */
-    q.pointsFor = (tries) => cfg().points[Math.min(cfg().points.length, Math.max(1, tries)) - 1] || 0;
-    /* how many picks a question allows before the answer is shown (a miss) */
-    q.maxTries = () => Math.min(OPTIONS - 1, Math.max(1, cfg().maxTries || OPTIONS - 1));
+    /* Prompt Pick: what each prompt is worth by its true rank (strongest first), and the most a round can earn */
+    q.rankPoints = () => { const w = prompt && cfg().rankPoints; return Array.isArray(w) && w.length === OPTIONS && w.every((n) => Number.isFinite(+n) && +n >= 0) ? w.map(Number) : [40, 20, 12, 8]; };
+    q.maxRoundPoints = () => (prompt ? q.rankPoints().reduce((a, n) => a + n, 0) : cfg().points[0]);
+    /* Scenario Match: the points for the pick it was found on. Prompt Pick has one check and no picks: this is the most a round can earn, for a check that is exactly right (and 0 for any other). */
+    q.pointsFor = (tries) => (prompt ? (tries === 1 ? q.maxRoundPoints() : 0) : cfg().points[Math.min(cfg().points.length, Math.max(1, tries)) - 1] || 0);
+    /* how many picks a question allows before the answer is shown (a miss). Prompt Pick checks an order once. */
+    q.maxTries = () => (prompt ? 1 : Math.min(OPTIONS - 1, Math.max(1, cfg().maxTries || OPTIONS - 1)));
+    /* Prompt Pick: score the player's order of a scenario's prompts. playerOrder: the option indexes, strongest first (the player's own order). Each prompt is worth rankPoints[its true rank - 1]:
+       all of it when it sits in its true place, `halfCredit` of it (half) one place away, nothing further off. points = Math.round of the sum.
+       solved: the strongest prompt was put first (it counts as found for the Feature Library, Brush Up and mastery), exact: the whole order is right.
+       positions[k] is the prompt the player put in position k + 1: { index, rank (true), at (the player's, 1 to 4), credit (1, the half credit or 0), points (as a number, before rounding) } */
+    q.score = function (scn, playerOrder) {
+      const none = { points: 0, exact: false, solved: false, positions: [] };
+      if (!prompt || !scn || !perm(playerOrder)) return none;
+      const w = q.rankPoints(), half = Math.min(1, Math.max(0, Number.isFinite(+cfg().halfCredit) ? +cfg().halfCredit : 0.5));
+      const positions = playerOrder.map((oi, k) => {
+        const rank = scn.options[oi].rank, at = k + 1, off = Math.abs(rank - at), credit = off === 0 ? 1 : off === 1 ? half : 0;
+        return { index: oi, rank, at, credit, points: w[rank - 1] * credit };
+      });
+      return { points: Math.round(positions.reduce((a, p) => a + p.points, 0)), exact: positions.every((p) => p.credit === 1), solved: playerOrder[0] === scn.bestIndex, positions };
+    };
     /* the picks a round was answered with, in the order made, checked against a scenario and how the round ended (solved: true, false, or undefined when that is not known; tries: how many picks it took, or null).
        A round that was found ends on the best option and every pick before it was a weaker one, none repeated; a round that was missed used every try on weaker ones. Anything else is not trusted. */
     q.picksFit = function (scn, picks, solved, tries) {
+      /* Prompt Pick: the "picks" are the one order the round was checked with (the four option indexes, strongest first) */
+      if (prompt) return !!scn && perm(picks) && (tries == null || tries === 1) && (solved == null || (picks[0] === scn.bestIndex) === !!solved);
       if (!scn || !Array.isArray(picks) || !picks.length || picks.length > q.maxTries()) return false;
       if (!picks.every((oi, k) => ALL.includes(oi) && picks.indexOf(oi) === k)) return false;
       const last = picks.length - 1, endsBest = picks[last] === scn.bestIndex;
@@ -140,8 +181,8 @@
     /* a game plays between 1 and 10 rounds. With a filter (see q.pool) it can never be longer than the number of scenarios that match it. */
     q.maxRounds = (filter) => (filter ? Math.max(cfg().rounds.min, Math.min(cfg().rounds.max, q.pool(filter).length)) : cfg().rounds.max);
     q.clampRounds = (n, filter) => { const r = cfg().rounds; return Math.min(q.maxRounds(filter), Math.max(r.min, Math.round(+n || r.defaultRounds))); };
-    q.maxPoints = (rounds = cfg().rounds.defaultRounds) => cfg().points[0] * q.clampRounds(rounds);
-    /* 1st pick right = 50, 2nd = 30, 3rd = 10; three weaker picks and the answer is shown for no points (see FD.config) */
+    q.maxPoints = (rounds = cfg().rounds.defaultRounds) => q.maxRoundPoints() * q.clampRounds(rounds);
+    /* Scenario Match: 1st pick right = 50, 2nd = 30, 3rd = 10; three weaker picks and the answer is shown for no points. Prompt Pick: up to 80 a round, by where each prompt is put (see FD.config) */
 
     /* ---------- what a game can draw from ----------
        A filter is { pathway, feature } for Prompt Pick and { pathway } for Scenario Match. A pathway (or a feature) is a list of the ones allowed;
@@ -203,7 +244,9 @@
     q.newRun = function (p, rounds, filter) {
       const focus = q.cleanFilter(filter);
       const ids = q.pickIds(p, rounds, undefined, Object.assign({}, focus, filter && filter.prioritise === false ? { prioritise: false } : {})), id = uid('r_');
-      const run = { v: 1, id, startedAt: Date.now(), savedAt: Date.now(), ids, orders: ids.map((sid) => shuffle(ALL, seeded(id + ':' + sid))), i: 0, wrong: [], done: false, items: [], points: 0, picks: [] };
+      /* a Prompt Pick game is v 2 (the order of the prompts is checked once, so there are no weaker picks): `picks` holds the order each answered round was checked with, `live` the order on screen for the current round */
+      const run = { v: RUN_V, id, startedAt: Date.now(), savedAt: Date.now(), ids, orders: ids.map((sid) => shuffle(ALL, seeded(id + ':' + sid))), i: 0, wrong: [], done: false, items: [], points: 0, picks: [] };
+      if (prompt) run.live = null;
       if (q.isFiltered(focus)) run.focus = focus;
       return run;
     };
@@ -212,20 +255,22 @@
       const d = p && p.active && p.active[q.key];
       if (!d) return null;
       const drop = () => { delete p.active[q.key]; FD.store.save(); return null; };
-      if (typeof d !== 'object' || d.v !== 1 || !Array.isArray(d.ids) || !d.ids.length || d.ids.length > Math.max(20, cfg().rounds.max) || Date.now() - (+d.savedAt || 0) > MAX_AGE) return drop();
+      if (typeof d !== 'object' || d.v !== RUN_V || !Array.isArray(d.ids) || !d.ids.length || d.ids.length > Math.max(20, cfg().rounds.max) || Date.now() - (+d.savedAt || 0) > MAX_AGE) return drop();
       if (!d.ids.every((id) => q.byId[id]) || !Array.isArray(d.orders) || d.orders.length !== d.ids.length || !d.orders.every(perm)) return drop();
       const i = Math.round(+d.i);
       if (!Number.isFinite(i) || i < 0 || i >= d.ids.length) return drop();
-      const items = (Array.isArray(d.items) ? d.items : []).slice(0, d.ids.length).map((it) => ({ id: String(it && it.id), tries: Math.min(q.maxTries(), Math.max(1, Math.round(+(it && it.tries)) || 1)), points: Math.max(0, Math.round(+(it && it.points)) || 0), solved: !!(it && it.solved),
+      const items = (Array.isArray(d.items) ? d.items : []).slice(0, d.ids.length).map((it) => ({ id: String(it && it.id), tries: Math.min(q.maxTries(), Math.max(1, Math.round(+(it && it.tries)) || 1)), points: Math.min(q.maxRoundPoints(), Math.max(0, Math.round(+(it && it.points)) || 0)), solved: !!(it && it.solved), exact: prompt && !!(it && it.exact),
         /* the XP a round gave when it was answered. A game saved by an older version has none (null), and its rounds are counted when the game ends. */
         xp: it && it.xp != null && Number.isFinite(+it.xp) ? Math.max(0, Math.round(+it.xp)) : null }));
       const done = d.done === true;
       if (items.length !== i + (done ? 1 : 0)) return drop(); /* a round that has been answered counts once it is done, and Next moves on */
-      const wrong = (Array.isArray(d.wrong) ? d.wrong : []).filter((x, k, a) => ALL.includes(x) && a.indexOf(x) === k && x !== q.byId[d.ids[i]].bestIndex).slice(0, q.maxTries());
+      const wrong = prompt ? [] : (Array.isArray(d.wrong) ? d.wrong : []).filter((x, k, a) => ALL.includes(x) && a.indexOf(x) === k && x !== q.byId[d.ids[i]].bestIndex).slice(0, q.maxTries());
       const focus = q.cleanFilter(d.focus);
       /* what each answered round was picked with, kept for the answer review at the end of the game (a game saved without it, or with picks that don't fit the round, just has none for that round) */
       const picks = items.map((it, k) => { const a = Array.isArray(d.picks) ? d.picks[k] : null; return q.picksFit(q.byId[d.ids[k]], a, it.solved, it.tries) ? a.slice() : null; });
-      const run = { v: 1, id: String(d.id || 'r_x').slice(0, 20), startedAt: +d.startedAt || Date.now(), savedAt: +d.savedAt || Date.now(), ids: d.ids.slice(), orders: d.orders.map((o) => o.slice()), i, wrong, done, items, points: items.reduce((a, it) => a + it.points, 0), picks };
+      if (prompt) items.forEach((it, k) => { if (picks[k]) it.exact = sameOrder(picks[k], q.byId[d.ids[k]].order); }); /* the order a round was checked with is the truth about it */
+      const run = { v: RUN_V, id: String(d.id || 'r_x').slice(0, 20), startedAt: +d.startedAt || Date.now(), savedAt: +d.savedAt || Date.now(), ids: d.ids.slice(), orders: d.orders.map((o) => o.slice()), i, wrong: prompt ? [] : wrong, done, items, points: items.reduce((a, it) => a + it.points, 0), picks };
+      if (prompt) run.live = !done && perm(d.live) ? d.live.slice() : null; /* the order on screen when the player left, until it is checked */
       if (q.isFiltered(focus)) run.focus = focus;
       return run;
     };

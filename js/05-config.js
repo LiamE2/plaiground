@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.7',
+    version: '1.8.8',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -61,11 +61,18 @@
     /* a game of this many rounds or more counts towards the round badges (Round Regular) */
     roundGameMin: 3,
 
-    /* Prompt Pick and Scenario Match: how many rounds a game has (the player chooses on the setup screen), the points for finding the best of the four
-       options on the 1st, 2nd and 3rd pick (maxTries picks, then the answer is shown and the puzzle goes to Brush Up), and a bonus for a perfect
-       game (every pick right first time, with at least perfectMinRounds rounds). Every point is XP, one for one, like every other mode. The points are
-       kept small because a round here is much quicker than a Feature Hunt puzzle. */
-    promptPick: { rounds: { min: 1, max: 10, defaultRounds: 5 }, points: [50, 30, 10], maxTries: 3, perfectMinRounds: 3, perfectBonusPerRound: 10, perfectBadgeRounds: 5 },
+    /* Prompt Pick: the player puts the four prompts of a scenario in order, from strongest to weakest, and checks the order once (there is no second try).
+       Each prompt is worth rankPoints by its TRUE rank (data/prompts.json: rank 1 is the strongest): [40, 20, 12, 8], so the strongest prompt is worth the most.
+       A prompt earns its full points when the player put it in exactly its true position, halfCredit (half) of them when it is one position away, and nothing
+       otherwise. A round is the rounded sum, so at most 80 points (more than a Scenario Match round, less than a Feature Hunt puzzle's 100). A round where the
+       strongest prompt is not first is a miss: it still earns its points, but it goes to Brush Up. FD.prompts.score() does the sum and FD.prompts.maxPoints(rounds)
+       is the most a game of that many rounds can earn. A game of perfectMinRounds or more rounds where every round's order is exactly right earns
+       perfectBonusPerRound XP a round (perfectBadgeRounds: the Prompt Pro badge). rounds: how many rounds a game has (the player chooses on the setup screen).
+       Every point is XP, one for one, like every other mode. */
+    promptPick: { rounds: { min: 1, max: 10, defaultRounds: 5 }, rankPoints: [40, 20, 12, 8], halfCredit: 0.5, perfectMinRounds: 3, perfectBonusPerRound: 10, perfectBadgeRounds: 5 },
+    /* Scenario Match: how many rounds a game has (the player chooses on the setup screen), the points for finding the best of the four options on the 1st, 2nd and 3rd
+       pick (maxTries picks, then the answer is shown and the puzzle goes to Brush Up), and a bonus for a perfect game (every pick right first time, with at least
+       perfectMinRounds rounds). Every point is XP, one for one, like every other mode. The points are kept small because a round here is much quicker than a Feature Hunt puzzle. */
     scenarioMatch: { rounds: { min: 1, max: 10, defaultRounds: 5 }, points: [50, 30, 10], maxTries: 3, perfectMinRounds: 3, perfectBonusPerRound: 10, perfectBadgeRounds: 5 },
 
     /* The Knowledge Check-in (the engine is js/67-assess.js, the screens js/98-view-assess.js and the questions js/67-assess-bank.js). It places the player on the Learning Pathway: a stage from 0 to 4,

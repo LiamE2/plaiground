@@ -1,5 +1,5 @@
 /* PLAIGROUND · how to play. The rules of each game mode in a few short steps: shown in a Pip popup the first time a player opens a mode, again from the "How to play" button
-   on each mode's setup screen, and on the Daily Challenge's ready screen (FD.howto.card). The numbers come from the game's own settings, so they are never out of date. */
+   on each mode's setup screen, and on the Daily Challenge's ready screen (FD.howto.card). The first-open popup has a "Watch a quick demo" button that opens that mode's animated demo (FD.demo.start, js/90-demo.js). The numbers come from the game's own settings, so they are never out of date. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -28,12 +28,14 @@
       ] };
     },
     prompts: () => {
-      const c = FD.config.promptPick;
-      return { recipe: 1, name: 'Prompt Pick', icon: 'flask', color: 'blue-50', lede: 'Pick the prompt that is most likely to get the best result.', steps: [
+      /* what each prompt is worth by its true rank: the game's own numbers (FD.config.promptPick.rankPoints), with a plain fallback */
+      const r = (FD.config.promptPick || {}).rankPoints, rp = Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n > 0) ? r : [40, 20, 12, 8];
+      const max = rp.reduce((a, b) => a + b, 0), list = rp.slice(0, -1).join(', ') + ' and ' + rp[rp.length - 1];
+      return { recipe: 1, name: 'Prompt Pick', icon: 'flask', color: 'blue-50', lede: 'Put four prompts in order, from the strongest to the weakest.', steps: [
         ['Read the scenario', 'You get a work situation and four prompts that could be used for it.'],
-        ['Choose a prompt', `Pick the one you think gets the best result. You have <strong>${c.maxTries} picks</strong>. A great prompt has a goal, context, source and expectations.`],
-        ['See what makes it stronger', 'After you answer, you see how each prompt uses those four ingredients.'],
-        ['Fewer picks, more points', `You score <strong>${pts(c.points)} points</strong> on your first, second or third pick.`]
+        ['Drag them into order', 'Put the strongest prompt on top and the weakest at the bottom. Drag them, or use the <strong>Move up</strong> and <strong>Move down</strong> buttons. A great prompt has a goal, context, source and expectations.'],
+        ['Check your order', 'Press <strong>Check my order</strong> when you are ready. You get one check for each puzzle, so there are no retries.'],
+        ['Learn why', `You see the true order and why each prompt ranks where it does. Each prompt is worth <strong>${list} points</strong> by its true rank. The right place earns them all and one place away earns half, so a puzzle is worth up to <strong>${max}</strong>.`]
       ] };
     },
     free: () => ({ name: 'Free Play', icon: 'shuffle', color: 'orange', lede: 'Play your way, in as many rounds as you like.', steps: [

@@ -1,15 +1,16 @@
 {
-  "version": "1.8.7",
+  "version": "1.8.8",
   "date": "2026-12-07",
-  "intro": "Closing a game is smoother, Home has a rotating game-mode picker, and What\u2019s New lets you browse Microsoft updates month by month, with a pre-read link on each monthly spotlight.",
+  "intro": "Prompt Pick is now a ranking game: put four prompts in order from strongest to weakest, for up to 80 points. Home shows the monthly spotlight, and a few things in the Feature Library and Packs are smoother.",
   "game": [
-    { "title": "A smoother Close this game", "text": "Resume game now shrinks to its play button while Close this game opens at the same time, with a blue outline and nothing jumping about. Press the play button to put it back, and it stays put when you move to another page." },
-    { "title": "Microsoft updates, month by month", "text": "Earlier updates in What\u2019s New now lets you pick a month and see just that month, and every month of 2026 has its own list of Microsoft updates." },
-    { "title": "Pre-read a month\u2019s updates", "text": "Each monthly spotlight in Packs has a link that opens that month\u2019s Microsoft updates, so you can read about them before you play. The spotlight titles now say what kind of updates the month brought instead of repeating the month." },
-    { "title": "A game-mode picker on Home", "text": "Free Play is the yellow button, and beside it a small pill turns slowly through Feature Hunt, Scenario Match, Prompt Pick and Packs. Each is a link to that game, it pauses when you point at it, and the arrow turns it by hand." },
-    { "title": "Know it, Use it, Prompt it on the game cards", "text": "Each Ways to play card now says which step it is, above its title." },
-    { "title": "Feature Library pathways show collected and mastered", "text": "Each pathway box now says how many features you have collected and how many you have mastered, with the striped and solid progress bar back." },
-    { "title": "Cleaner Scenario Match answers", "text": "The answer options no longer have icons, and the line explaining a wrong answer no longer repeats its name, so it reads, for example, Copilot for Teams calls, including phone calls." }
+    { "title": "Prompt Pick is now a ranking game", "text": "Instead of choosing one best prompt, you drag four prompts into order, strongest at the top and weakest at the bottom (or use the Move up and Move down buttons), then check your order. Getting the strongest prompt right earns the most." },
+    { "title": "Worth more points", "text": "A Prompt Pick puzzle is now worth up to 80 points: 40 for the strongest prompt in the right place, then 20, 12 and 8. A prompt one place out earns half. Feature Hunt is still the biggest at 100." },
+    { "title": "Prompts you can tell apart, with less to read", "text": "Every Prompt Pick puzzle now has a clearly weakest prompt, one a little better, and two that are close together. They are shorter too, and after you check, each one says where it ranks and why." },
+    { "title": "Start a new game straight away", "text": "Pressing Start a new game while one is in progress no longer asks first. It goes straight into the new game." },
+    { "title": "The monthly spotlight is on Home", "text": "The Your journey boxes on Home are replaced by this month\u2019s spotlight pack, with a Browse all packs button underneath." },
+    { "title": "A steadier Feature Library", "text": "Changing the page no longer scrolls the screen, the page buttons show three numbers at a time with dots when there are more pages, and the search box is wider." },
+    { "title": "See updates beside each spotlight", "text": "The link to a month\u2019s Microsoft updates now sits beside the spotlight\u2019s title in Packs and just says See updates." },
+    { "title": "A simpler app demo", "text": "The demo no longer plays every game mode. Its Play step says that the first time you open a game mode you can watch a short demo of it. The Scenario Match demo matches the new plain answers and the Prompt Pick demo shows how to rank prompts." }
   ],
 "microsoft": [
     { "name": "Agent node for workflows", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -111,6 +112,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.7", "date": "2026-12-07", "notes": ["A smoother Close this game, a game-mode picker on Home, and Microsoft updates browsable by month with a link on each monthly spotlight."] },
     { "version": "1.8.6", "date": "2026-12-07", "notes": ["Monthly spotlights follow what Microsoft released each month, Close this game works without a popup, and Home and the Daily Challenge are tidier."] },
     { "version": "1.8.5", "date": "2026-12-07", "notes": ["Prompt Pick prompts are harder to tell apart, the demo is easier to follow, and the Knowledge Check-in asks fewer and clearer questions."] },
     { "version": "1.8.4", "date": "2026-12-07", "notes": ["Your work is one short row on Your profile, Governance & Security looks like the other pathways, and you can review your Knowledge Check-in answers."] },

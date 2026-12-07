@@ -25,7 +25,7 @@
   const dayLabel = (k, st, r, today) => {
     const d = FD.u.fmtDateLong(k);
     if (st === 'off') return `${d}: weekend, no challenge`;
-    if (st === 'won') return `${d}: solved in ${FD.u.plural(r.hints, r.kind && r.kind !== 'hunt' ? 'pick' : 'hint')}`;
+    if (st === 'won') return r.kind === 'prompt' ? `${d}: solved, the strongest prompt first` : `${d}: solved in ${FD.u.plural(r.hints, r.kind && r.kind !== 'hunt' ? 'pick' : 'hint')}`;
     if (st === 'lost') return `${d}: not solved, which ended your streak`;
     return k === today ? `${d}: today, not played yet` : k > today ? `${d}: still to come` : `${d}: not played`;
   };

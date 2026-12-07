@@ -35,6 +35,12 @@
     feats.slice(0, n).forEach((ft, i) => FD.store.recordGame({ mode: i % 3 === 0 ? 'daily' : 'free', dateKey: FD.u.addDays(FD.u.dateKey(), -(n - i)), feature: ft, won: i % 5 !== 4, hintsUsed: 1 + (i % 4), timeMs: 15000 + i * 7000, grid: ['cold', 'warm', 'correct'], guesses: [] }));
   };
 
+  /* Prompt Pick is a ranking game: put the four prompts in `target` order (the option indexes, strongest first) with the Move up buttons, then press Check my order */
+  const pkOrder = () => Array.from(D().querySelectorAll('#pk-list > li.pk-card')).map((li) => +li.dataset.oi);
+  const pkSet = async (target) => { for (let k = 0; k < target.length; k++) { for (let g = 0; g < 4 && pkOrder()[k] !== target[k]; g++) { const b = q('#pk-card-' + target[k] + ' [data-action="pk-up"]'); if (!b) return; b.click(); await sleep(60); } } };
+  const pkRank = async (target) => { await pkSet(target); const b = q('#pk-check'); if (b) b.click(); await sleep(500); };
+  /* the strongest first with the 3rd and 4th swapped (&order=near), the reverse (&order=miss), or the true order (&order=exact) */
+  const pkTarget = (scn, how) => { const o = scn.order.slice(); if (how === 'exact') return o; if (how === 'miss') return o.reverse(); [o[2], o[3]] = [o[3], o[2]]; return o; };
   /* giving up is only offered on the last hint, so take the nudges first */
   const giveUpNow = async () => { for (let i = 0; i < 5 && !q('[data-act="giveup"]') && q('[data-act="nudge"]'); i++) { q('[data-act="nudge"]').click(); await sleep(150); } q('[data-act="giveup"]').click(); };
   /* Pip's welcome (the first-run one, asking for a name; &name=Sam answers it, to show the question about your work, and &work=lead,it (a comma list of kinds of work, or &work=skip) answers that too, to show "Here's what you can do") */
@@ -92,10 +98,10 @@
       if (yes) { yes.click(); await sleep(900); }
       else if (next) { next.click(); await sleep(600); }
       else if (q('#guess-form') && !q('#guess-form').hidden) { await giveUpNow(); await sleep(400); }
-      else if (act && act.scn && !act.state.done) { const b = q('.pl-opt[data-oi="' + act.scn.bestIndex + '"]'); if (b) { b.click(); await sleep(500); } }
+      else if (act && act.scn && !act.state.done) { if (act.kind === 'prompt') await pkRank(act.scn.order); else { const b = q('.pl-opt[data-oi="' + act.scn.bestIndex + '"]'); if (b) { b.click(); await sleep(500); } } }
     }
   }
-  /* a finished Prompt Pick game (&n=3 sets the rounds): every question answered with its best prompt, then it waits on the results page */
+  /* a finished Prompt Pick game (&n=3 sets the rounds): every question answered with the prompts in the true order, then it waits on the results page */
   if (what === 'prompts') {
     FD.store.resetAll(); FD.store.setOnboarded();
     await go('#/prompts'); await sleep(500);
@@ -104,7 +110,7 @@
     for (let i = 0; i < 40 && !q('#pl-done'); i++) {
       const next = q('[data-action="pl-next"]'), act = FD.quizUI.active;
       if (next) { next.click(); await sleep(700); }
-      else if (act && act.scn && !act.state.done) { const b = q('.pl-opt[data-oi="' + act.scn.bestIndex + '"]'); if (b) { b.click(); await sleep(600); } else await sleep(300); }
+      else if (act && act.scn && !act.state.done) await pkRank(act.scn.order);
       else await sleep(300);
     }
   }
@@ -143,14 +149,21 @@
     if (p.get('at')) { anims.forEach((a) => { a.pause(); const t = a.effect && a.effect.target; a.currentTime = t && t.classList && t.classList.contains('dlg-card') ? 600 : +p.get('at'); }); const last = W.setTimeout(() => {}, 0); for (let i = 1; i <= last; i++) W.clearTimeout(i); /* nothing else happens: no cheer, no confetti */ }
     else { await sleep(3200); anims.forEach((a) => { try { a.finish(); } catch (e) { /* an endless spin */ } }); await sleep(300); }
   }
-  /* a Scenario Match (&kind=match) or Prompt Pick (&kind=prompt) question after one weaker pick, with its explanation open (&n=3 sets the rounds) */
+  /* a Scenario Match (&kind=match) question after one weaker pick, with its explanation open, or a Prompt Pick (&kind=prompt) question on its ordering screen with the prompts moved into
+     a new order (the strongest first, the 3rd and 4th swapped) and not yet checked; &reveal=1 presses Check my order, to show the answer (&order=near|miss|exact chooses the order checked; the default is near). &n=3 sets the rounds */
   if (what === 'qmid') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600;
     await go(p.get('kind') === 'prompt' ? '#/prompts' : '#/match'); await sleep(500);
     const r = q('#pl-rounds'); r.value = p.get('n') || '3'; r.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(150);
     q('#pl-form').requestSubmit(); await sleep(900);
-    const act = FD.quizUI.active, weak = act.scn.options.findIndex((o, i) => i !== act.scn.bestIndex);
-    q('.pl-opt[data-oi="' + weak + '"]').click(); await sleep(600);
+    const act = FD.quizUI.active;
+    if (p.get('kind') === 'prompt') {
+      const how = p.get('order') || 'near';
+      if (p.get('reveal')) await pkRank(pkTarget(act.scn, how)); else { await pkSet(pkTarget(act.scn, 'near')); await sleep(300); }
+    } else {
+      const weak = act.scn.options.findIndex((o, i) => i !== act.scn.bestIndex);
+      q('.pl-opt[data-oi="' + weak + '"]').click(); await sleep(600);
+    }
   }
   /* Knowledge Check-in: &step=intro | exp | self | goals | scenario | multi | feature | resume | done  (the screen to stop on: the intro, the experiences question, "How do you use Copilot at the moment?", what you want most
      (a later check-in asks about anything new instead), the first knowledge question of that kind (scenario, multi = choose all that apply, feature = which feature; for the last two a check-in that asks one is picked), "Pick up where you left off?" after &n=2 answers,
@@ -255,9 +268,9 @@
     FD.ui.pipNote = () => notes[kind] || notes.news;
     FD.ui.renderTools(); await go('#/'); FD.ui.render(); await sleep(500);
   }
-  /* Pip's tour ("Take a demo") at stop number &step (1 to 11: Home, Daily Challenge, Play, Feature Library, Leaderboard, Your profile, What's New, then the worked examples Feature Hunt (8), Scenario Match (9) and Prompt Pick (10),
-     and the last stop). A worked example plays by itself; &still=1 chooses reduced motion, so it waits on its first step, and &at=3 moves it on three steps. &demo=hunt (or match, prompts) opens that worked example on its own
-     instead, the way the "Watch a quick demo" button of "How ... works" does (&still and &at work there too). */
+  /* Pip's tour ("Take a demo") at stop number &step   (1 to 8: Home, Daily Challenge, Play, Feature Library, Leaderboard, Your profile, What's New and the last stop; the game modes have no stop of their own).
+     The worked examples (Feature Hunt, Scenario Match, Prompt Pick) are opened on their own with &demo=hunt (or match, prompts), the way the "Watch a quick demo" button of "How ... works" does.
+     A worked example plays by itself; &still=1 chooses reduced motion, so it waits on its first step, and &at=3 moves it on three steps (&still and &at work with &step too). */
   if (what === 'tour') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600; FD.ui.render(); FD.ui.renderTools(); /* the top bar and Home show the new rank */
     if (p.get('still')) FD.store.setSetting('motion', 'reduce');

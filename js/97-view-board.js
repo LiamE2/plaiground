@@ -8,7 +8,7 @@
 
   const TABS = [
     { id: 'daily', label: 'Today', icon: 'calendar', heading: 'Daily challenge rankings', empty: 'Nobody has finished today\u2019s challenge yet. Be the first on the board!',
-      metric: (p) => html`<strong>${p.today.score}</strong><small>pts</small>`, sub: (p) => `${FD.u.plural(p.today.hints, p.today.kind && p.today.kind !== 'hunt' ? 'pick' : 'hint')}${p.today.timeMs ? ' \u00B7 ' + FD.u.fmtSeconds(p.today.timeMs) : ''}` },
+      metric: (p) => html`<strong>${p.today.score}</strong><small>pts</small>`, sub: (p) => `${p.today.kind === 'prompt' ? 'Prompt order' : FD.u.plural(p.today.hints, p.today.kind && p.today.kind !== 'hunt' ? 'pick' : 'hint')}${p.today.timeMs ? ' \u00B7 ' + FD.u.fmtSeconds(p.today.timeMs) : ''}` },
     { id: 'streak', label: 'Longest streak', icon: 'flame', heading: 'Longest Daily Challenge streak', empty: 'No streaks yet. Win the Daily Challenge two days running to get one going.',
       metric: (p) => html`<strong>${p.maxStreak}</strong><small>${p.maxStreak === 1 ? 'day' : 'days'}</small>`, sub: (p) => `${p.totalScore} pts overall` },
     { id: 'score', label: 'Highest scores', icon: 'star', heading: 'Highest total scores', empty: 'No scores yet \u2013 play a game to get on the board.',

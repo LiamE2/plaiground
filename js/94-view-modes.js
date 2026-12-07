@@ -130,7 +130,6 @@
     document.addEventListener('keydown', ipKey, true);
   };
   ui.actions['ip-back'] = (btn) => { ipReset(); btn.focus(); };
-  const askNewGame = () => ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game');
 
   /* ======================================================================== FEATURE HUNT
      Five sneaky hints about one Copilot feature. Choose your learning pathways (or let Pip surprise you) and how many rounds, guess, learn. */
@@ -174,7 +173,6 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); read();
       if (!FD.freeplay.pool(hunt.filters).length) { ui.toast('No features match those filters. Try widening them a little.', { icon: 'x' }); return; }
-      if (FD.rounds.read('hunt') && !(await askNewGame())) return;
       FD.rounds.start('hunt', FD.rounds.clamp('hunt', want, hunt.filters), huntChoices(hunt.filters));
     });
   }
@@ -263,7 +261,6 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); read();
       if (!FD.puzzles.count(free.filters)) { ui.toast('Nothing matches those choices. Try another learning pathway or more game modes.', { icon: 'x' }); return; }
-      if (FD.rounds.read('free') && !(await askNewGame())) return;
       FD.rounds.start('free', FD.rounds.clamp('free', want, free.filters), freeChoices(free.filters));
     });
   }

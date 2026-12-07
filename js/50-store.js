@@ -34,7 +34,7 @@
     const ps = src && typeof src === 'object' && !Array.isArray(src) ? src : {}, out = newQuizStats();
     ['questions', 'firstTry', 'correct', 'points', 'runs', 'bestRun', 'perfectRuns'].forEach((k) => { out[k] = whole(ps[k]); });
     /* a best game can never be more than the most a game can score (an older scoring scale could have left a bigger number behind) */
-    out.bestRun = Math.min(out.bestRun, qcfg.points[0] * qcfg.rounds.max);
+    out.bestRun = Math.min(out.bestRun, (qcfg.rankPoints ? qcfg.rankPoints.reduce((a, n) => a + n, 0) : qcfg.points[0]) * qcfg.rounds.max);
     if (ps.seen && typeof ps.seen === 'object' && !Array.isArray(ps.seen)) {
       Object.keys(ps.seen).slice(0, 700).forEach((id) => {
         const e = ps.seen[id];
@@ -404,9 +404,10 @@
   }
 
   /* ---------- Scenario Match and Prompt Pick: every round you answer is recorded straight away. Its points are XP one for one (like every other mode),
-     it is added to your play history, and a finished game adds a bonus when every pick was right first time.
-     A question is solved when its best option is picked within the allowed picks (it.solved is true). Miss them all (it.solved is false) and it earns nothing and goes to
-     Brush Up, until it is solved.
+     it is added to your play history, and a finished game adds a bonus when every pick was right first time (Prompt Pick: every round's order exactly right).
+     A Scenario Match question is solved when its best option is picked within the allowed picks (it.solved is true). Miss them all (it.solved is false) and it earns nothing and goes to
+     Brush Up, until it is solved. A Prompt Pick round is checked once: it is solved when the strongest prompt was put first, and a round where it was not still earns the points
+     for the prompts that were in (or next to) their right places (it.points) but goes to Brush Up. it.exact: the whole order was right, which is what "firstTry" (and the promptFirstTry counter) mean for Prompt Pick.
      ctx.mode says which way it was played: 'free', 'pack', 'daily' (see recordDailyQuiz), or the game mode's own name when it is played on its own page. ---------- */
   const statsFor = (p, kind) => (kind === 'match' ? p.match : p.prompts);
   const qcfg = (kind) => (kind === 'match' ? cfg.scenarioMatch : cfg.promptPick);
@@ -424,7 +425,7 @@
   function recordQuizRound(kind, it, feature, ctx = {}) {
     const p = profile(), s = statsFor(p, kind);
     const rankBefore = FD.scoring.rank(p.xp).index;
-    const solved = it.solved !== false, pts = solved ? Math.max(0, it.points || 0) : 0, first = solved && it.tries === 1, way = ctx.mode || kind;
+    const pk = kind === 'prompt', solved = it.solved !== false, pts = solved || pk ? Math.max(0, it.points || 0) : 0, first = pk ? solved && !!it.exact : solved && it.tries === 1, way = ctx.mode || kind;
     const out = { kind, solved, points: pts, xp: pts, firstTry: first, review: null, levelUp: null, newBadges: [] };
     s.questions++; s.points += pts; if (solved) s.correct++; if (first) s.firstTry++;
     out.review = markSeen(p, s, it.id, solved, first);
@@ -443,7 +444,7 @@
   function recordQuizGame(kind, items) {
     const p = profile(), s = statsFor(p, kind), pl = qcfg(kind), pre = kind === 'match' ? 'match' : 'prompt';
     const rankBefore = FD.scoring.rank(p.xp).index;
-    const out = { kind, rounds: items.length, points: items.reduce((a, it) => a + (it.points || 0), 0), firstTry: items.filter((it) => it.solved !== false && it.tries === 1).length, missed: items.filter((it) => it.solved === false).length, perfect: false, best: false, bonusXp: 0, levelUp: null, newBadges: [] };
+    const out = { kind, rounds: items.length, points: items.reduce((a, it) => a + (it.points || 0), 0), firstTry: items.filter((it) => it.solved !== false && (kind === 'prompt' ? it.exact : it.tries === 1)).length, missed: items.filter((it) => it.solved === false).length, perfect: false, best: false, bonusXp: 0, levelUp: null, newBadges: [] };
     out.perfect = items.length >= pl.perfectMinRounds && out.firstTry === items.length;
     out.best = out.points > s.bestRun;
     s.runs++; s.bestRun = Math.max(s.bestRun, out.points); if (out.perfect) s.perfectRuns++;
@@ -473,28 +474,36 @@
     return out;
   }
 
-  /* The Daily Challenge can be a Scenario Match or Prompt Pick question. It scores the points for the pick it was found on (50, 30 or 10) plus the Speed Bonus, keeps the Daily
+  /* The Daily Challenge can be a Scenario Match or Prompt Pick question. A Scenario Match scores the points for the pick it was found on (50, 30 or 10) plus the Speed Bonus, keeps the Daily
      streak, and adds the same Daily bonuses. Miss all the picks (or let the day end) and it is a missed day that ends the streak, and goes to Brush Up.
-     r = { scn, feature, tries, timeMs, dateKey, won, expired } */
+     A Prompt Pick scores its rank points (r.points, up to 80) for the order it was checked with, and the Speed Bonus on top only when it is won (the strongest prompt was put first); an order with the
+     strongest prompt not first is a missed day (no streak, no Daily bonus, Brush Up) that still earns its points as XP, and a day that ran out of time earns nothing.
+     r = { scn, feature, tries (always 1 for Prompt Pick), timeMs, dateKey, won, expired, points, exact, order (Prompt Pick: the points, whether it was exact and the order it was checked with) } */
   function recordDailyQuiz(kind, r) {
     const p = profile(), f = r.feature, s = statsFor(p, kind), d = p.daily;
     const rankBefore = FD.scoring.rank(p.xp).index, won = !!r.won;
-    const out = { kind, won, expired: !!r.expired, feature: f, hints: r.tries, hintsUsed: r.tries, timeMs: r.timeMs, breakdown: null, xp: 0, levelUp: null, newBadges: [], firstTime: false, dailyStreak: null, bonusXp: [], mode: 'daily', dateKey: r.dateKey, review: null };
+    const pk = kind === 'prompt', exact = pk && won && !!r.exact, qz = FD.quiz(kind);
+    const base = pk ? Math.min(qz.maxRoundPoints(), Math.max(0, Math.round(+r.points || 0))) : (won ? qz.pointsFor(r.tries) : 0);
+    const out = { kind, won, expired: !!r.expired, feature: f, hints: r.tries, hintsUsed: r.tries, timeMs: r.timeMs, breakdown: null, xp: 0, levelUp: null, newBadges: [], firstTime: false, dailyStreak: null, bonusXp: [], mode: 'daily', dateKey: r.dateKey, review: null, exact };
     /* a question that was missed or ran out of time was still played (a missed hunt counts too), but it only counts as solved when it was */
     s.questions++;
-    if (won) {
-      out.breakdown = FD.scoring.computeQuiz({ points: FD.quiz(kind).pointsFor(r.tries), ms: r.timeMs, mode: 'daily' });
-      s.correct++; if (r.tries === 1) { s.firstTry++; const c = kind === 'match' ? 'matchFirstTry' : 'promptFirstTry'; p.counters[c] = (p.counters[c] || 0) + 1; }
+    if (won || base > 0) {
+      out.breakdown = FD.scoring.computeQuiz({ points: base, ms: r.timeMs, mode: won ? 'daily' : kind }); /* the Speed Bonus only on a win */
       s.points += out.breakdown.total; /* the score the player was shown, with the Speed Bonus */
     }
-    out.review = markSeen(p, s, r.scn.id, won, won && r.tries === 1);
+    if (won) {
+      s.correct++;
+      if (pk ? exact : r.tries === 1) { s.firstTry++; const c = kind === 'match' ? 'matchFirstTry' : 'promptFirstTry'; p.counters[c] = (p.counters[c] || 0) + 1; }
+    }
+    out.review = markSeen(p, s, r.scn.id, won, pk ? exact : won && r.tries === 1);
     p.counters.played_daily = (p.counters.played_daily || 0) + 1;
     const continues = !!d.last && lastWeekday(d.last) === prevWeekday(r.dateKey);
     d.results[r.dateKey] = { id: f.id, kind, sid: r.scn.id, won, hints: r.tries, score: out.breakdown ? out.breakdown.total : 0, timeMs: r.timeMs, grid: [], expired: !!r.expired };
+    if (pk) Object.assign(d.results[r.dateKey], { points: base, exact, order: Array.isArray(r.order) ? r.order.slice(0, 4).map((x) => Math.max(0, Math.min(3, Math.round(+x) || 0))) : null });
     if (won) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); } else d.streak = 0;
     d.last = r.dateKey; out.dailyStreak = d.streak;
     delete p.active['daily:' + r.dateKey];
-    let xp = won ? out.breakdown.total : cfg.lossXp;
+    let xp = won ? out.breakdown.total : (out.breakdown ? out.breakdown.total : cfg.lossXp);
     if (won) {
       xp += cfg.dailyBonusXp; out.bonusXp.push(['Daily Challenge bonus', cfg.dailyBonusXp]);
       const pct = FD.scoring.streakXpPct(d.streak);

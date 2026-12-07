@@ -31,7 +31,7 @@
   }
 
   /* ---------- the saved game ---------- */
-  const pointsOf = (r) => r.items.reduce((a, it) => a + (it.won ? it.points || 0 : 0), 0);
+  const pointsOf = (r) => r.items.reduce((a, it) => a + (it.points || 0), 0); /* a missed Prompt Pick round still earns the points its order is worth (a missed puzzle of any other kind has none) */
   const solvedOf = (r) => r.items.filter((it) => it.won).length;
   const last = (r) => r.i >= r.total - 1;
   /* the game waiting for you in a mode (or nothing): checked over, because it comes from storage */
@@ -50,19 +50,19 @@
     d.filters = cleanFilters(mode, d.filters);
     return d;
   }
-  /* what is on screen is saved with the game: a Feature Hunt puzzle (its hints and guesses), or a question (which one, in what order, and any weaker picks so far) */
+  /* what is on screen is saved with the game: a Feature Hunt puzzle (its hints and guesses), or a question (which one, in what order, and any weaker picks so far; a Prompt Pick question keeps the order on screen in `live`) */
   function persist() {
     const r = eng.run; if (!r || r.over) return;
     r.savedAt = Date.now();
     if (eng.ctl && !eng.ctl.game.over) r.game = eng.ctl.game.serialize();
-    if (eng.qctl && !eng.qctl.state.done) r.q = { kind: eng.qctl.kind, id: eng.qctl.scn.id, order: eng.qctl.state.order.slice(), wrong: eng.qctl.state.wrong.slice() };
+    if (eng.qctl && !eng.qctl.state.done) r.q = { kind: eng.qctl.kind, id: eng.qctl.scn.id, order: eng.qctl.state.order.slice(), wrong: eng.qctl.state.wrong.slice(), live: eng.qctl.kind === 'prompt' ? eng.qctl.state.live.slice() : undefined };
     FD.store.setActive(MODES[r.mode].key, r);
   }
   function savedQuestion(q) {
     if (!q || !FD.puzzles.isKind(q.kind) || q.kind === 'hunt') return null;
     const scn = FD.quiz(q.kind).byId[q.id];
     if (!scn || !FD.lib.byId[scn.feature]) return null;
-    return { kind: q.kind, scn, order: FD.quizUI.validOrder(q.order) ? q.order : FD.quizUI.freshOrder(), wrong: Array.isArray(q.wrong) ? q.wrong : [] };
+    return { kind: q.kind, scn, order: FD.quizUI.validOrder(q.order) ? q.order : FD.quizUI.freshOrder(), wrong: Array.isArray(q.wrong) ? q.wrong : [], live: q.kind === 'prompt' && FD.quizUI.validOrder(q.order) && FD.quizUI.validOrder(q.live) ? q.live : null };
   }
 
   /* ---------- starting, resuming, leaving ---------- */
@@ -156,19 +156,20 @@
     persist();
     ui.scrollTop();
   }
-  /* a Scenario Match or Prompt Pick question, answered the way those game modes answer it. Three weaker picks and it is a miss: nothing is earned, the answer is shown, and it
-     goes to Brush Up. */
+  /* a Scenario Match or Prompt Pick question, answered the way those game modes answer it. Scenario Match: three weaker picks and it is a miss (nothing is earned, the answer is shown, and it
+     goes to Brush Up). Prompt Pick: the order is checked once; it is won when the strongest prompt is first, and either way earns what its order is worth. */
   function mountQuestion(st) {
     const r = eng.run, { kind, scn } = st, f = FD.lib.byId[scn.feature];
     destroyPuzzle();
     eng.main.innerHTML = flat(html`<div class="container play-wrap pl-wrap">${FD.quizUI.head(kind, eyebrow(r, kind))}${meter(r)}<div id="pl-body"></div></div>`);
     eng.qctl = FD.quizUI.mount($('#pl-body', eng.main), {
-      kind, scn, order: st.order, wrong: st.wrong,
+      kind, scn, order: st.order, wrong: st.wrong, live: st.live,
       onWrong: () => persist(),
+      onMove: () => persist(),
       record: (res) => {
-        const won = res.solved !== false, pts = won ? res.points : 0;
-        const out = FD.store.recordQuizRound(kind, { id: scn.id, tries: res.tries, points: pts, solved: won }, f, { mode: r.mode });
-        roundDone({ kind, id: scn.id, fid: f.id, won, points: pts, xp: out.xp, tries: res.tries });
+        const won = res.solved !== false, pk = kind === 'prompt', pts = won || pk ? res.points : 0;
+        const out = FD.store.recordQuizRound(kind, { id: scn.id, tries: res.tries, points: pts, solved: won, exact: res.exact }, f, { mode: r.mode });
+        roundDone(Object.assign({ kind, id: scn.id, fid: f.id, won, points: pts, xp: out.xp, tries: res.tries }, pk ? { exact: !!res.exact, order: res.order.slice() } : {}));
         return out;
       },
       finish: () => ({ buttons: questionButtons() })
