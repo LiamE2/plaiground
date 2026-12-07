@@ -73,7 +73,7 @@
   const PLAYS = /^\/(hunt|match|prompts|free|speed|packs|pack|team|play|c)(\/|$)/, LIBRARY = /^\/(library|book|ask)(\/|$)/, BOARD = /^\/leaderboard(\/|$)/;
   const words = (n) => (n === 1 ? '1 more puzzle' : `${n} more puzzles`);
   const LOCKS = {
-    play: () => ({ id: 'play', to: '/daily', title: 'Play unlocks after the Daily Challenge', text: 'Try your first Daily Challenge and Play opens up.' }),
+    play: () => ({ id: 'play', to: '/daily', title: 'Play unlocks after the Daily Challenge', text: 'Try your first Daily Challenge to unlock the Play tab.' }),
     library: () => ({ id: 'library', to: '/', title: 'The Feature Library is locked for now', text: `Complete ${G.left() === G.unlockAt() ? G.unlockAt() + ' puzzles' : words(G.left())} to unlock the Feature Library.` }),
     leaderboard: () => ({ id: 'leaderboard', to: '/', title: 'The Leaderboard is locked for now', text: `Complete ${G.left() === G.unlockAt() ? G.unlockAt() + ' puzzles' : words(G.left())} to unlock the Leaderboard.` })
   };

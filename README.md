@@ -633,7 +633,7 @@ A new player doesn't get everything at once. Three areas start **locked**, so th
 
 | Area | It opens when | If it is opened too early |
 |---|---|---|
-| **Play** (Free Play, Feature Hunt, Scenario Match, Prompt Pick and Packs) | The player has **tried their first Daily Challenge** (just starting one counts). It is always open on a **Saturday or Sunday**, when there is no Daily Challenge, and for anyone who **has already played** a puzzle, so a save from before the locks is never held back. | *Play unlocks after the Daily Challenge*, and the game goes to the Daily Challenge. |
+| **Play** (Free Play, Feature Hunt, Scenario Match, Prompt Pick and Packs) | The player has **tried their first Daily Challenge** (just starting one counts). It is always open on a **Saturday or Sunday**, when there is no Daily Challenge, and for anyone who **has already played** a puzzle, so a save from before the locks is never held back. | A toast says *Try your first Daily Challenge to unlock the Play tab.*, and the game goes to the Daily Challenge. |
 | **Feature Library** | The player has **completed 5 puzzles**, in any game mode (`unlockPuzzles`). | *The Feature Library is locked for now*, with how many more puzzles it takes (*Complete 3 more puzzles to unlock the Feature Library.*), and the game goes to Home. |
 | **Leaderboard** | The same **5 puzzles**. | The same message for the Leaderboard, and back to Home. |
 
