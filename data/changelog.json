@@ -1,16 +1,15 @@
 {
-  "version": "1.8.11",
+  "version": "1.8.12",
   "date": "2026-12-08",
-  "intro": "Your Daily streak now survives a miss, Prompt Pick answers appear more gently, the Knowledge Check-in is shorter and never moves you back, and the badges are harder to earn.",
+  "intro": "Prompt Pick answers open with a click or a hover, Scenario Match wrong answers are shorter, the Feature Hunt demo shows Pip\u2019s Hints, and the check-in question about how you use Copilot has more options.",
   "game": [
-    { "title": "Trying the Daily keeps your streak", "text": "You no longer need to solve the Daily Challenge to keep your streak going. Finish it, solved or not, and the streak carries on. In your profile calendar a day you tried but did not solve is now light blue instead of red." },
-    { "title": "A gentler Prompt Pick answer", "text": "After Check my order the prompts slide into place, then your points and a short title appear, then each prompt shows where you put it, with a small arrow under it that opens its ingredients and reasoning. The A to D bubbles, the coloured background and the extra text are gone." },
-    { "title": "Feature Hunt: I give up goes straight to the answer", "text": "There is no Give up on this one? question any more. I give up shows the end screen straight away." },
-    { "title": "Feature Hunt gets its turn on Home", "text": "The game-mode picker on Home now holds Feature Hunt for the same 3.8 seconds as every other mode." },
-    { "title": "A shorter Knowledge Check-in", "text": "The Copilot experiences are grouped into eight clearer choices covering every learning pathway. You are asked either what you have used or how you use Copilot, not both, and What do you want most from Copilot is only asked the first time." },
-    { "title": "Your pathway never goes back", "text": "A later Knowledge Check-in can no longer lower your place on the learning pathway or your timeline. If you miss something from a pathway you have passed, you get a Touch up pack to revise it instead." },
-    { "title": "Look back, with harder questions", "text": "Once you have been through every learning pathway, the check-in asks which pathways you would like to look back at, and its questions become trickier." },
-    { "title": "Harder badges", "text": "About half of the badges are now harder to earn. Anything you have already earned is yours to keep." }
+    { "title": "Open a Prompt Pick answer with a click or a hover", "text": "Click anywhere along the bottom of a prompt, or hover over it, to see its ingredients and reasoning. The Strongest and Weakest labels stay above and below the four prompts, and the rank tags inside each answer are gone." },
+    { "title": "Less text after a Prompt Pick", "text": "The note at the top about the strongest prompt not being first is gone." },
+    { "title": "One Brush Up message everywhere", "text": "When a puzzle is added to Brush Up, every game mode now says Added to your Brush Up pack. Play it from Packs whenever you like." },
+    { "title": "Just your streak after a missed Daily", "text": "If you do not solve a Daily, the result simply shows your streak count." },
+    { "title": "A shorter Scenario Match wrong answer", "text": "The Pick another feature line is gone, and the About link now sits at the top right of the answer box." },
+    { "title": "A clearer Feature Hunt demo", "text": "The demo now calls out Pip\u2019s Hints on the right, and the guesses list no longer sits on top of the feature list in step 2." },
+    { "title": "How do you use Copilot, with more options", "text": "The Knowledge Check-in question about how you use Copilot now covers the whole range, from not yet used it to moving beyond the first learning pathway." }
   ],
 "microsoft": [
     { "name": "Agent node for workflows", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -112,6 +111,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.11", "date": "2026-12-08", "notes": ["Trying the Daily keeps your streak, Prompt Pick answers appear more gently, the Knowledge Check-in is shorter and never moves you back, and about half of the badges are harder."] },
     { "version": "1.8.10", "date": "2026-12-08", "notes": ["A cleaner Prompt Pick, a new look for the monthly spotlight on Home, and a Knowledge Check-in that remembers the Copilot experiences you have already tried."] },
     { "version": "1.8.9", "date": "2026-12-07", "notes": ["Prompt Pick places are worth 20 points each, the prompts slide into the right order after you check, a puzzle goes to Brush Up when the strongest is not first or three or more are out of place, and dragging to the top or bottom works."] },
     { "version": "1.8.8", "date": "2026-12-07", "notes": ["Prompt Pick became a ranking game, Home shows the monthly spotlight, and the Feature Library, Packs and app demo were tidied."] },

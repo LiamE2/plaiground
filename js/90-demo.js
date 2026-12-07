@@ -71,10 +71,17 @@
       <div class="hint-bubble c-${HC[n - 1]}"><p class="hint-label"><span class="hint-n">Hint ${n} of ${C.max}</span><span class="hint-left">${C.max - n + 1} guesses left</span></p><p class="hint-text">${H[n - 1]}</p></div>`;
     const row = (n, f, t, same) => html`<li class="guess is-${t}"><span class="g-n">${n}</span><span class="g-name">${f.name}</span><span class="g-chips">${temp(t)}<span class="chip chip-def">${ic(same ? 'check' : 'x', 14)}${same ? 'Same pathway' : 'Different pathway'}</span></span></li>`;
     const suggest = (names) => names.map((nm) => html`<li role="option" aria-selected="false" data-d="sg"><span class="sg-name">${nm}</span></li>`);
+    /* Pip's Hints, in a column on the right as in the real game (js/92-play.js extrasHtml): the learning pathway, the name shape and the first letters, each locked until its hint */
+    const lockRow = (label, verb, at) => html`<li class="x-row is-locked" data-d="xrow"><span class="x-label">${ic('lock', 16)}${label}</span><small class="x-lock">${label} ${verb} at hint ${at}</small></li>`;
+    const side = html`<aside class="demo-side" data-d="side" aria-label="Pip\u2019s Hints"><section class="card extras" data-d="extras">
+        <h2 class="mini-h extras-h">${ic('sparkle', 18)}Pip\u2019s Hints <span class="x-count">0 of 3 unlocked</span></h2>
+        <ul class="extras-list">${lockRow('Learning pathway', 'unlocks', 3)}${lockRow('Name shape', 'unlocks', 4)}${lockRow('First letters', 'unlock', 5)}</ul>
+      </section></aside>`;
 
     /* type a few letters, the list opens, pick the first one, press Guess (the guess box comes in the first time) */
     async function guess(c, typed, names) {
       const input = c.q('[data-d="input"]'), list = c.q('[data-d="list"]'), form = c.q('[data-d="form"]');
+      const msg = c.q('[data-d="msg"]'); msg.className = 'guess-msg'; msg.textContent = '';
       if (form.hidden) {
         c.show(form); c.show('[data-d="history"]'); c.pop(form); c.pop('[data-d="history"]');
         c.view('[data-d="hint"]', form, '.hint-pip');
@@ -101,6 +108,7 @@
       poster: (c) => { c.set('[data-d="hint"]', hint(1)); c.show('[data-d="hint"]'); },
       build: () => html`
         <div class="demo-head"><p class="eyebrow">${M.name || 'Feature Hunt'}</p><p class="demo-q">Which Copilot feature am I?</p></div>
+        <div class="demo-hunt"><div class="demo-main">
         <section class="hint-card" data-d="hint" hidden></section>
         <div class="guess-form" data-d="form" hidden>
           <p class="label">Your guess</p>
@@ -119,7 +127,8 @@
           <div class="pl-win-top"><span class="pl-pts"><strong>+${C.pts[1]}</strong> points</span><h2>Got it with two hints.</h2></div>
           <p class="demo-ans"><span class="ra-label">The answer</span><strong>${ans.name}</strong><span class="chip c-${path.color}"><span class="dot" aria-hidden="true"></span>${path.name}</span></p>
           ${ladder('Fewer hints, more points:', C.pts, 1, 'Hint')}
-        </section>`,
+        </section>
+        </div>${side}</div>`,
       steps: [
         { title: 'Read the hint', mood: 'think',
           say: 'Every round starts with one sneaky hint about a Copilot feature. It never says the name, so read it closely and think about what it could be.',
@@ -157,13 +166,25 @@
             c.view('[data-d="hint"]', '[data-d="rows"] .guess', '.hint-pip'); c.pop('.hint-bubble');
             await c.wait(3200);
           } },
+        { title: 'Pip\u2019s Hints', mood: 'hello', hold: 1400,
+          say: `Pip\u2019s Hints, on the right (under the round on a phone), unlock as you go: the learning pathway at hint 3, the shape of the name at hint 4 and its first letters at hint 5. Our player is doing well, so they are still locked.`,
+          run: async (c) => {
+            c.view('[data-d="hint"]', '[data-d="side"]', '.hint-pip');
+            const rows = c.qa('[data-d="xrow"]');
+            for (const r of rows) {
+              await c.point(r, { fx: 0.3, ms: 800 });
+              if (!c.fast) r.classList.add('demo-ring');
+              await c.wait(1000);
+              r.classList.remove('demo-ring');
+            }
+          } },
         { title: 'Guess again', mood: 'hello',
           say: 'Time to try again. Our player picks Copilot in PowerPoint from the list and presses Enter.',
           run: async (c) => { await guess(c, 'Copilot in Po', [ans.name]); } },
         { title: 'Fewer hints, more points', mood: 'cheer', hold: 2600,
           say: `Right! Two hints used, so that is ${C.pts[1]} points. One hint is worth ${C.pts[0]}, and every extra hint is worth a little less, down to ${C.pts[C.pts.length - 1]}.`,
           run: async (c) => {
-            c.hide('.demo-head'); c.hide('[data-d="hint"]'); c.hide('[data-d="form"]'); c.hide('[data-d="history"]');
+            c.hide('.demo-head'); c.hide('[data-d="hint"]'); c.hide('[data-d="form"]'); c.hide('[data-d="history"]'); c.hide('[data-d="side"]');
             c.show('[data-d="win"]'); c.pop('[data-d="win"]'); c.follow('[data-d="win"]', 0);
             await c.wait(2600);
           } }
@@ -180,7 +201,7 @@
     const open = (c, i, state, head, why, more) => {
       const li = c.qa('[data-d="item"]')[i], fb = li.querySelector('[data-d="fb"]');
       li.classList.add('is-' + state);
-      fb.innerHTML = flat(html`<p class="pl-fb-h">${ic(state === 'best' ? 'check' : 'x', 18)}${head}</p><p class="pl-why">${why}</p>${more || ''}`);
+      fb.innerHTML = flat(html`<div class="pl-fb-top"><p class="pl-fb-h">${ic(state === 'best' ? 'check' : 'x', 18)}${head}</p>${state === 'wrong' ? html`<span class="pl-about">${ic('book', 16)}<span>About ${OPT[i].name}</span></span>` : ''}</div><p class="pl-why">${why}</p>${more || ''}`);
       fb.hidden = false; c.pop(fb);
       return li;
     };
@@ -214,8 +235,7 @@
             c.follow(li, 0.1);
             await c.wait(900);
             await c.click(li.querySelector('[data-d="opt"]'), { fx: 0.5 });
-            open(c, 0, 'wrong', 'Not quite', 'It helps you write and edit documents. Your email thread lives in Outlook, so Word isn\u2019t where you\u2019d catch up on it.',
-              html`<p class="pl-next-hint">${ic('right', 16)}<span>Pick another feature for <strong>${Q.pts[1]} points</strong>.</span></p>`);
+            open(c, 0, 'wrong', 'Not quite', 'It helps you write and edit documents. Your email thread lives in Outlook, so Word isn\u2019t where you\u2019d catch up on it.');
             await c.wait(3600);
           } },
         { title: 'Find the best fit', mood: 'cheer',

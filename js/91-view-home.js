@@ -79,7 +79,7 @@
           ? (res.kind === 'prompt'
             ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
             : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
-          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time, but your streak carries on. ${res.kind === 'prompt' && res.score ? `That order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points. ` : ''}You\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
+          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time. ${res.kind === 'prompt' && res.score ? `That order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points. ` : ''}You\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
       } else if (inProgress) {
         chips = html`${kindChip}<span class="chip chip-solid c-blue">In progress</span>`;

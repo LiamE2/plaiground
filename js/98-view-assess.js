@@ -129,7 +129,7 @@
           : fl.done
             ? li('refresh', 'Look back, if you like.', 'You\u2019ve finished every learning pathway. Pick any pathway you\u2019d like to look back at, or choose none. The questions are a step harder now.')
             : fl.beginner
-              ? li('user', 'How you use Copilot now.', 'Say how you use Copilot at the moment. Your answer from last time is already chosen: keep it, or choose another.')
+              ? li('user', 'How you use Copilot now.', 'Say how you use Copilot at the moment, from just starting out to building on it. Your answer from last time is already chosen: keep it, or choose another if you have moved on.')
               : fl.all
                 ? li('refresh', 'Anything to relook at?', 'You\u2019ve ticked every group of Copilot experiences already, so tick any you\u2019d like another look at, or choose none.')
                 : li('refresh', 'What\u2019s new since last time.', 'Tick any new Copilot experiences you\u2019ve tried, or choose nothing new. What you ticked before stays ticked, and you can ask for another look at any of it.');
@@ -141,7 +141,7 @@
             <ul class="kt-list">
               ${about}
               ${li('target', 'It follows your answers.', first
-                ? `Just getting started? There are no scenarios to answer. Further along? You\u2019ll get a few scenarios on each pathway, until I can see where you are.${gov}`
+                ? `Haven\u2019t really used Copilot yet? There are no scenarios to answer. Further along? You\u2019ll get a few scenarios on each pathway, until I can see where you are.${gov}`
                 : fl.done
                   ? `You\u2019ve finished every pathway, so the questions are a step harder, with a few more on any pathway you choose to look back at. You stay where you are, and if something has slipped I\u2019ll make a pack to touch it up.${gov}`
                   : `I\u2019ll start with ${now.name} to see you still know it, then try the pathways above it to find where you are now. You never move down: if something has slipped, I\u2019ll make a pack to touch it up.${gov}`)}

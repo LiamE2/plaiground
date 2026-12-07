@@ -12,17 +12,17 @@
   const WIN_LINES = { 1: ['Wow \u2013 first hint!', 'You sniffed that one out straight away.'], 2: ['Brilliant!', 'Two hints and you had it.'], 3: ['Nailed it!', 'Right on the money.'], 4: ['Nice work!', 'A little tricky, but you got there.'], 5: ['Phew, just in time!', 'The last hint came through for you.'] };
   const LOSS_LINES = ['So close!', 'Not this time \u2013 but now you know it for next time.'];
   const NO_GUESS_LINES = ['Maybe next time!', 'Now you know it for next time.'];
-  /* a Daily Challenge that was tried but not solved still keeps the streak */
-  const DAILY_LOSS = ['So close!', 'Not this time, but your streak carries on. Now you know it for next time.'];
-  const DAILY_NO_GUESS = ['Maybe next time!', 'Your streak carries on. Now you know it for next time.'];
+  /* a Daily Challenge that was tried but not solved still keeps the streak (the streak note under the result gives the count, so these lines do not repeat it) */
+  const DAILY_LOSS = ['So close!', 'Not this time \u2013 but now you know it for next time.'];
+  const DAILY_NO_GUESS = ['Maybe next time!', 'Now you know it for next time.'];
   const EXPIRED_LINES = ['Time\u2019s up!', 'The day ended before you finished. Here\u2019s the answer, so you still learn something.'];
 
-  /* the Daily streak note on a Daily result: trying the Daily keeps the streak (solved or not); a day that ran out of time ends it */
+  /* the Daily streak note on a Daily result: just the streak count, solved or not (trying the Daily keeps the streak); a day that ran out of time says it ended */
   function streakNote(d, won) {
     if (d.expired) return html`<p class="note c-orange">${FD.icon('flame', { size: 18 })} Time ran out before you finished, so your Daily streak ended.</p>`;
     if (!(d.dailyStreak > 0)) return '';
     const weekend = FD.daily.weekendSafeDay() ? ' \u00B7 weekends won\u2019t reset it' : '';
-    return html`<p class="note c-orange">${FD.icon('flame', { size: 18 })} ${won ? '' : 'Not solved, but your '}${d.dailyStreak}-day ${won ? 'Daily Challenge streak' : 'Daily streak carries on'}${weekend}</p>`;
+    return html`<p class="note c-orange">${FD.icon('flame', { size: 18 })} ${d.dailyStreak}-day Daily Challenge streak${weekend}</p>`;
   }
 
   /* ---------- the three layers of a feature: Know it, Use it and Prompt it (shown in the Feature Library popup) ---------- */
@@ -106,7 +106,7 @@
     const notes = [
       d.firstTime ? html`<p class="note c-green">${FD.icon('book', { size: 18 })} New in your Feature Library!</p>` : '',
       d.review === 'cleared' ? html`<p class="note c-green">${FD.icon('check', { size: 18 })} Off your Brush Up list. Nicely done!</p>` : '',
-      d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
+      d.review === 'added' ? FD.quizUI.reviewNote({ review: 'added' }) : '',
       d.review === 'stays' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })} Still on your Brush Up list. Get it right next time and it comes off.</p>` : '',
       streakNote(d, won),
       pk ? html`<p class="note c-purple">${FD.icon('package', { size: 18 })}<span>${pk.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve completed everything in it.` : html`${pk.name}: <strong>${pk.done} of ${pk.total}</strong> completed`}</span></p>` : '',
@@ -152,7 +152,7 @@
     const lines = won ? (pk ? (d.exact ? ['Perfect order!', 'Every prompt was in exactly the right place.'] : ['Strongest prompt first!', 'You put the strongest prompt first, with no more than 2 prompts out of place.']) : Q_WIN_LINES[tries]) : d.expired ? EXPIRED_LINES : (pk ? ['So close!', 'That order didn\u2019t solve it: the strongest prompt has to be first, with no more than 2 prompts out of place. You can see the right order above.'] : d.dailyStreak > 0 ? DAILY_LOSS : LOSS_LINES);
     const rk = FD.scoring.rank(FD.store.profile().xp);
     const notes = [
-      d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
+      d.review === 'added' ? FD.quizUI.reviewNote({ review: 'added' }) : '',
       streakNote(d, won),
       html`<p class="next-daily">${FD.icon('calendar', { size: 18 })} Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong></p>`
     ].filter(Boolean);

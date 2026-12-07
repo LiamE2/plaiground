@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.11',
+    version: '1.8.12',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -117,7 +117,7 @@
         expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. What you ticked before stays ticked, in grey. Or choose nothing new. To ask for another look at something you\u2019ve tried before, use the box under the list.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
         expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
         expLook: { box: 'I\u2019d like another look at something I\u2019ve already tried', which: 'Which ones would you like another look at?', none: 'Choose which ones you\u2019d like another look at, or untick the box.' },
-        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.', hintFirst: 'Choose the one that fits best. It is fine to say you are just getting started.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
+        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best. There is no right answer.', hintFirst: 'Choose the one that fits best. It is fine to say you have not used it much yet.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
       /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the ones that have nothing new left to tick (`again`) or look back at pathways (`paths`) */
@@ -186,15 +186,23 @@
         analyst: 'researcher', notebooks: 'researcher', think: 'researcher', edit: 'researcher', 'agent-store': 'cowork', 'agents-in': 'cowork', autopilot: 'cowork',
         studio: 'agent-builder', flows: 'extend', connect: 'extend', procode: 'extend', multi: 'agent-builder'
       },
-      /* selfStart: how many of the answers below are offered when the question is asked of a player who is at the start (one who has not used Copilot yet, or is still on the first stage): the first three, so a to c
-         How they use Copilot at the moment, worded as the player would say it ("I use ..."): the "why" turns it round ("You said you use ..."). `cap` is the highest stage the answer allows; the first one skips every scenario about the stages (they would not know how to answer them) */
-      selfStart: 3,
+      /* How they use Copilot at the moment, in five steps from none to moving past the first pathway, worded as the player would say it ("I use ..."): the "why" turns it round ("You said you use ...").
+         Asked only of a player who has not used Copilot yet (a first check-in where "I haven't used Copilot yet" was ticked: only the answers marked `first`, the two at the low end) or who is still on the
+         first stage in a later check-in (all five, so they can say they have moved on; the answer last time is already chosen).
+         `cap` is the highest stage the answer allows (a ceiling: the ladder still decides the stage). `start` is the stage the questions begin at (a player who picks a higher answer is not asked what they
+         obviously know; if they do not know it the ladder goes down, if they do it goes up). `skip` skips every scenario about the stages (they would not know how to answer them).
+         `legacy` answers were offered by earlier versions and are never offered now: they are still valid in a saved check-in, and `into` is the answer they read as (it is chosen when the question is asked again). */
       self: [
-        { id: 'a', name: 'I\u2019m just getting started', cap: 0 },
-        { id: 'b', name: 'I mostly use Copilot Chat for questions and quick drafts', cap: 1 },
-        { id: 'c', name: 'I use Copilot in my Microsoft 365 apps and meetings', cap: 2 },
-        { id: 'd', name: 'I use Copilot for deeper research, analysis and multi-step work', cap: 3 },
-        { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4 }
+        { id: 's1', name: 'I haven\u2019t really used Copilot yet', cap: 0, start: 0, skip: true, first: true },
+        { id: 's2', name: 'I\u2019ve tried Copilot a few times, mostly asking it questions', cap: 1, start: 0, first: true },
+        { id: 's3', name: 'I use Copilot Chat regularly for everyday tasks like drafting, summarising and rewriting', cap: 2, start: 1 },
+        { id: 's4', name: 'I use Copilot inside Word, Outlook, Teams or Excel as part of my day', cap: 3, start: 1 },
+        { id: 's5', name: 'I\u2019m starting to build on Copilot, with my own prompts, saved prompts or simple agents', cap: 4, start: 2 },
+        { id: 'a', name: 'I\u2019m just getting started', cap: 0, start: 0, skip: true, legacy: true, into: 's1' },
+        { id: 'b', name: 'I mostly use Copilot Chat for questions and quick drafts', cap: 1, start: 0, legacy: true, into: 's3' },
+        { id: 'c', name: 'I use Copilot in my Microsoft 365 apps and meetings', cap: 2, start: 1, legacy: true, into: 's4' },
+        { id: 'd', name: 'I use Copilot for deeper research, analysis and multi-step work', cap: 3, start: 2, legacy: true, into: 's5' },
+        { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4, start: 2, legacy: true, into: 's5' }
       ],
       /* what they want most. `paths` are the learning pathways it points at (the packs weigh them), `sk` the skills (see below) the check-in leans towards when picking questions, `min` and `max` the caps
          it is offered between (so nobody just starting out is offered agents), and `work` the types of work it is always offered to. A goal is worded as an imperative that starts with a verb, because the

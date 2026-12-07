@@ -23,7 +23,6 @@
   const { html, flat, $, announce } = FD.u;
   const ui = FD.ui;
   const ORD = ['1st', '2nd', '3rd', '4th'];
-  const RANK_LABEL = ['Strongest', '2nd', '3rd', 'Weakest'];
   const MOVE_MS = 1000, HOLD_MS = 200; /* the cards travel for MOVE_MS and rest a moment in their places; then the answer arrives over about a second */
   const MARKS_AT = 380, MARK_STEP = 90, FOOT_GAP = 300, DONE_GAP = 280;
   const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
@@ -52,20 +51,21 @@
   /* ======================================================================== the answer, added to the stage */
   const stateOf = (res, sc) => (!sc ? 'shown' : res.exact ? 'exact' : res.solved ? 'solved' : 'miss');
   const HEAD = { exact: 'Perfect order!', solved: 'Strongest first, well done!', miss: 'Not this time, here is the right order', shown: 'Here is the right order' };
-  /* the headline block: the points for the round and what it was; a miss says why and that it went to Brush Up */
-  const headHtml = (res, sc, state) => html`<div class="pk-head-in"><div class="pk-head-row">${sc ? html`<span class="pl-pts pk-pts${res.points ? '' : ' is-none'}"><strong>+${res.points}</strong> points</span>` : ''}<h2 id="pk-reveal-h" class="pk-title" tabindex="-1">${HEAD[state]}</h2></div>${state === 'miss'
-      ? html`<p class="pk-brush">${icon('info', 18)}<span>${sc && sc.missReason === 'many' ? `${sc.wrong} prompts were out of place, so this puzzle was added to Brush Up.` : 'The strongest prompt wasn\u2019t first, so this puzzle was added to Brush Up.'}</span></p>` : ''}</div>`;
-  /* the bit that grows out of the bottom of one card: where the player put it, the drop-down arrow, and the panel the arrow opens */
+  /* the headline block: just the points for the round and what it was (nothing about Brush Up up here: the foot has the one Brush Up note) */
+  const headHtml = (res, sc, state) => html`<div class="pk-head-in"><div class="pk-head-row">${sc ? html`<span class="pl-pts pk-pts${res.points ? '' : ' is-none'}"><strong>+${res.points}</strong> points</span>` : ''}<h2 id="pk-reveal-h" class="pk-title" tabindex="-1">${HEAD[state]}</h2></div></div>`;
+  /* the bit that grows out of the bottom of one card: where the player put it, and under it the whole-width strip that opens the panel (the strip is ONE button: the mark, "You put this 2nd", and the arrow).
+     Hovering the card (a mouse or pen) opens the panel too; the panel holds the ingredients, why and the points for that place. The card is already in its TRUE place, so r + 1 is its position. */
+  const toggleLabel = (el, open) => `${el.dataset.put ? `You put this ${el.dataset.put}. ` : ''}${open ? 'Hide' : 'Show'} why this prompt is in position ${el.dataset.pos}`;
   const afterHtml = (scn, oi, r, p, w) => {
-    const o = scn.options[oi], ok = !!p && p.credit === 1;
+    const o = scn.options[oi], ok = !!p && p.credit === 1, put = p ? ORD[p.at - 1] : '';
     return html`<div class="pk-after"><div class="pk-after-in">
-        <div class="pk-mrow">${p
-          ? html`<span class="pk-mark is-${ok ? 'exact' : 'off'}">${icon(ok ? 'check' : 'x', 16)}You put this ${ORD[p.at - 1]}</span>`
-          : html`<span class="pk-rk r${r + 1}">${RANK_LABEL[r]}</span>`}<button type="button" class="pk-toggle" data-action="pk-toggle" aria-expanded="false" aria-controls="pk-panel-${oi}" data-rank="${ORD[r]}" aria-label="Show why this prompt ranks ${ORD[r]}" title="Why it ranks ${ORD[r]}">${icon('chevdown', 22)}</button></div>
-        <div class="pk-panel" id="pk-panel-${oi}" role="region" aria-label="Why this prompt ranks ${ORD[r]}"><div class="pk-panel-in">
-          <p class="pk-p-top"><span class="pk-rk r${r + 1}">${RANK_LABEL[r]}</span>${p ? html`<span class="pk-t-pts"><strong>+${n1(p.points)}</strong> of ${w[r]}</span>` : ''}</p>
+        <div class="pk-mrow"><button type="button" class="pk-toggle" data-action="pk-toggle" aria-expanded="false" aria-controls="pk-panel-${oi}" data-pos="${r + 1}" data-put="${put}" data-rank="${ORD[r]}" aria-label="${p ? `You put this ${put}. ` : ''}Show why this prompt is in position ${r + 1}">${p
+          ? html`<span class="pk-mark is-${ok ? 'exact' : 'off'}">${icon(ok ? 'check' : 'x', 16)}You put this ${put}</span>`
+          : html`<span class="pk-mark is-plain">See why it is here</span>`}<span class="pk-chev" aria-hidden="true">${icon('chevdown', 22)}</span></button></div>
+        <div class="pk-panel" id="pk-panel-${oi}" role="region" aria-label="Why this prompt is in position ${r + 1}"><div class="pk-panel-in">
           ${FD.quizUI.ingStrip(o.has)}
-          <p class="pk-t-why"><span class="sr-only">Why: </span>${o.why}</p></div></div></div></div>`;
+          <p class="pk-t-why"><span class="sr-only">Why: </span>${o.why}</p>
+          ${p ? html`<p class="pk-t-pts"><strong>+${n1(p.points)}</strong> of ${w[r]} points</p>` : ''}</div></div></div></div>`;
   };
 
   /* ======================================================================== mounting it */
@@ -197,9 +197,26 @@
       e.preventDefault(); shift(+c.dataset.oi, e.key === 'ArrowUp' ? -1 : 1);
     });
 
+    /* ---------- hovering a card in the answer opens its panel (a mouse or pen only; a click or tap pins it open, and a hover-opened one closes when the pointer leaves the card, panel included) ---------- */
+    const canHover = () => window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const cardToggle = (c) => (st.done && c ? $('.pk-after.is-in .pk-toggle', c) : null);
+    list.addEventListener('pointerover', (e) => {
+      if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || !canHover()) return;
+      const c = e.target.closest ? e.target.closest('.pk-card') : null;
+      if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+      const t = cardToggle(c); if (!t || c.dataset.shut || t.getAttribute('aria-expanded') === 'true') return;
+      clearTimeout(c._ht); c._ht = setTimeout(() => { if (cardToggle(c) && c.matches(':hover')) U.setPanel(t, true, 'hover'); }, 80);
+    });
+    list.addEventListener('pointerout', (e) => {
+      const c = e.target.closest ? e.target.closest('.pk-card') : null;
+      if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+      clearTimeout(c._ht); delete c.dataset.shut;
+      const t = $('.pk-toggle', c); if (t && t.dataset.mode === 'hover') U.setPanel(t, false, '');
+    });
+
     /* ---------- the answer ---------- */
     /* Everything the answer needs is put on the stage at once, folded away, and then opened step by step with CSS transitions (so the end state is always reached, even where a browser never runs them):
-       the labels and the Check button fold away and the headline opens, then each card's "You put this" row, then the way on, then the focus goes to the headline. */
+       the Check button folds away (the Strongest and Weakest labels stay) and the headline opens, then each card's "You put this" row, then the way on, then the focus goes to the headline. */
     function settle(res, out, fresh, noFocus, moved, animate) {
       st.done = true;
       if (drag) end(true);
@@ -228,7 +245,7 @@
       stage.insertBefore(head, $('.pk-end-top', stage));
       const foot = document.createElement('div');
       foot.className = 'pk-foot-wrap'; $('#pl-after', host).appendChild(foot);
-      const labels = [$('.pk-end-top', stage), $('.pk-end-bottom', stage), $('.pk-actions', stage)];
+      const labels = [$('.pk-actions', stage)]; /* the Strongest and Weakest labels stay: only the Check button folds away */
       labels.forEach((x) => { if (x) x.setAttribute('aria-hidden', 'true'); });
       const check = $('#pk-check', host); if (check) { check.disabled = true; check.tabIndex = -1; }
       void stage.offsetHeight; /* the folded-away start, so the opening below is a transition */
@@ -340,12 +357,20 @@
   ui.actions['pk-check'] = () => { const c = FD.quizUI.active; if (c && c.check) c.check(); };
   ui.actions['pk-up'] = (el) => { const c = FD.quizUI.active; if (c && c.shift) c.shift(+el.dataset.oi, -1); };
   ui.actions['pk-down'] = (el) => { const c = FD.quizUI.active; if (c && c.shift) c.shift(+el.dataset.oi, 1); };
-  /* the drop-down arrow under a card: opens and closes the panel with that prompt's ingredients, why and points */
-  ui.actions['pk-toggle'] = (el) => {
+  /* open or close the panel under a card. mode: 'hover' (it closes when the pointer leaves) or 'pin' (it stays until it is clicked again). aria-expanded always tells the truth. */
+  FD.quizUI.setPanel = (el, open, mode) => {
     const panel = document.getElementById(el.getAttribute('aria-controls')); if (!panel) return;
-    const open = el.getAttribute('aria-expanded') !== 'true', r = el.dataset.rank || '';
     el.setAttribute('aria-expanded', String(open));
-    el.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} why this prompt ranks ${r}`);
+    el.setAttribute('aria-label', toggleLabel(el, open));
+    el.dataset.mode = open ? (mode || 'pin') : '';
     panel.classList.toggle('is-open', open);
+  };
+  /* the whole strip under a card: a click opens the panel and keeps it open, closes a kept-open one (it stays shut until the pointer has left the card), and keeps a panel that hover opened */
+  ui.actions['pk-toggle'] = (el) => {
+    const card = el.closest('.pk-card'), open = el.getAttribute('aria-expanded') === 'true';
+    if (card) clearTimeout(card._ht);
+    if (open && el.dataset.mode === 'hover') { el.dataset.mode = 'pin'; return; }
+    if (open && card && card.matches(':hover')) card.dataset.shut = '1';
+    FD.quizUI.setPanel(el, !open, 'pin');
   };
 })();

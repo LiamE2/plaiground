@@ -33,6 +33,24 @@
 .demo-screen .suggest li { min-height: 40px; padding: .4rem .9rem; }
 .demo-screen .guess { padding: .5rem .9rem; }
 .demo-screen .chip-def { cursor: default; }
+/* the list of features opens in the flow under the field (as the game does on a phone) and pushes the guesses block down, so nothing is ever drawn over, or under, anything else */
+.demo-screen .guess-form { position: relative; z-index: 3; }
+.demo-screen .suggest { position: static; margin-top: .5rem; box-shadow: none; }
+/* Feature Hunt: the round on the left and Pip's Hints in a column on the right, as in the game; they stack when the frame is narrow (a phone) */
+.demo-view { container-type: inline-size; }
+.demo-hunt { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; align-items: start; }
+.demo-main { display: grid; gap: .6rem; min-width: 0; align-content: start; }
+.demo-side { min-width: 0; }
+.demo-side .extras { padding: .7rem .8rem; }
+.demo-side .extras-h { margin-bottom: .5rem; font-size: .95rem; }
+.demo-side .extras-list { gap: .4rem; }
+.demo-side .x-row { padding: .45rem .65rem; }
+.demo-side .x-lock { font-size: .82rem; }
+@container (min-width: 560px) {
+  .demo-hunt { grid-template-columns: minmax(0, 1fr) minmax(12.5rem, 15.5rem); gap: .8rem; }
+  /* the result fills the whole frame once the hints column has gone */
+  .demo-hunt:has(> .demo-side[hidden]) { grid-template-columns: minmax(0, 1fr); }
+}
 .demo-screen .empty { margin: 0; font-size: .92rem; }
 /* the guess box is drawn, not a real input: it shows a placeholder, the letters typed so far and a blinking caret */
 .demo-input { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-align: left; }

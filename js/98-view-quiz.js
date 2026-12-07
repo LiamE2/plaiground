@@ -65,7 +65,7 @@
   const optionList = (kind, scn, order, action) => html`<ul class="pl-options" aria-label="${KIND[kind].optionsLabel}">${order.map((oi, pos) => html`<li class="pl-item" id="pl-item-${oi}">
         <button type="button" class="pl-opt${kind === 'match' ? ' pl-opt-feat' : ''}" data-action="${action}" data-oi="${oi}" aria-describedby="pl-fb-${oi}"><span class="pl-letter" aria-hidden="true">${LETTERS[pos]}</span>${optionBody(kind, scn, oi, pos)}</button>
         <div class="pl-fb" id="pl-fb-${oi}" hidden></div></li>`)}</ul>`;
-  /* open the explanation under one option. nextPoints: what the next try is worth, shown under a weaker pick (0 = nothing to offer) */
+  /* open the explanation under one option. A weaker pick (or an option that was not picked) has its "About <feature>" link in the top right of the box. nextPoints (what the next try is worth) is no longer shown: the live region says it */
   function reveal(root, kind, scn, oi, state, nextPoints) {
     const K = KIND[kind], opt = scn.options[oi], item = $('#pl-item-' + oi, root), fb = $('#pl-fb-' + oi, root);
     if (!item || !fb) return;
@@ -74,13 +74,13 @@
     const head = state === 'best' ? html`${FD.icon('check', { size: 18 })}${K.headBest}` : state === 'wrong' ? html`${FD.icon('x', { size: 18 })}Not quite` : html`${FD.icon('info', { size: 18 })}${K.headOther}`;
     const f = kind === 'match' ? FD.lib.byId[opt.feature] : null;
     fb.hidden = false;
-    fb.innerHTML = flat(html`<p class="pl-fb-h">${head}</p><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}${f && !opt.best ? html`<p class="pl-about"><button class="btn btn-link btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></p>` : ''}${nextPoints ? html`<p class="pl-next-hint">${FD.icon('right', { size: 16 })}<span>Pick another ${K.optionWord} for <strong>${nextPoints} points</strong>.</span></p>` : ''}`);
+    fb.innerHTML = flat(html`<div class="pl-fb-top"><p class="pl-fb-h">${head}</p>${f && !opt.best ? html`<button class="pl-about" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}<span>About ${f.name}</span></button>` : ''}</div><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}`);
   }
-  /* what happened to Brush Up because of this answer (the same wording a Feature Hunt result uses) */
+  /* what happened to Brush Up because of this answer: the one note every game mode uses (a Feature Hunt result, the Daily result, Scenario Match, Prompt Pick). "added" is a per-puzzle callout with only "Packs" as a link */
   const reviewNote = (out) => {
     if (!out || !out.review) return '';
-    const text = { added: html`Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.`, stays: html`Still on your Brush Up list. Get it right next time and it comes off.`, cleared: html`Off your Brush Up list. Nicely done!` }[out.review];
-    return html`<p class="note ${out.review === 'cleared' ? 'c-green' : 'c-orange'} pl-note">${FD.icon(out.review === 'cleared' ? 'check' : 'refresh', { size: 18 })}<span>${text}</span></p>`;
+    const text = { added: html`Added to your Brush Up pack. Play it from <a href="#/packs">Packs</a> whenever you like.`, stays: html`Still on your Brush Up list. Get it right next time and it comes off.`, cleared: html`Off your Brush Up list. Nicely done!` }[out.review];
+    return html`<p class="note ${out.review === 'cleared' ? 'c-green' : 'c-orange'} pl-note brush-note" data-review="${out.review}">${FD.icon(out.review === 'cleared' ? 'check' : 'refresh', { size: 18 })}<span>${text}</span></p>`;
   };
   /* the panel shown once a question is answered. o.buttons: the buttons that carry on (Next round, Play again...), o.note: anything to say first,
      o.out: what recording the answer returned (for the Brush Up note) */
