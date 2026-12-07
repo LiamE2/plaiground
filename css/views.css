@@ -471,4 +471,28 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
   .play.is-typing .hint-card { position: sticky; top: calc(var(--header-h, 64px) + .4rem); z-index: 8; padding: .5rem .6rem; border-radius: var(--r-lg); background: #fff; box-shadow: var(--shadow-lg); }
   .play.is-typing .hint-pip { display: none; }
 }
-.home-spot-more { margin-top: 1rem; }
+/* the monthly spotlight on Home: a solid colour card like the Ways to play cards, with a white circle badge, a white progress track and white buttons */
+.spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.75rem; padding: 1.6rem 1.9rem; border-radius: var(--r-xl); background: var(--c); color: var(--c-ink); }
+.spot-card::after { content: ""; position: absolute; right: -60px; top: -70px; width: 210px; height: 210px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
+.spot-card > * { position: relative; z-index: 1; }
+.spot-ic { display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); text-align: center; line-height: 1.05; }
+.spot-ic small { font: 700 .72rem var(--font-head); letter-spacing: .06em; opacity: .75; }
+.spot-ic strong { font: 800 1.45rem var(--font-head); text-transform: uppercase; }
+.spot-body { min-width: 0; }
+.spot-card h3 { margin: .2rem 0 .3rem; color: inherit; font-size: 1.5rem; }
+.spot-blurb { margin: 0 0 .85rem; max-width: 60ch; font-size: .98rem; line-height: 1.5; }
+.spot-prog { max-width: 34rem; }
+.spot-bar { height: 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .85); overflow: hidden; }
+.spot-bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--navy); }
+.spot-meta { margin: .4rem 0 0; font-size: .88rem; }
+.spot-mix { opacity: .9; }
+.spot-actions { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; min-width: 11.5rem; }
+.spot-actions .btn { justify-content: center; }
+.spot-card .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
+.spot-card .btn-dark:hover { background: var(--navy); color: #fff; }
+.spot-card .btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
+.spot-card .btn-ghost:hover { background: #fff; color: var(--navy); border-color: #fff; }
+.spot-card .btn-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.spot-card a:focus-visible, .spot-card button:focus-visible { outline-color: var(--navy); }
+@media (max-width: 860px) { .spot-card { grid-template-columns: auto minmax(0, 1fr); } .spot-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .spot-actions .btn { flex: 1 1 auto; } }
+@media (max-width: 520px) { .spot-card { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.25rem; } .spot-ic { width: 68px; height: 68px; } .spot-ic strong { font-size: 1.2rem; } }

@@ -81,7 +81,7 @@
         <div class="jr-intro">
           <h2 id="jr-h">Your learning pathway</h2>
           ${taken
-            ? html`<p>You\u2019re on <strong>${now.name}</strong>. ${now.blurb}.${a && a.at ? html` <span class="muted">Last Knowledge Check-in: ${when(a.at)}.</span>` : ''}</p>`
+            ? html`<p>You\u2019re on <strong>${now.name}</strong>. ${now.blurb}.</p>`
             : html`<p>Take a Knowledge Check-in to find your place on the learning pathway. It\u2019s a short set of questions, and it tailors your puzzles and packs to you. Until then, everything starts at the beginning.</p>`}
         </div>
         <div class="jr-go"><a class="btn ${taken ? 'btn-ghost' : 'btn-primary'}" href="#/knowledge">${FD.icon('target', { size: 20 })}${taken ? 'Do a Knowledge Check-in' : 'Take your first Knowledge Check-in'}</a></div>
@@ -112,7 +112,6 @@
     const label = n > 1 ? `Your learning pathway over time, from ${name(first.stage)} on ${when(first.at)} to ${name(lastH.stage)} on ${when(lastH.at)}.` : `Your first Knowledge Check-in, on ${when(first.at)}, placed you on ${name(first.stage)}.`;
     return html`<svg class="tl-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label}">${FD.u.raw(grid + line + dots + xlabs)}</svg>
       ${wide ? '' : html`<ol class="tl-key" aria-hidden="true">${stages.map((pw, s) => html`<li class="c-${pw.color}"><span class="tl-key-n">${s + 1}</span>${pw.name}</li>`)}</ol>`}
-      <p class="muted small tl-note">${n > 1 ? 'Each dot is a Knowledge Check-in. The higher the dot, the further along the learning pathway it placed you.' : 'Your first Knowledge Check-in is the first dot. Check in again to watch your timeline grow.'}</p>
       <ol class="sr-only">${hist.map((h) => html`<li>${when(h.at)}: ${name(h.stage)}</li>`)}</ol>`;
   }
 

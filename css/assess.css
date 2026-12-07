@@ -45,14 +45,25 @@
 .kt-ar .ar-card.is-missed .ar-pn { background: transparent; border: 2px dashed var(--navy-50); color: var(--navy); }
 .kt-ar .ar-round > .ar-why { margin-top: .8rem; }
 .lp-cta { margin-bottom: 1.5rem; }
-/* a later check-in's experiences: each can be ticked, and says in words what the tick means. One used before always says "Tried before"; ticked, it also says "Look at this again" (a filled label with an arrow icon);
-   a new one, ticked, says "Tried since last time" (an outlined label with a tick). The labels for a ticked box are hidden until it is ticked. */
+/* a later check-in's experiences: one ticked in an earlier check-in stays ticked, in grey (.is-locked, a disabled and checked box that says "Already ticked": the words as well as the grey, so colour is never the
+   only cue); a new one is ticked in the normal way, with no label. A box under the list ("I'd like another look at something I've already tried", .kt-look) opens a list of the earlier ones to choose from.
+   When nothing new is left to tick, each experience says "Tried before" and, once ticked, "Look at this again" (a filled label with an arrow icon, hidden until it is ticked). */
 .kt-opt .kt-tag { margin-top: .1rem; }
-.kt-opt .kt-tag-again, .kt-opt .kt-tag-since { display: none; align-items: center; gap: .3rem; }
-.kt-opt.is-on .kt-tag-again, .kt-opt.is-on .kt-tag-since { display: inline-flex; }
-.kt-opt .kt-tag-again { border-color: var(--blue); background: var(--blue); color: #fff; }
-.kt-opt .kt-tag-since { border-color: var(--navy-75); color: var(--navy); }
+.kt-opt .kt-tag-again { display: none; align-items: center; gap: .3rem; border-color: var(--blue); background: var(--blue); color: #fff; }
+.kt-opt.is-on .kt-tag-again { display: inline-flex; }
 .kt-opt .kt-tag svg { flex: none; }
+.kt-opt.is-locked { opacity: 1; }
+.kt-opt.is-locked input { accent-color: var(--grey); }
+.kt-opt.is-locked .kt-tag-done { border-style: dashed; }
+html[data-theme="dark"] .kt-opt.is-locked, html[data-theme="dark"] .kt-opt.is-locked:hover { background: var(--d-well); border-color: var(--ctl-line); border-style: solid; box-shadow: none; }
+html[data-theme="dark"] .kt-opt.is-locked .kt-opt-line, html[data-theme="dark"] .kt-opt.is-locked .kt-opt-t strong, html[data-theme="dark"] .kt-opt.is-locked .kt-opt-t span { color: #AEB2D6; }
+.kt-look { margin-top: .9rem; }
+.kt-look-opt { min-height: 44px; }
+.kt-look-list { margin: .6rem 0 0 1.2rem; padding-left: 1rem; border-left: 3px solid var(--navy-10); }
+.kt-look-list[hidden] { display: none; }
+.kt-look-h { margin: 0 0 .5rem; font-weight: 700; }
+.kt-look .kt-opts { gap: .4rem; }
+.kt-look .kt-opt { min-height: 42px; padding: .4rem .9rem; }
 
 /* the goals question shows at most 8 compact options, so the whole question (heading, hint, options and the button) fits a desktop screen without scrolling */
 .kt-opts.is-goals { gap: .4rem; }

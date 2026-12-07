@@ -47,8 +47,10 @@
     if (next) next.addEventListener('click', () => show(i + 1));
     reel.addEventListener('pointerenter', () => { hold = true; }); reel.addEventListener('pointerleave', () => { hold = false; });
     reel.addEventListener('focusin', () => { hold = true; }); reel.addEventListener('focusout', () => { hold = false; });
-    if (!still) timer = setInterval(() => { if (!hold && !document.hidden) show(i + 1); }, 3800);
-    return () => { if (timer) clearInterval(timer); };
+    /* Feature Hunt (what is showing when Home opens) stays for a longer first stretch; after that every mode takes the same turn */
+    const TURN = 3800, FIRST = 8000, tick = () => { if (!hold && !document.hidden) show(i + 1); timer = setTimeout(tick, TURN); };
+    if (!still) timer = setTimeout(tick, FIRST);
+    return () => { if (timer) clearTimeout(timer); };
   }
 
   /* ---------- HOME ---------- */
@@ -141,8 +143,7 @@
 
           ${spotRow ? html`<section class="section home-spot" aria-labelledby="spot-h">
             <div class="section-head"><h2 id="spot-h">Monthly spotlight</h2></div>
-            <ul class="sp-list">${spotRow}</ul>
-            <div class="btn-row home-spot-more"><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Browse all packs</a></div>
+            ${spotRow}
           </section>` : html`<section class="section home-spot" aria-labelledby="spot-h"><div class="section-head"><h2 id="spot-h">Packs</h2></div><div class="btn-row"><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Browse all packs</a></div></section>`}        </div>`);
       return startReel(main);
     }

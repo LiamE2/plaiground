@@ -52,11 +52,27 @@
     const spots = (lib.themes || []).slice().sort((a, b) => a.year - b.year || a.month - b.month).map((t) => build({ id: spotId(t), kind: 'spot', name: t.title, blurb: t.blurb, color: t.color || 'blue', icon: 'sparkle', month: t.month, year: t.year, items: content(t, FD.data.themeFeatures(t)) }));
     return { spots };
   }
+  /* this month's spotlight as a Home card: built like the Ways to play cards (a solid colour card with a white circle badge and a decorative circle), not like the row in Packs */
+  function spotCard(pk, thisMonth) {
+    const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length, mon = monthName(pk.month);
+    return html`<article class="spot-card c-${pk.color}" aria-labelledby="hs-t">
+      <span class="spot-ic" aria-hidden="true"><small>${pk.year}</small><strong>${mon.slice(0, 3)}</strong></span>
+      <div class="spot-body">
+        <p class="mode-kick">${thisMonth ? 'This month' : `${mon} ${pk.year}`}</p>
+        <h3 id="hs-t">${pk.name}</h3>
+        <p class="spot-blurb">${pk.blurb}</p>
+        ${empty ? '' : html`<div class="spot-prog"><div class="spot-bar" role="progressbar" aria-label="${pk.name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pr.pct}"><span style="width:${pr.pct}%"></span></div>
+          <p class="spot-meta"><strong>${pr.count} of ${pr.total}</strong> completed<span class="spot-mix"> \u00B7 ${mixParts(pk).join(' + ')}</span></p></div>`}
+      </div>
+      <div class="spot-actions">${packButtons(pk, pr, empty)}${hasNews(monthKey(pk)) ? html`<button class="btn btn-link btn-sm spot-news" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}See updates<span class="sr-only"> for ${mon} (opens What\u2019s New)</span></button>` : ''}
+        <a class="btn btn-ghost btn-sm" href="#/packs">${FD.icon('package', { size: 16 })}Browse all packs</a></div>
+    </article>`;
+  }
   /* this month's spotlight as a row (the Home screen shows it): the one for the current month, or the latest one so far if this month has none. Nothing at all when there are no spotlights. */
   function homeSpot() {
     const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, spots = allPacks().spots.filter((s) => s.ids.length);
     const pk = spots.find((s) => s.year === y && s.month === m) || spots.filter((s) => s.year * 12 + s.month <= y * 12 + m).pop() || spots[0];
-    return pk ? spotRow(pk, pk.year === y && pk.month === m) : null;
+    return pk ? spotCard(pk, pk.year === y && pk.month === m) : null;
   }
   /* Brush Up is a pack made for you: the puzzles you missed, from all three game modes (see FD.scoring.lookItems): a Feature Hunt you missed, or a Scenario Match
      question you missed in three picks, or a Prompt Pick question you did not solve (the strongest prompt not first, or more than 2 prompts out of place). It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.

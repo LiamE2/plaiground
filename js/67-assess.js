@@ -86,8 +86,8 @@
 
   /* ---------- the questions ---------- */
   /* what a question looks like: the wording, whether it is one choice or several, and the options (in the order they are written, before they are shuffled). In a later check-in an experience that an earlier
-     check-in already had is marked `prev` (it is shown with a "Tried before" label): it can be ticked again, which asks for another look at it. When every experience is `prev` the question is about that
-     alone (`again`: "Is there anything you would like to look at again?"). */
+     check-in already had is marked `prev` (the screen shows it ticked and greyed, and offers it separately for another look: an answer that holds a `prev` id asks for another look at it, which is the same data as ever).
+     When every experience is `prev` the question is about that alone (`again`: "Do you want to relook at any specific Copilot experiences again?"). */
   function spec(qid, S) {
     const A = cfg();
     if (qid === 'exp' || qid === 'self' || qid === 'goals') {

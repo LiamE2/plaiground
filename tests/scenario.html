@@ -178,8 +178,8 @@
      &stage=0..4 picks the player: the Copilot experiences they have used and how they use it at the moment (0 has never used Copilot, so there are no scenarios; 4 builds agents; the default is 2), or choose the answers yourself with
      &tried=chat,word &self=c &goals=meetings,time (&never=1: "I haven't used Copilot yet", and just getting started unless &self= says otherwise). &how=best|worst|mixed is how the knowledge questions are answered (the default is best; mixed gets every other one wrong).
      &work=it,lead (a comma list of kinds of work: write, present, data, research, lead, support, field, build, it, champion) sets the player's work first (it switches the Governance & Security pathway on; the default is lead). &second=1 records an earlier check-in first that put the player on stage 1 (&second=3: stage 3), so this is a later
-     one: its experiences question marks the earlier ones "Tried before" (they are not ticked or locked; a ticked one gets "Look at this again", a new one "Tried since last time"); unless &tried= says otherwise the scene ticks only new ones. Its how-do-you-use-Copilot question opens with the earlier answer already chosen (and tagged 'Your answer last time'); the scene still answers it explicitly.
-     &tick=word,teams-meet ticks those choices, &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
+     one: its experiences question shows the earlier ones already ticked, in grey and locked (tagged "Already ticked"), with a box under the list, "I'd like another look at something I've already tried" (see &look=); unless &tried= says otherwise the scene ticks only new ones. Its how-do-you-use-Copilot question opens with the earlier answer already chosen (and tagged 'Your answer last time'); the scene still answers it explicitly.
+     &tick=word,teams-meet ticks those choices (a locked one is skipped), &look=1 ticks the "another look" box of a later check-in's experiences question to show its list (&look=word,chat also picks those from the list), &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
   const ktBank = {}; FD.assessBank.forEach((x) => { ktBank[x.id] = x; });
   const KT_LETTERS = 'abcdefghijkl';
   /* what a believable player at each stage says: the experiences they have used (the highest one is what lets them reach the stage), how they use Copilot at the moment, and what they want most */
@@ -249,6 +249,7 @@
       await sleep(400);
     }
     if (p.get('tick')) { for (const v of list('tick', '')) await val(v); }
+    if (p.get('look')) { const lk = q('#kt-look-on'); if (lk) { lk.click(); await sleep(120); for (const v of list('look', '')) { const b = q('input[name="kt-again"][value="' + v + '"]'); if (b) b.click(); await sleep(80); } } }
     if (p.get('mark') === 'best') { for (const o of E.best(cur())) await val(o); } else if (p.get('mark')) { q('input[name="kt-v"]').click(); await sleep(150); }
     if (step === 'done') { await sleep(900); D().querySelectorAll('dialog[open] [data-close]').forEach((b) => b.click()); await sleep(300); W.scrollTo(0, 0); }
     /* &review=1 opens Review your answers on the result page (with &how=mixed it shows right and wrong answers) */

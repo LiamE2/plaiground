@@ -19,7 +19,7 @@
   const KIND = {
     prompt: {
       name: 'Prompt Pick', route: '#/prompts', icon: 'flask', prefs: 'promptLab' /* the saved key keeps its old name so players' remembered choices carry over */, cfg: 'promptPick',
-      QUESTION: 'Order the prompts', optionsLabel: 'The four prompts', optionWord: 'prompt',
+      QUESTION: 'Put the prompts in order', optionsLabel: 'The four prompts', optionWord: 'prompt',
       first: 'Perfect order!', plus: 'Found it', headBest: 'The strongest prompt', headOther: 'Why this one is weaker', recapTitle: 'The prompts worth keeping',
       priText: 'Prioritise prompts I haven\u2019t met yet'
     },
@@ -90,7 +90,6 @@
     return html`
       <section class="card pl-win ${it.tries === 1 ? 'is-first' : ''}" aria-labelledby="pl-win-h">
         <div class="pl-win-top"><span class="pl-pts"><strong>+${it.points}</strong> points</span><h2 id="pl-win-h">${heading}</h2></div>
-        ${kind === 'prompt' && scn.tip ? html`<p class="pl-tip">${FD.icon('bulb', { size: 20 })}<span><strong>The takeaway:</strong> ${scn.tip}</span></p>` : ''}
         ${o.note || ''}${reviewNote(o.out)}
         <div class="btn-row">
           ${o.buttons || ''}
@@ -107,7 +106,6 @@
     return html`
       <section class="card pl-win is-miss" aria-labelledby="pl-win-h">
         <div class="pl-win-top"><span class="pl-pts is-none"><strong>0</strong> points</span><h2 id="pl-win-h">${heading}</h2></div>
-        ${kind === 'prompt' && scn.tip ? html`<p class="pl-tip">${FD.icon('bulb', { size: 20 })}<span><strong>The takeaway:</strong> ${scn.tip}</span></p>` : ''}
         ${o.note || ''}${reviewNote(o.out)}
         <div class="btn-row">
           ${o.buttons || ''}
@@ -518,7 +516,6 @@
         <p class="met-help">${FD.icon('info', { size: 18 })}${isPrompt ? 'Here\u2019s the strongest prompt from each round. Copy one and try it in Copilot with your own details.' : 'Here\u2019s the feature that best matched each scenario and how it helps. Select About to learn more in the Feature Library.'}</p>
         <ol class="pl-recap-list">${items.map(recapItem)}</ol>
       </section>
-      ${isPrompt && P.learn ? html`<p class="pl-learn"><a class="btn btn-link" href="${P.learn.url}" target="_blank" rel="noopener noreferrer" data-action="doc-open" data-native>${P.learn.label}${FD.icon('external', { size: 16 })}<span class="sr-only"> (opens in a new tab)</span></a></p>` : ''}
       <div class="btn-row"><button class="btn btn-primary" type="button" data-action="pl-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="pl-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a></div>
     </section></div>`);
     ui.scrollTop(); focusHead(lab.main);

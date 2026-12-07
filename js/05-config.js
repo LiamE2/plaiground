@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.9',
+    version: '1.8.10',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -102,15 +102,17 @@
          `goals` is asked in every check-in, with nothing ticked, and earlier goals never carry over) */
       ask: {
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once.' },
-        expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. You can also tick something you\u2019ve used before if you\u2019d like another look at it. Or choose nothing new.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
-        expAgain: { q: 'Is there anything you would like to look at again?', hint: 'Tick anything you would like another look at, or choose none.' },
+        expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. What you ticked before stays ticked, in grey. Or choose nothing new. To ask for another look at something you\u2019ve tried before, use the box under the list.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
+        expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
+        expLook: { box: 'I\u2019d like another look at something I\u2019ve already tried', which: 'Which ones would you like another look at?', none: 'Choose which ones you\u2019d like another look at, or untick the box.' },
         self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
       /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the one that has nothing new left to tick */
       none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new for now', again: 'No, nothing for now' },
-      /* the small labels on the experiences in a later check-in: `before` on one ticked in an earlier check-in (always shown), `again` once it is ticked again (an extra look at it), and `since` on a new one once it is ticked */
-      tags: { before: 'Tried before', again: 'Look at this again', since: 'Tried since last time', last: 'Your answer last time' },
+      /* the small labels in a later check-in: `done` on an experience ticked in an earlier check-in (it stays ticked, in grey, and cannot be changed; `doneSr` completes it for a screen reader), and, when nothing new is left to
+         tick, `before` on each experience and `again` once it is ticked (an extra look at it). A new tick has no label. `last` marks the answer given last time to how the player uses Copilot */
+      tags: { done: 'Already ticked', doneSr: ' in an earlier check-in', before: 'Tried before', again: 'Look at this again', last: 'Your answer last time' },
       /* The Copilot experiences: just the biggest ones, in one plain list in this order. There are at most 7, so that with the choice above the question never has more than 8 options.
          `gate` is what the experience is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
          (the packs count those as half met: still worth a look, but after the ones with nothing ticked near them), which is how the packs tell what the player has not met. `say` is a short phrase for the name,

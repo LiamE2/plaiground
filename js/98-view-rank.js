@@ -41,8 +41,8 @@
         </span></li>`;
   };
   const stageHtml = (scn, live, start) => html`<section class="card pk-rank" id="pk-stage" data-moving="false" aria-labelledby="pk-rank-h">
-      <h2 id="pk-rank-h" class="pk-h">Put the prompts in order, from strongest to weakest.</h2>
-      <p class="pk-help" id="pk-help">Drag a prompt by its handle, or use its Move up and Move down buttons. On a keyboard, press Alt with the Up or Down arrow on a prompt.</p>
+      <h2 id="pk-rank-h" class="pk-h">Drag the strongest prompt to the top and the weakest to the bottom.</h2>
+      <p class="sr-only" id="pk-help">Use each prompt's Move up and Move down buttons, or press Alt with the Up or Down arrow on a prompt.</p>
       <p class="pk-end pk-end-top" aria-hidden="true"><span class="pk-pill is-top">${icon('up', 16)}Strongest</span></p>
       <ol class="pk-list" id="pk-list" aria-label="The four prompts, strongest first" aria-describedby="pk-help">${live.map((oi, k) => cardHtml(scn, oi, start, k))}</ol>
       <p class="pk-end pk-end-bottom" aria-hidden="true"><span class="pk-pill is-bottom">${icon('down', 16)}Weakest</span></p>
@@ -89,8 +89,6 @@
         <p class="pk-lede">${lede}</p>
         <ol class="pk-true" aria-label="The prompts from strongest to weakest">${items}</ol>
         ${sum}
-        ${scn.tip ? html`<p class="pl-tip">${icon('bulb', 20)}<span><strong>The takeaway:</strong> ${scn.tip}</span></p>` : ''}
-        <p class="pk-links"><button class="btn btn-link btn-sm" type="button" data-action="pl-recipe">${icon('bulb', 16)}What makes a good prompt?</button>${P.learn ? html`<a class="btn btn-link btn-sm" href="${P.learn.url}" target="_blank" rel="noopener noreferrer" data-action="doc-open" data-native>${P.learn.label}${icon('external', 16)}<span class="sr-only"> (opens in a new tab)</span></a>` : ''}</p>
       </section>`;
   }
 

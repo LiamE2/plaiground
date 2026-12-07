@@ -132,8 +132,8 @@
               ${first
                 ? li('user', 'About your Copilot use.', 'Which Copilot experiences you\u2019ve tried, how you use Copilot at the moment, and what you want most from it. Just pick your answers, there\u2019s nothing to type.')
                 : everyTried
-                  ? li('refresh', 'Anything to look at again?', 'You\u2019ve ticked every Copilot experience already, so tick any you\u2019d like another look at, or choose none. Then say what you want most from Copilot now.')
-                  : li('refresh', 'What\u2019s new since last time.', 'Tick any new Copilot experiences you\u2019ve tried, or choose nothing new. You can also tick one you\u2019ve used before if you\u2019d like another look at it. Then say what you want most from Copilot now.')}
+                  ? li('refresh', 'Anything to relook at?', 'You\u2019ve ticked every Copilot experience already, so tick any you\u2019d like another look at, or choose none. Then say what you want most from Copilot now.')
+                  : li('refresh', 'What\u2019s new since last time.', 'Tick any new Copilot experiences you\u2019ve tried, or choose nothing new. What you ticked before stays ticked, and you can ask for another look at any of it. Then say what you want most from Copilot now.')}
               ${li('target', 'It follows your answers.', first
                 ? `Just getting started? There are no scenarios to answer. Further along? You\u2019ll get a few scenarios on each pathway, until I can see where you are.${gov}`
                 : `I\u2019ll start with ${now.name} to see you still know it, then try the pathways above it to find where you are now. The more you\u2019ve moved on, the more questions there are.${gov}`)}
@@ -156,17 +156,24 @@
         if (!d) { finish(); return; }
         const multi = d.type === 'multi', pre = d.pick || [], scenario = d.kind === 'scenario', plain = d.sentences, later = d.id === 'exp' && !d.first, T = A().tags;
         const none = d.opts.find((o) => o.exclusive);
+        /* a later check-in's experiences: what an earlier check-in had ticked stays ticked, in grey, and cannot be changed (it records what the player has tried); a separate box under the list, "I'd like another look at
+           something I've already tried", opens that same set to choose from, one by one, for another look. When nothing new is left to tick (`d.again`) there is nothing to lock: every experience is offered for another look. */
+        const locks = later && !d.again, olds = d.opts.filter((o) => o.prev), look = locks && olds.length > 0, L = A().ask.expLook;
         shown = Math.max(shown, d.progress || 0);
         const pct = Math.round(shown * 100);
-        const option = (o) => {
-          const on = pre.includes(o.id);
-          /* a later check-in's experiences each carry words for what ticking them means (colour is never the only cue): one used before says "Tried before" and, once ticked, "Look at this again"; a new one, once ticked, says "Tried since last time" */
-          const label = o.last ? html` <span class="kt-tag kt-tag-last">${T.last}</span>` : !later || o.exclusive ? '' : o.prev
-            ? html` <span class="kt-tag kt-tag-before">${T.before}</span><span class="kt-tag kt-tag-again">${FD.icon('refresh', { size: 13 })}${T.again}</span>`
-            : html`<span class="kt-tag kt-tag-since">${FD.icon('check', { size: 13 })}${T.since}</span>`;
-          return html`<label class="kt-opt${on ? ' is-on' : ''}${o.prev ? ' is-prev' : ''}${o.exclusive ? ' is-none' : ''}"><input type="${multi ? 'checkbox' : 'radio'}" name="kt-v" value="${o.id}"${attrs({ checked: on, 'data-prev': o.prev ? '1' : false, 'data-exclusive': o.exclusive ? '1' : false })} aria-describedby="kt-hint"><span class="kt-opt-t">${plain ? html`<span class="kt-opt-line">${o.name}${label}</span>` : html`<strong>${o.name}${label}</strong>${o.text ? html`<span>${o.text}</span>` : ''}`}</span></label>`;
+        const option = (o, name, locked) => {
+          const on = locked || pre.includes(o.id);
+          /* colour is never the only cue: a locked one says "Already ticked" (and for a screen reader "in an earlier check-in"); when everything was ticked before, each says "Tried before" and, once ticked, "Look at this again" */
+          const label = o.last ? html` <span class="kt-tag kt-tag-last">${T.last}</span>` : locked ? html` <span class="kt-tag kt-tag-done">${T.done}<span class="sr-only">${T.doneSr}</span></span>` : !later || o.exclusive || !o.prev ? ''
+            : html` <span class="kt-tag kt-tag-before">${T.before}</span><span class="kt-tag kt-tag-again">${FD.icon('refresh', { size: 13 })}${T.again}</span>`;
+          return html`<label class="kt-opt${on && !locked ? ' is-on' : ''}${o.prev ? ' is-prev' : ''}${locked ? ' is-locked' : ''}${o.exclusive ? ' is-none' : ''}"><input type="${multi ? 'checkbox' : 'radio'}" name="${name || 'kt-v'}" value="${o.id}"${attrs({ checked: on, disabled: locked, 'data-locked': locked ? '1' : false, 'data-prev': o.prev ? '1' : false, 'data-exclusive': o.exclusive ? '1' : false })} aria-describedby="kt-hint"><span class="kt-opt-t">${plain ? html`<span class="kt-opt-line">${o.name}${label}</span>` : html`<strong>${o.name}${label}</strong>${o.text ? html`<span>${o.text}</span>` : ''}`}</span></label>`;
         };
-        const list = html`<div class="kt-opts${plain ? ' is-sentences' : d.id === 'exp' ? ' is-compact' : ''}${d.id === 'goals' ? ' is-goals' : ''}">${d.opts.map(option)}</div>`;
+        const list = html`<div class="kt-opts${plain ? ' is-sentences' : d.id === 'exp' ? ' is-compact' : ''}${d.id === 'goals' ? ' is-goals' : ''}">${d.opts.map((o) => option(o, 'kt-v', locks && o.prev))}</div>`;
+        const lookOn = look && olds.some((o) => pre.includes(o.id));
+        const lookBox = !look ? '' : html`<div class="kt-look" id="kt-look">
+                <label class="kt-opt kt-look-opt${lookOn ? ' is-on' : ''}"><input type="checkbox" id="kt-look-on" value="look" aria-controls="kt-look-list"${attrs({ checked: lookOn })}><span class="kt-opt-t"><span class="kt-opt-line">${L.box}</span></span></label>
+                <div class="kt-look-list" id="kt-look-list" role="group" aria-labelledby="kt-look-h"${attrs({ hidden: !lookOn })}><p class="kt-hint kt-look-h" id="kt-look-h">${L.which}</p><div class="kt-opts is-compact">${olds.map((o) => option(Object.assign({}, o, { prev: false, text: '' }), 'kt-again', false))}</div></div>
+              </div>`;
         const kind = KIND[d.topic] || KIND.about;
         put(html`<div class="kt-prog" id="kt-prog"><p class="kt-prog-n" id="kt-n">Question ${d.n}</p><div class="kt-bar" role="progressbar" aria-label="How far through the check-in you are (an estimate)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="About ${pct} percent of the way through"><i style="width:${Math.max(4, pct)}%"></i></div></div>
           <form class="card kt-card" id="kt-form" novalidate aria-labelledby="kt-q">
@@ -175,19 +182,25 @@
               <legend class="kt-q" id="kt-q">${keep(d.q)}</legend>
               <p class="kt-hint" id="kt-hint">${keep(d.hint)}</p>
               ${list}
+              ${lookBox}
               <p class="kt-msg" id="kt-msg" role="alert"></p>
             </fieldset>
             <div class="btn-row kt-actions">${d.n > 1 ? html`<button class="btn btn-ghost" type="button" data-action="kt-back" id="kt-back">Back</button>` : ''}${scenario ? html`<button class="btn btn-ghost" type="button" data-action="kt-unsure" id="kt-unsure">I\u2019m not sure</button>` : ''}<button class="btn btn-primary" type="submit" id="kt-next">${d.last ? 'Finish' : d.optional ? 'Skip' : 'Next'}</button></div>
           </form>`, '#kt-q');
         S().setActive('assess', run);
         const form = $('#kt-form', main), msg = $('#kt-msg', main), nextBtn = $('#kt-next', main);
-        const boxes = () => Array.from(form.querySelectorAll('input[name="kt-v"]'));
+        const boxes = () => Array.from(form.querySelectorAll('input[name="kt-v"]')).filter((b) => !b.dataset.locked);
+        const looks = () => Array.from(form.querySelectorAll('input[name="kt-again"]')), lookToggle = $('#kt-look-on', form), lookList = $('#kt-look-list', form);
         const live = boxes;
-        /* the choices on screen: a box is ticked or not, one that stands alone ("I haven't used Copilot yet", "Nothing new for now") clears the rest, and a limit (up to 3 goals) switches the others off.
-           An optional question says Skip until something is chosen. */
+        /* the choices on screen: a box is ticked or not (one that was locked is not a choice), one that stands alone ("I haven't used Copilot yet", "Nothing new for now") clears the rest (the "another look" box too), any other
+           tick clears it, and a limit (up to 3 goals) switches the others off. The "another look" box shows its own list while it is ticked, and unticking it clears that list. An optional question says Skip until something is chosen. */
         const refresh = (changed) => {
-          if (multi && changed && changed.checked) boxes().forEach((b) => { if (b !== changed && (changed.dataset.exclusive || b.dataset.exclusive)) b.checked = false; });
-          boxes().forEach((b) => b.closest('.kt-opt').classList.toggle('is-on', b.checked));
+          if (multi && changed && changed.checked) {
+            const alone = boxes().find((b) => b.dataset.exclusive);
+            if (changed.dataset.exclusive) { boxes().forEach((b) => { if (b !== changed) b.checked = false; }); if (lookToggle) lookToggle.checked = false; } else if (alone) alone.checked = false;
+          }
+          if (lookToggle) { if (!lookToggle.checked) looks().forEach((b) => { b.checked = false; }); lookList.hidden = !lookToggle.checked; }
+          boxes().concat(looks(), lookToggle ? [lookToggle] : []).forEach((b) => b.closest('.kt-opt').classList.toggle('is-on', b.checked));
           if (d.max) { const full = live().filter((b) => b.checked).length >= d.max; live().forEach((b) => { b.disabled = full && !b.checked; b.closest('.kt-opt').classList.toggle('is-off', b.disabled); }); }
           if (d.optional && !d.last) nextBtn.textContent = live().some((b) => b.checked) ? 'Next' : 'Skip';
         };
@@ -196,7 +209,9 @@
         let sent = false;
         const go = () => {
           if (sent) return;
-          const r = E2.answer(run, live().filter((b) => b.checked).map((b) => b.value), false);
+          const ids = live().filter((b) => b.checked).map((b) => b.value), more = looks().filter((b) => b.checked).map((b) => b.value);
+          if (lookToggle && lookToggle.checked && !more.length) { msg.textContent = L.none; return; }
+          const r = E2.answer(run, ids.concat(more), false);
           if (r.error) {
             msg.textContent = r.error === 'many' && d.max ? `Choose up to ${d.max}.` : d.id === 'exp' && none ? (later ? `Tick something, or choose \u201C${none.name}\u201D, to carry on.` : `Tick at least one, or choose \u201C${none.name}\u201D, to carry on.`) : multi ? 'Choose at least one to carry on.' : 'Choose the one that fits best to carry on.';
             return;
