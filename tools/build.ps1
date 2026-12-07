@@ -6,7 +6,8 @@
   What it does
    1. Validates data\features.json (schema, hints, links, duplicates, a learning pathway for every feature), data\changelog.json, data\daily.json (the Daily
       Challenge plan: real weekday dates, puzzles that exist, no repeats too close together, how many days ahead are planned),
-      data\prompts.json (the Prompt Pick scenarios: four prompts each, exactly one best, honest ingredient tags) and data\scenarios.json
+      data\prompts.json (the Prompt Pick scenarios: four prompts each, exactly one best with all four ingredients, and three wrong ones with four (fake info), three and two
+      ingredients, honestly tagged and all of a similar length to the best prompt) and data\scenarios.json
       (the Scenario Match scenarios, which are also each feature's example scenarios: a first-person need, how Copilot helps, three
       other features that look plausible), and prints a friendly report.
    2. Writes data\features.js, data\changelog.js, data\daily.js, data\prompts.js and data\scenarios.js (script mirrors so the game also works when opened straight from a folder).
@@ -239,7 +240,7 @@ if (-not (Test-Path $plPath)) {
     foreach ($need in 'goal', 'context', 'source', 'expectations') { if ($ingIds -notcontains $need) { $plErrors.Add("'ingredients' needs an entry with the id '$need' (the four are goal, context, source and expectations)") } }
     foreach ($g in @(L $pl.ingredients)) { if (-not $g.name) { $plErrors.Add("the ingredient '$($g.id)' needs a name") } }
     if ($pl.learnMore -and $pl.learnMore.url -and "$($pl.learnMore.url)" -notmatch '^https://') { $plErrors.Add("learnMore.url must be an https link") }
-    $plSeen = @{}; $plApps = @{}; $n = 0
+    $plSeen = @{}; $plApps = @{}; $n = 0; $plShapeOk = 0; $plWordsOk = 0; $plFloorOk = 0; $plBlendOk = 0; $plBlendN = 0; $plMaxOk = 0; $plBestN = 0; $plMinRatio = 99.0; $plMinRatioAt = ""; $plMinWords = 9999
     foreach ($s in @(L $pl.scenarios)) {
       $n++; $at = "scenario $n"; if ($s.id) { $at += " ($($s.id))" }
       if (-not $s.id -or "$($s.id)" -notmatch '^[a-z0-9-]{3,60}$') { $plErrors.Add("${at}: the id must be 3 to 60 lowercase letters, numbers or dashes, like missed-meeting-recap"); continue }
@@ -267,16 +268,44 @@ if (-not (Test-Path $plPath)) {
         foreach ($h in @(L $o.has)) { if ($ingIds -notcontains "$h") { $plErrors.Add("${at}, prompt ${oi}: '$h' is not one of the ingredients ($($ingIds -join ', '))") } }
       }
       if ($bestOpts.Count -eq 1) {
-        $most = (@($opts | Where-Object { $_.best -ne $true } | ForEach-Object { @(L $_.has).Count }) | Measure-Object -Maximum).Maximum
-        if (@(L $bestOpts[0].has).Count -le $most) { $plWarns.Add("${at}: the best prompt should have more ingredients than the others, otherwise the lesson is muddy") }
+        $plBestN++
         $bestHas = @(L $bestOpts[0].has)
-        foreach ($need in 'goal', 'context', 'source', 'expectations') { if ($bestHas -notcontains $need) { $plErrors.Add("${at}: the best prompt must use all four ingredients (it is missing '$need')") } }
-        $bestLen = "$($bestOpts[0].text)".Length
-        $alike = @($opts | Where-Object { $_.best -ne $true -and "$($_.text)".Length -ge ($bestLen * 0.8) -and "$($_.text)".Length -le ($bestLen * 1.2) })
-        if ($alike.Count -eq 0) { $plWarns.Add("${at}: no wrong prompt is about as long as the best one (within 20 percent), so the length gives the answer away") }
+        $bestOk = $true
+        foreach ($need in 'goal', 'context', 'source', 'expectations') { if ($bestHas -notcontains $need) { $plErrors.Add("${at}: the best prompt must use all four ingredients (it is missing '$need')"); $bestOk = $false } }
+        $bestWords = @("$($bestOpts[0].text)" -split '\s+' | Where-Object { $_ }).Count
+        $wrong = @($opts | Where-Object { $_.best -ne $true })
+        # the three wrong prompts: one with all four ingredients (but fake or weaker information), one with three and one with two
+        $shapeCounts = @($wrong | ForEach-Object { @(L $_.has | Select-Object -Unique).Count } | Sort-Object -Descending)
+        $shapeOk = $bestOk -and (($shapeCounts -join ',') -eq '4,3,2')
+        if (($shapeCounts -join ',') -ne '4,3,2') { $plErrors.Add("${at}: the three wrong prompts must have exactly 4, 3 and 2 ingredients (one of each); they have $($shapeCounts -join ', ')") }
+        if ($shapeOk) { $plShapeOk++ }
+        $wordsOk = $true; $floorOk = $true; $blendOk = $true; $maxOk = $true
+        $wi = 0
+        foreach ($o in $opts) {
+          $wi++
+          if ($o.best -eq $true) { continue }
+          $ow = @("$($o.text)" -split '\s+' | Where-Object { $_ }).Count
+          $ratio = $ow / [math]::Max(1, $bestWords)
+          if ($ow -lt $plMinWords) { $plMinWords = $ow }
+          if ($ratio -lt $plMinRatio) { $plMinRatio = $ratio; $plMinRatioAt = "${at}, prompt ${wi}" }
+          if ($ow -lt 12) { $plErrors.Add("${at}, prompt ${wi}: a wrong prompt needs at least 12 words (it has $ow), or its length gives the answer away"); $wordsOk = $false }
+          if ($ratio -lt 0.6) { $plErrors.Add("${at}, prompt ${wi}: this wrong prompt is $ow words against $bestWords for the best one ($([math]::Round($ratio * 100)) percent); it must be at least 60 percent as long, so the length doesn't give the answer away"); $floorOk = $false }
+          elseif ($bestWords -ge 30 -and $ratio -lt 0.7) { $plWarns.Add("${at}, prompt ${wi}: this wrong prompt is $ow words against $bestWords for the best one ($([math]::Round($ratio * 100)) percent); when the best prompt is 30 words or more, aim for at least 70 percent"); $blendOk = $false }
+          if ($ratio -gt 1.4) { $plWarns.Add("${at}, prompt ${wi}: this wrong prompt is $ow words against $bestWords for the best one ($([math]::Round($ratio * 100)) percent); aim for no more than 140 percent"); $maxOk = $false }
+        }
+        if ($wordsOk) { $plWordsOk++ }
+        if ($floorOk) { $plFloorOk++ }
+        if ($bestWords -ge 30) { $plBlendN++; if ($blendOk) { $plBlendOk++ } }
+        if ($maxOk) { $plMaxOk++ }
       }
     }
     Write-Host ("   {0} scenarios across {1} apps (a Prompt Pick game plays up to 10 of them)" -f $plSeen.Count, $plApps.Count)
+    if ($plBestN) {
+      Write-Host ("   {0}/{1} scenarios: best has all four ingredients and the wrong ones have 4, 3 and 2" -f $plShapeOk, $plSeen.Count)
+      Write-Host ("   {0}/{1} scenarios: every wrong prompt has at least 12 words (shortest: {2} words)" -f $plWordsOk, $plSeen.Count, $plMinWords)
+      Write-Host ("   {0}/{1} scenarios: every wrong prompt is at least 60 percent as long as the best one; {2}/{3} where the best is 30+ words reach 70 percent; {4}/{1} stay within 140 percent" -f $plFloorOk, $plSeen.Count, $plBlendOk, $plBlendN, $plMaxOk)
+      Write-Host ("   shortest wrong prompt: {0} percent of its best prompt ({1})" -f [math]::Round($plMinRatio * 100), $plMinRatioAt)
+    }
     if ($plSeen.Count -lt 12) { $plWarns.Add("only $($plSeen.Count) scenarios: players will see repeats quickly (aim for 30 or more)") }
     $plErrors | ForEach-Object { Write-Host "   ERROR: $_" -ForegroundColor Red }
     $plWarns | ForEach-Object { Write-Host "   warn: $_" -ForegroundColor Yellow }

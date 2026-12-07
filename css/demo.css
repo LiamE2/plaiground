@@ -5,8 +5,10 @@
 /* ---------- the stage: a small mock screen, Pip's caption under it, and the controls ---------- */
 /* the wash and the tint are the brand blue (#165AF1) at 8% and 11%, written as rgba() so a contrast checker reads their real alpha; they sit on a light or a dark card alike */
 .demo-stage { --demo-wash: rgba(22, 90, 241, .08); --demo-tint: rgba(22, 90, 241, .11); --demo-veil: rgba(255, 255, 255, .8); display: grid; gap: .65rem; min-width: 0; color: var(--navy); text-align: left; }
-/* the frame and, on top of it, the Start / Watch again layer share one grid cell */
-.demo-view, .demo-cover { grid-area: 1 / 1; }
+/* the frame and, on top of it, the Start / Watch again layer share one grid cell; Pip's box (the steps) comes first, above the frame, and the controls last */
+.demo-say { grid-area: 1 / 1; }
+.demo-view, .demo-cover { grid-area: 2 / 1; }
+.demo-bar { grid-area: 3 / 1; }
 .demo-view { position: relative; overflow: hidden; height: clamp(15rem, 43vh, 26rem); border: 2px solid var(--line); border-radius: var(--r-lg); background: var(--demo-wash); overscroll-behavior: contain; }
 .demo-screen { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; align-content: start; padding: .85rem 1rem 1.1rem; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .demo-screen [hidden] { display: none !important; }
@@ -137,17 +139,27 @@ dialog.dlg-tour.is-stage .tour-pip { display: none; }
 dialog.dlg-tour.is-stage .tour-main, dialog.dlg-tour.is-stage .tour-foot { flex: none; }
 .tour-stage { flex: 1 1 auto; min-width: 0; min-height: 0; margin: 1px -8px -2px; padding: 6px 8px 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .tour-stage[hidden] { display: none; }
+/* Pip's box stays in sight at the top while the puzzle below it scrolls (a phone, or a short window): an opaque tint, so nothing shows through it */
+.tour-stage { --tour-solid: #fff; }
+html[data-theme="dark"] .tour-stage { --tour-solid: var(--d-pop); }
+.tour-stage .demo-say { position: sticky; top: 0; z-index: 50; background: linear-gradient(var(--c-tint, var(--demo-tint)), var(--c-tint, var(--demo-tint))), var(--tour-solid); }
 @media (max-width: 920px) {
   dialog.dlg-tour.is-stage .tour-card { max-height: calc(100vh - var(--nav-h) - 1.5rem - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - var(--nav-h) - 1.5rem - env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- one example on its own (FD.demo.start) ---------- */
-.dlg-demo .demo-lede { margin: 0 0 .8rem; }
 .dlg-demo .dlg-body { overflow-x: hidden; }
+
+/* ---------- the note on a stop whose page is still locked for the player (Play, Feature Library, Leaderboard) ---------- */
+.tour-main .tour-lock { display: flex; align-items: flex-start; gap: .6rem; margin: .65rem 0 0; padding: .6rem .9rem; border: 1px solid var(--yellow); border-left-width: 5px; border-radius: var(--r-sm); background: var(--yellow-10); color: var(--navy); font-size: .98rem; font-weight: 600; line-height: 1.4; }
+.tour-lock-ic { display: inline-flex; flex: none; margin-top: .05rem; color: var(--navy); }
+.tour-lock-t { min-width: 0; }
+html[data-theme="dark"] .tour-main .tour-lock { border-color: var(--yellow-t); background: var(--yellow-10); color: var(--navy); }
+html[data-theme="dark"] .tour-lock-ic { color: var(--yellow-t); }
 
 /* ---------- phones ---------- */
 @media (max-width: 560px) {
-  .demo-view { height: clamp(11rem, calc(62vh - 14rem), 21rem); height: clamp(11rem, calc(62dvh - 14rem), 21rem); }
+  .demo-view { height: clamp(11rem, calc(100vh - 33rem), 21rem); height: clamp(11rem, calc(100dvh - 33rem), 21rem); }
   .dlg-demo .demo-view { height: clamp(10rem, calc(55vh - 12rem), 21rem); height: clamp(10rem, calc(55dvh - 12rem), 21rem); }
   .demo-screen { padding: .7rem .75rem .9rem; }
   .demo-screen .hint-pip .pip { width: 56px; }
@@ -161,11 +173,10 @@ dialog.dlg-tour.is-stage .tour-main, dialog.dlg-tour.is-stage .tour-foot { flex:
   .demo-screen .guess-form { padding: .7rem .8rem .5rem; }
   .demo-bar { flex-wrap: nowrap; gap: .4rem; }
   .demo-bar .btn { padding-inline: .85rem; }
-  .demo-bar [data-demo="prev"] span, .demo-stage:not(.is-still) .demo-bar [data-demo="next"] span, .dlg-demo .demo-lede-rule { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .demo-bar [data-demo="prev"] span, .demo-stage:not(.is-still) .demo-bar [data-demo="next"] span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .demo-big { width: min(100%, 20rem); min-height: 56px; padding: .65rem 1.25rem; font-size: 1.1rem; }
-  /* waiting for Start: Pip's own line stays (it says what the mode is), and the caption and the controls come once the demo runs */
-  .demo-stage.is-waiting .demo-say, .demo-stage.is-waiting .demo-bar { display: none; }
-  dialog.dlg-tour.is-stage:has(.demo-stage:not(.is-waiting)) #tour-t { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* waiting for Start: Pip's box (step 1) stays on top, and the controls come once the demo runs */
+  .demo-stage.is-waiting .demo-bar { display: none; }
 }
 
 /* a short phone (about 700px tall or less): the caption is tighter so the controls stay in sight */

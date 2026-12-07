@@ -1,6 +1,8 @@
 /* PLAIGROUND · Knowledge Check-in: the question bank (the engine is js/67-assess.js, the screens js/98-view-assess.js, the setup `assessment` in js/05-config.js).
    Every question is about Copilot itself: what a Copilot experience does, which one fits a job, how to ask Copilot well, what it can and cannot see or do, agents, Copilot Studio, and managing
-   Copilot. They are told as small scenarios, and the options are alike in length and style, so the best one cannot be picked out by its shape. Nothing here tells the player what was right.
+   Copilot. They are told as small scenarios, and the options are alike in length and style, so the best one cannot be picked out by its shape. Nothing here tells the player what was right while they answer
+   (the result screen has a review, which shows it afterwards). A question may carry an optional `why` (one plain sentence on why the best answer is best), which the review shows; none has one yet, so the
+   review gives only what the Feature Library already says about the best feature on a "which feature" question.
    A question has the pathway it tests, `st`: a stage 0 to 4 (the learning pathways in order: Foundations, Everyday, Power User, Agents, Studio) or 'it' (Governance & Security). The engine tests the
    player's own stage first and then the ones above, so what matters is that a question really belongs to its stage. `sk` is the skill it shows (named in `assessment.skills` in the config) and
    `f` the features of the library it is about, which the packs made for the player use when it is missed.

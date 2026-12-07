@@ -84,7 +84,7 @@ $jobs = @(
   @{ n = 'prompt-pick-results';    q = 'do=prompts&n=3';                                       w = 1264; h = 1900; rect = '.speed-summary'; pad = 8; fit = 8; b = 90000 },
   # Feature Library
   @{ n = 'book';                   q = 'do=sam&hash=/library';                                 w = 1264; h = 944 },
-  @{ n = 'library-pathway';        q = 'do=sam&assess=best&hash=/library';                     w = 1264; h = 1500; rect = '.journey'; pad = 8 },
+  @{ n = 'library-pathway';        q = 'do=journey&n=4';                                       w = 1264; h = 1500; rect = '.journey'; pad = 8 },
   @{ n = 'library-timeline';       q = 'do=journey&open=1';                                    w = 1264; h = 1500; rect = '.journey'; pad = 8 },
   @{ n = 'feature-tracker';        q = 'do=sam&hash=/library&click=.mtile';                    w = 1264; h = 1750; rect = '.tracker'; pad = 0 },
   @{ n = 'book-cards';             q = 'do=sam&hash=/library';                                 w = 1264; h = 1700; rect = '#bk-grid'; pad = 4; maxH = 458 },
@@ -114,7 +114,8 @@ $jobs = @(
   @{ n = 'knowledge-tried';        q = 'do=kt&step=exp&tick=chat,word,teams-meet'; w = 1136; h = 1320; crop = '0,0,1136,1278' },
   @{ n = 'knowledge-scenario-new'; q = 'do=kt&step=scenario';                                  w = 1136; h = 1100; fit = 36; b = 90000 },
   @{ n = 'knowledge-feature';      q = 'do=kt&step=feature';                                   w = 1136; h = 1000; fit = 36; b = 120000 },
-  @{ n = 'knowledge-profile';      q = 'do=kt&step=done&second=1';                             w = 1136; h = 2400; rect = '.kt'; pad = 12; padT = 0; b = 120000 },
+  @{ n = 'knowledge-profile';      q = 'do=kt&step=done&second=1&work=it,lead';                w = 1136; h = 2400; rect = '.kt'; pad = 12; padT = 0; b = 120000 },
+  @{ n = 'knowledge-review';       q = 'do=kt&step=done&stage=3&work=it,lead&how=mixed&review=1'; w = 1136; h = 2600; rect = '#ar'; pad = 8; maxH = 1250; b = 120000 },
   @{ n = 'monthly-checkin';        q = 'do=monthly';                                           w = 1136; h = 720;  rect = 'dialog[open] .dlg-card'; pad = 24 },
   @{ n = 'made-for-you';           q = 'do=kt&step=done&miss=1&packs=1';                       w = 1136; h = 1172; b = 120000 },
   # the link-preview card used by index.html

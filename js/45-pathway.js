@@ -84,4 +84,6 @@
   G.bypass = false;
   G.lock = (area) => (!G.bypass && G.locked(area) ? LOCKS[area]() : null);
   G.lockFor = (path) => G.lock(G.areaOf(path));
+  /* what a closed area says (the words of the toast), whether or not the demo has lifted the lock for now */
+  G.message = (area) => (LOCKS[area] ? LOCKS[area]().text : '');
 })();

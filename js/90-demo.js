@@ -371,11 +371,6 @@
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', spec.name + ': a worked example');
     root.innerHTML = flat(html`
-      <div class="demo-view" aria-hidden="true"><div class="demo-screen"></div></div>
-      ${still ? '' : html`<div class="demo-cover" hidden>
-        <button type="button" class="btn btn-primary btn-lg demo-big" data-demo="start" hidden>${ic('play', 24)}<span>Start the demo</span><span class="sr-only"> (${spec.name})</span></button>
-        <button type="button" class="btn btn-primary btn-lg demo-big" data-demo="again" hidden>${ic('refresh', 24)}<span>Watch again</span><span class="sr-only"> (${spec.name})</span></button>
-      </div>`}
       <div class="demo-say">
         <div class="demo-say-pip" aria-hidden="true"></div>
         <div class="demo-say-body">
@@ -383,6 +378,11 @@
           <div class="demo-caps">${steps.map((s, i) => html`<div class="demo-cap"><p class="demo-cap-h"><span class="demo-cap-n">${i + 1}.</span> ${s.title}</p><p class="demo-cap-t">${s.say}</p></div>`)}</div>
         </div>
       </div>
+      <div class="demo-view" aria-hidden="true"><div class="demo-screen"></div></div>
+      ${still ? '' : html`<div class="demo-cover" hidden>
+        <button type="button" class="btn btn-primary btn-lg demo-big" data-demo="start" hidden>${ic('play', 24)}<span>Start the demo</span><span class="sr-only"> (${spec.name})</span></button>
+        <button type="button" class="btn btn-primary btn-lg demo-big" data-demo="again" hidden>${ic('refresh', 24)}<span>Watch again</span><span class="sr-only"> (${spec.name})</span></button>
+      </div>`}
       <p class="sr-only demo-live" role="status" aria-live="polite" aria-atomic="true"></p>
       <div class="demo-bar" role="group" aria-label="${spec.name} demo controls">
         ${still ? '' : html`<button type="button" class="btn btn-primary btn-sm" data-demo="play"></button>`}
@@ -502,6 +502,7 @@
       root.classList.toggle('is-paused', st.playing && st.paused);
       root.classList.toggle('is-done', st.done);
       if (cover) { cover.hidden = !(st.waiting || again); if (!cover.hidden) layoutCover(); else cover.style.marginTop = ''; }
+      if (!st.waiting) view.style.minHeight = '';
       if (btn.start) btn.start.hidden = !st.waiting;
       if (btn.again) btn.again.hidden = !again;
       if (btn.play) btn.play.innerHTML = flat(html`${running ? PAUSE_ICON : ic('play', 16)}<span>${running ? 'Pause' : 'Play'}</span>`);
@@ -626,7 +627,7 @@
     const spec = SPEC[kind]();
     const dlg = ui.dialog({
       title: spec.name + ' in action', cls: 'dlg-wide dlg-demo',
-      body: html`<p class="demo-lede"><span class="demo-lede-rule">${spec.lede}</span> <span class="demo-lede-note">Here is an easy one, played by a pretend player. Nothing is saved.</span></p><div class="demo-host"></div>`,
+      body: html`<div class="demo-host"></div>`,
       actions: [{ id: 'close', label: 'Close', cls: 'btn-primary' }],
       onClose: () => { if (solo) { const s = solo; solo = null; s.ctl.destroy(); } }
     });

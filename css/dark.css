@@ -139,6 +139,8 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .usecases-book li { background: var(--purple-10); }
 :where(html[data-theme="dark"]) .result-notes .next-daily { background: var(--d-surface); }
 :where(html[data-theme="dark"]) :is(.jr-node, .jr-tl-panel, .pg-btn) { background: var(--d-surface); }
+:where(html[data-theme="dark"]) .pf-work-edit { background: transparent; border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) .jr-here { color: var(--on-fill); }
 :where(html[data-theme="dark"]) :is(.jr-step.is-passed, .jr-step.is-now) .jr-node { background: var(--c); }
 :where(html[data-theme="dark"]) .tl-dot { stroke: var(--d-surface); }
 :where(html[data-theme="dark"]) .pg-btn.is-on { background: var(--blue); }
@@ -151,6 +153,7 @@ html[data-theme="dark"] {
 }
 /* a card that has a colour of its own keeps it (these rules come after .card in the light CSS, so they are restated after it here) */
 :where(html[data-theme="dark"]) .in-progress { background: var(--yellow-10); }
+:where(html[data-theme="dark"]) .ip-close { background: transparent; border-color: var(--ctl-line); }
 :where(html[data-theme="dark"]) .about-mode, :where(html[data-theme="dark"]) .kt-level { background: var(--c-tint); }
 :where(html[data-theme="dark"]) .pl-scenario { background: var(--blue-10); }
 :where(html[data-theme="dark"]) .pl-win { background: var(--green-10); }

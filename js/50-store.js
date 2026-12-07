@@ -53,7 +53,7 @@
   const cleanWork = (ids) => { const set = new Set(Array.isArray(ids) ? ids : []); return (cfg.work || []).filter((w) => set.has(w.id)).map((w) => w.id); };
   const oldRole = (r) => (typeof r === 'string' && WORK_OF_OLD_ROLE[r] ? [WORK_OF_OLD_ROLE[r]] : []);
   /* What the Knowledge Check-in learned about the player (see js/67-assess.js): the stage of their Learning Pathway (0 to 4: the five pathways in order, see FD.lib.stages), the kinds of work it was
-     made for, the Copilot experiences they have used (and the new ones the last check-in added), how they use Copilot, what they want from it (only what they chose in that check-in: earlier goals do not
+     made for, the Copilot experiences they have used (the new ones the last check-in added, and the ones they asked to look at again: `again`, always among the ones they have used), how they use Copilot, what they want from it (only what they chose in that check-in: earlier goals do not
      carry over, and `focus` is kept only as an empty list), how each question went, why they were placed where they are (what the Feature Library shows), which questions were asked (so a later check-in
      leans towards new ones), how the IT questions went, and where the check-in before this one put them.
      It is read back from storage or a backup, so only what is expected survives, and nothing it does not understand can stop a save from loading. A record from an earlier version (v 2 or 3:
@@ -79,10 +79,13 @@
     const cap = stageOf(v.cap);
     /* an experience the short list no longer has is moved to the one that replaced it (each once, in the order they were ticked); one that is not anywhere in the list is let go */
     const expIds = (src) => pickIds((Array.isArray(src) ? src : []).map((x) => (typeof x === 'string' && A.moved && Object.prototype.hasOwnProperty.call(A.moved, x) ? A.moved[x] : x)), ids(A.exp), 60);
+    const exp = expIds(old ? (Array.isArray(v.exp) && v.freq !== 'never' ? v.exp : []).map((x) => OLD_EXP[x]) : v.exp);
+    /* a goal that was folded into another (`movedGoals`) keeps its tick on the one that replaced it */
+    const goals = pickIds((Array.isArray(v.goals) ? v.goals : []).map((x) => (typeof x === 'string' && A.movedGoals && Object.prototype.hasOwnProperty.call(A.movedGoals, x) ? A.movedGoals[x] : x)), ids(A.goals), 12);
     return {
       v: 4, at: whole(v.at), stage, cap: cap == null ? stage : cap, work: cleanWork(Array.isArray(v.work) ? v.work : oldRole(v.role)),
-      exp: expIds(old ? (Array.isArray(v.exp) && v.freq !== 'never' ? v.exp : []).map((x) => OLD_EXP[x]) : v.exp), newExp: old ? [] : expIds(v.newExp),
-      self: ids(A.self).includes(v.self) ? v.self : '', goals: pickIds(v.goals, ids(A.goals), 12), focus: [],
+      exp, newExp: old ? [] : expIds(v.newExp), again: old ? [] : pickIds(expIds(v.again), exp, 7),
+      self: ids(A.self).includes(v.self) ? v.self : '', goals, focus: [],
       res, asked: (Array.isArray(v.asked) ? v.asked : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x) && a.indexOf(x) === i).slice(0, 60),
       why, it, prev: pv && prevStage != null && whole(pv.at) ? { stage: prevStage, at: whole(pv.at) } : null
     };

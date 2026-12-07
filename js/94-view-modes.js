@@ -92,8 +92,11 @@
         <h2 id="ip-h">You have a ${M.name} game in progress</h2>
         <p>${line}</p>
       </div>
-      <button class="btn btn-primary ip-go" type="button" data-action="${mode}-resume">${FD.icon('play', { size: 20 })}Resume game</button></section>`;
+      <div class="ip-actions"><button class="btn btn-primary ip-go" type="button" data-action="${mode}-resume">${FD.icon('play', { size: 20 })}Resume game</button>
+        <button class="ip-close" type="button" data-action="${mode}-discard" aria-label="Close the game in progress" title="Close the game in progress">${FD.icon('x', { size: 18 })}</button></div></section>`;
   }
+  /* the x beside Resume game closes the game in progress (it asks first, so a stray click does not lose a game) and the bar goes */
+  const askCloseGame = () => ui.confirm('Close this game?', 'Your game in progress will be closed and the bar will go. Rounds you\u2019ve already answered keep their XP.', 'Close game', true);
   const askNewGame = () => ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game');
 
   /* ======================================================================== FEATURE HUNT
@@ -143,6 +146,7 @@
     });
   }
   ui.actions['hunt-resume'] = () => { if (!FD.rounds.resume('hunt')) huntSetup(hunt.main); };
+  ui.actions['hunt-discard'] = async () => { if (!(await askCloseGame())) return; FD.rounds.discard('hunt'); huntSetup(hunt.main); const h = hunt.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
 
   FD.views.hunt = {
     title: 'Feature Hunt',
@@ -231,6 +235,7 @@
     });
   }
   ui.actions['free-resume'] = () => { if (!FD.rounds.resume('free')) freeSetup(free.main); };
+  ui.actions['free-discard'] = async () => { if (!(await askCloseGame())) return; FD.rounds.discard('free'); freeSetup(free.main); const h = free.main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
 
   FD.views.free = {
     title: 'Free Play',

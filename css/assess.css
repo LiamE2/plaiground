@@ -4,13 +4,62 @@
 .kt-opts .kt-opt.is-none { margin-top: .4rem; border-style: dashed; }
 .kt-opts .kt-opt.is-none.is-on { border-style: solid; }
 
-/* the result: how the player did on the Governance & Security questions (only when their work switches that pathway on), a name, a small label for how it went and one plain sentence */
-.lp-it .lp-it-text { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; min-width: 0; }
-.lp-it .lp-it-text strong { font: 700 1rem/1.3 var(--font-head); color: var(--navy); }
-.lp-it-level { display: inline-block; padding: .1rem .75rem; border: 2px solid var(--c); border-radius: var(--r-pill); background: var(--d-well, #fff); font: 700 .8rem/1.5 var(--font-head); color: var(--navy); white-space: nowrap; }
-.lp-it-level.is-l1 { border-style: dashed; }
-.lp-it-level.is-l3 { background: var(--c); color: var(--c-ink); }
-.lp-it-say { flex: 1 1 100%; font-size: .92rem; line-height: 1.45; color: var(--navy); }
+/* the result: the row of stage tiles. Passed stages carry a tick, the current one says "You are here", and the rest only have words for screen readers.
+   Governance & Security (only for whoever's work switches that pathway on) is a sixth tile after the five, set apart by a 2px line because it is not a stage:
+   six columns and a gap on a wide screen, three and three on a tablet, one column on a phone. */
+.lp-steps.has-it { --sep: 1.6rem; grid-template-columns: repeat(5, minmax(0, 1fr)) var(--sep) minmax(0, 1fr); }
+.lp-step.is-it { position: relative; grid-column: 7; }
+.lp-step.is-it::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--sep) / -2 - .6rem - 1px); width: 2px; border-radius: 2px; background: var(--navy-50); }
+.lp-step.is-it .lp-state { color: var(--navy); }
+.lp-step.is-it.is-l1 .lp-dot { border-style: dashed; background: var(--d-well, #fff); }
+.lp-step.is-it.is-l3 .lp-dot { background: var(--c); color: var(--c-ink); }
+@media (min-width: 641px) and (max-width: 940px) {
+  .lp-steps.has-it { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1rem; }
+  .lp-step.is-it { grid-column: auto; }
+  .lp-step.is-it::before { left: calc(-.5rem - 1px); }
+}
+@media (max-width: 640px) {
+  .lp-steps.has-it { grid-template-columns: minmax(0, 1fr); }
+  .lp-step.is-it { grid-column: auto; margin-top: .6rem; }
+  .lp-step.is-it::before { top: calc(-.55rem - 1px); bottom: auto; left: 0; width: auto; right: 0; height: 2px; }
+}
+
+/* the result: "Review your answers" (the look of the review at the end of Scenario Match and Prompt Pick, in css/review.css). Right, partly right, not right and not sure each carry an icon and words as well as a colour. */
+.kt-ar-intro { margin: 0 0 1rem; color: var(--grey); }
+.kt-ar-kind { display: inline-block; margin-left: .35rem; padding: .1rem .65rem; border-radius: var(--r-pill); background: var(--navy-10); color: var(--navy); font: 700 .75rem/1.5 var(--font-head); letter-spacing: 0; vertical-align: middle; }
+.kt-ar-sum { margin: -.3rem 0 .8rem; color: var(--grey); font-size: .92rem; line-height: 1.45; }
+.kt-ar .ar-round.is-right { border-left-color: var(--green); }
+.kt-ar .ar-round.is-part { border-left-color: var(--yellow); }
+.kt-ar .ar-round.is-no { border-left-color: var(--orange); }
+.kt-ar .ar-round.is-unsure { border-left-color: var(--navy-50); }
+.kt-ar .ar-result.is-right { background: var(--green); color: var(--on-fill, var(--navy)); }
+.kt-ar .ar-result.is-part { background: var(--yellow); color: var(--on-fill, var(--navy)); }
+.kt-ar .ar-result.is-no { background: var(--orange); color: var(--on-fill, var(--navy)); }
+.kt-ar .ar-result.is-unsure { background: var(--navy-10); color: var(--navy); }
+.kt-ar .ar-card.is-part { background: var(--yellow-10); border-color: var(--yellow); }
+.kt-ar .ar-card.is-part .ar-tag { background: var(--yellow); }
+.kt-ar .ar-card.is-part .ar-prompt { border-left-color: var(--yellow); }
+.kt-ar .ar-card.is-missed { background: transparent; border-style: dashed; border-color: var(--green); }
+.kt-ar .ar-card.is-missed .ar-tag { background: var(--green); }
+.kt-ar .ar-card.is-missed .ar-prompt { border-left-color: var(--green); }
+.kt-ar .ar-card.is-missed .ar-pn { background: transparent; border: 2px dashed var(--navy-50); color: var(--navy); }
+.kt-ar .ar-round > .ar-why { margin-top: .8rem; }
 .lp-cta { margin-bottom: 1.5rem; }
-html[data-theme="dark"] .lp-it-level { background: var(--d-well); color: var(--navy); }
-html[data-theme="dark"] .lp-it-level.is-l3 { background: var(--c); color: var(--c-ink); }
+/* a later check-in's experiences: each can be ticked, and says in words what the tick means. One used before always says "Tried before"; ticked, it also says "Look at this again" (a filled label with an arrow icon);
+   a new one, ticked, says "Tried since last time" (an outlined label with a tick). The labels for a ticked box are hidden until it is ticked. */
+.kt-opt .kt-tag { margin-top: .1rem; }
+.kt-opt .kt-tag-again, .kt-opt .kt-tag-since { display: none; align-items: center; gap: .3rem; }
+.kt-opt.is-on .kt-tag-again, .kt-opt.is-on .kt-tag-since { display: inline-flex; }
+.kt-opt .kt-tag-again { border-color: var(--blue); background: var(--blue); color: #fff; }
+.kt-opt .kt-tag-since { border-color: var(--navy-75); color: var(--navy); }
+.kt-opt .kt-tag svg { flex: none; }
+
+/* the goals question shows at most 8 compact options, so the whole question (heading, hint, options and the button) fits a desktop screen without scrolling */
+.kt-opts.is-goals { gap: .4rem; }
+.kt-opts.is-goals .kt-opt { align-items: center; min-height: 42px; padding: .4rem .9rem; }
+.kt-opts.is-goals .kt-opt .kt-opt-line { line-height: 1.35; }
+.kt-opts.is-goals .kt-opt input { margin-top: 0; }
+@media (min-width: 761px) {
+  .kt-opts.is-goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kt-opts.is-goals .kt-opt { padding: .45rem .8rem; gap: .65rem; }
+}

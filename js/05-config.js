@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.3',
+    version: '1.8.5',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -70,8 +70,9 @@
     /* The Knowledge Check-in (the engine is js/67-assess.js, the screens js/98-view-assess.js and the questions js/67-assess-bank.js). It places the player on the Learning Pathway: a stage from 0 to 4,
        which are the five learning pathways in order (FD.lib.stages; nothing here names them). Nothing is typed, and nothing says whether an answer was right. It is worth `xp` XP, once a month, and the
        game offers it again on the first weekday of each month (a popup the player can put off without any penalty).
-       The questions about the player come first: the Copilot experiences they have used (a short list of the biggest ones; a later check-in asks only about the new ones), how they use Copilot at the moment
-       and what they want most from it (every check-in asks that, with nothing ticked: earlier goals never carry over). Their work is never asked: it is the types of work on their profile.
+       The questions about the player come first: the Copilot experiences they have used (a short list of the biggest ones; a later check-in asks about the new ones, and lets them tick one they have used before to
+       ask for another look at it, or nothing at all), how they use Copilot at the moment and what they want most from it (every check-in asks that, with nothing ticked: earlier goals never carry over, and
+       never more than `maxOffered` goals are shown). Their work is never asked: it is the types of work on their profile.
        Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in the Microsoft 365 apps and meetings, 2 for
        research, analysis or using agents, 3 for building agents), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
        Each `self` answer has a `cap` of its own, and the lower of the two applies. Correct answers can never lift a player above the cap.
@@ -83,18 +84,25 @@
     assessment: {
       xp: 300,
       maxGoals: 3,
+      /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
+      maxOffered: 8,
       /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`).
          `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone whose work switches it on) */
       ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3 },
-      /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`; `goals` is asked in every check-in, with nothing ticked, and earlier goals never carry over) */
+      /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and an experience ticked in an earlier check-in can be ticked again to ask for another
+         look at it; `hintFresh` is its hint when there was nothing to tick last time. `expAgain` is asked instead once every experience has been ticked in earlier check-ins, so nothing new is left to tick.
+         `goals` is asked in every check-in, with nothing ticked, and earlier goals never carry over) */
       ask: {
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once.' },
-        expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'What you ticked last time is already ticked. Tick anything new.' },
+        expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. You can also tick something you\u2019ve used before if you\u2019d like another look at it. Or choose nothing new.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
+        expAgain: { q: 'Is there anything you would like to look at again?', hint: 'Tick anything you would like another look at, or choose none.' },
         self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
-      /* the choice that stands for no experience (on its own), worded for the first check-in and for a later one */
-      none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new since my last check-in' },
+      /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the one that has nothing new left to tick */
+      none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new for now', again: 'No, nothing for now' },
+      /* the small labels on the experiences in a later check-in: `before` on one ticked in an earlier check-in (always shown), `again` once it is ticked again (an extra look at it), and `since` on a new one once it is ticked */
+      tags: { before: 'Tried before', again: 'Look at this again', since: 'Tried since last time' },
       /* The Copilot experiences: just the biggest ones, in one plain list in this order. There are at most 7, so that with the choice above the question never has more than 8 options.
          `gate` is what the experience is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
          (the packs count those as half met: still worth a look, but after the ones with nothing ticked near them), which is how the packs tell what the player has not met. `say` is a short phrase for the name,
@@ -137,13 +145,16 @@
         { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4 }
       ],
       /* what they want most. `paths` are the learning pathways it points at (the packs weigh them), `sk` the skills (see below) the check-in leans towards when picking questions, `min` and `max` the caps
-         it is offered between (so nobody just starting out is offered agents), and `work` the types of work it is always offered to. A goal is worded as an imperative that starts with a verb, because the "why" reads it back as "you most want to ..." (my and our become your) */
+         it is offered between (so nobody just starting out is offered agents), and `work` the types of work it is always offered to. A goal is worded as an imperative that starts with a verb, because the
+         "why" reads it back as "you most want to ..." (my and our become your).
+         The question shows at most `maxOffered` of them (see goalsFor in js/67-assess.js): first the goals the player's work always offers, then the others that fit their cap, best fit first (the middle of the
+         goal's own window of caps, and how much its pathways matter in their work), the same goals every time for the same player at the same cap. The list is short on purpose, so a goal that overlapped another was
+         folded into it: `movedGoals` says where a goal that an earlier version offered went (a saved check-in that chose it keeps the tick on the goal that replaced it). */
       goals: [
-        { id: 'basics', name: 'Feel confident using Copilot day to day', paths: ['foundations', 'everyday'], sk: ['limits', 'safe', 'check'], max: 2 },
+        { id: 'basics', name: 'Feel confident and get better answers', paths: ['foundations', 'everyday', 'power'], sk: ['prompt', 'check', 'limits', 'safe'] },
         { id: 'time', name: 'Save time on writing and email', paths: ['everyday', 'foundations'], sk: ['apps', 'prompt'] },
         { id: 'meetings', name: 'Get more from meetings and teamwork', paths: ['everyday', 'power'], sk: ['meet'] },
         { id: 'data', name: 'Make sense of documents, data and research', paths: ['everyday', 'power'], sk: ['research', 'apps'] },
-        { id: 'prompts', name: 'Write better prompts and get better answers', paths: ['foundations', 'everyday', 'power'], sk: ['prompt', 'check'] },
         { id: 'mobile', name: 'Use Copilot on the go, by voice or on my phone', paths: ['foundations', 'power'], sk: ['choose'] },
         { id: 'workflows', name: 'Hand multi-step jobs to Copilot and agents', paths: ['agents', 'power'], sk: ['agents', 'reason'], min: 2 },
         { id: 'agents', name: 'Build my own agents', paths: ['agents', 'studio'], sk: ['build', 'agents'], min: 2, work: ['build'] },
@@ -151,6 +162,7 @@
         { id: 'adopt', name: 'Help my team get the most from Copilot', paths: ['foundations', 'it'], sk: ['choose', 'safe'], work: ['lead', 'champion', 'it'] },
         { id: 'secure', name: 'Keep Copilot safe and well governed', paths: ['it'], sk: ['gov', 'safe'], work: ['it'] }
       ],
+      movedGoals: { prompts: 'basics' },
       /* what each skill is called in the "why" (a question is tagged with one in the bank) */
       skills: {
         prompt: 'writing prompts',

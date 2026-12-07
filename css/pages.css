@@ -415,8 +415,11 @@
 .ip-body { flex: 1 1 260px; min-width: 0; }
 .ip-body h2 { margin: 0 0 .1rem; font-size: 1.1rem; }
 .ip-body p { margin: 0; font-size: .95rem; }
+.ip-actions { flex: none; display: flex; align-items: center; gap: .5rem; }
 .ip-go { flex: none; }
-@media (max-width: 560px) { .ip-go { flex: 1 1 100%; } }
+.ip-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 2px solid var(--navy-10); border-radius: 50%; background: #fff; color: var(--navy); cursor: pointer; transition: border-color .15s; }
+.ip-close:hover { border-color: var(--navy); }
+@media (max-width: 560px) { .ip-actions { flex: 1 1 100%; } .ip-go { flex: 1 1 auto; } }
 /* five numbers sit in one row on a wide screen; on a narrower one Total score takes a row of its own on top and the other four make two rows of two */
 @media (max-width: 1100px) {
   .num-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -661,8 +664,6 @@
 .lp-name { font: 700 .88rem/1.2 var(--font-head); color: var(--navy); }
 .lp-state { font: 700 .7rem/1 var(--font-head); color: var(--grey); letter-spacing: .05em; text-transform: uppercase; }
 .lp-step.is-now .lp-state { color: var(--navy); }
-.lp-it { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 0; padding: .7rem .9rem; border-radius: var(--r-md); background: var(--c-tint); }
-.lp-it-dot { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
 .lp-packs { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .65rem; }
 .lp-pack { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; padding: .8rem .95rem; border-radius: var(--r-md); background: var(--c-tint); }
 .lp-pack-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: var(--c-ink); }

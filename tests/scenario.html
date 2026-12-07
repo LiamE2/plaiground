@@ -158,7 +158,7 @@
      &stage=0..4 picks the player: the Copilot experiences they have used and how they use it at the moment (0 has never used Copilot, so there are no scenarios; 4 builds agents; the default is 2), or choose the answers yourself with
      &tried=chat,word &self=c &goals=meetings,time (&never=1: "I haven't used Copilot yet", and just getting started unless &self= says otherwise). &how=best|worst|mixed is how the knowledge questions are answered (the default is best; mixed gets every other one wrong).
      &work=it,lead (a comma list of kinds of work: write, present, data, research, lead, support, field, build, it, champion) sets the player's work first (it switches the Governance & Security pathway on; the default is lead). &second=1 records an earlier check-in first that put the player on stage 1 (&second=3: stage 3), so this is a later
-     one: its experiences question shows the earlier ticks greyed and labelled "Previously selected".
+     one: its experiences question marks the earlier ones "Tried before" (they are not ticked or locked; a ticked one gets "Look at this again", a new one "Tried since last time"); unless &tried= says otherwise the scene ticks only new ones.
      &tick=word,teams-meet ticks those choices, &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
   const ktBank = {}; FD.assessBank.forEach((x) => { ktBank[x.id] = x; });
   const KT_LETTERS = 'abcdefghijkl';
@@ -178,8 +178,8 @@
   };
   /* the answer to a question the engine has asked (d is FD.assess.question): what the player at stage `at` would choose (o overrides it), the knowledge questions the best way, the worst, or every other one wrong (nth) */
   const ktAnswer = (d, how, nth, at, o) => {
-    const mine = (list) => list.filter((id) => d.opts.some((x) => x.id === id && !x.locked));
-    if (d.id === 'exp') { const ids = mine(o.tried || KT_AT[at].exp); return ids.length ? ids : ['none']; }
+    const mine = (list, fresh) => list.filter((id) => d.opts.some((x) => x.id === id && !(fresh && x.prev)));
+    if (d.id === 'exp') { const ids = mine(o.tried || KT_AT[at].exp, !o.tried); return ids.length ? ids : ['none']; }
     if (d.id === 'self') return [o.self || (o.tried && o.tried[0] === 'none' ? 'a' : KT_AT[at].self)];
     if (d.id === 'goals') return mine(o.goals || KT_AT[at].goals).slice(0, FD.config.assessment.maxGoals);
     return how === 'worst' || (how === 'mixed' && nth % 2 === 0) ? ktWorst(d.id) : FD.assess.best(d.id);
@@ -231,6 +231,8 @@
     if (p.get('tick')) { for (const v of list('tick', '')) await val(v); }
     if (p.get('mark') === 'best') { for (const o of E.best(cur())) await val(o); } else if (p.get('mark')) { q('input[name="kt-v"]').click(); await sleep(150); }
     if (step === 'done') { await sleep(900); D().querySelectorAll('dialog[open] [data-close]').forEach((b) => b.click()); await sleep(300); W.scrollTo(0, 0); }
+    /* &review=1 opens Review your answers on the result page (with &how=mixed it shows right and wrong answers) */
+    if (step === 'done' && p.get('review')) { const rb = q('#ar-toggle'); if (rb) { rb.click(); await sleep(400); } }
     if (p.get('miss')) { const pr = FD.store.profile(), at2 = Date.now() - 5400000; pr.match.seen[FD.scenarios.scenarios[3].id] = { n: 1, firstTry: 0, last: at2, won: 0, miss: 1 }; pr.prompts.seen[FD.prompts.scenarios[5].id] = { n: 1, firstTry: 0, last: at2, won: 0, miss: 1 }; FD.store.saveNow(); }
     if (p.get('packs')) { await go('#/packs'); await sleep(500); }
     if (D().activeElement) D().activeElement.blur();

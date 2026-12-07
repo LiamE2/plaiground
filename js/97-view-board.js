@@ -15,7 +15,7 @@
       metric: (p) => html`<strong>${p.totalScore}</strong><small>pts</small>`, sub: (p) => `${FD.u.plural(p.played, 'puzzle')} played` },
     { id: 'puzzles', label: 'Most puzzles', icon: 'target', heading: 'Most puzzles played', empty: 'No puzzles yet \u2013 your first one is just a click away.',
       metric: (p) => html`<strong>${p.played}</strong><small>${p.played === 1 ? 'puzzle' : 'puzzles'}</small>`, sub: (p) => `${p.totalScore} pts overall` },
-    { id: 'mastery', label: 'Mastery', icon: 'crown', heading: 'Most features mastered', empty: 'Nobody has mastered a feature yet. Complete every puzzle a feature has (Know it, Use it and Prompt it) to master it.',
+    { id: 'mastery', label: 'Mastery', icon: 'crown', heading: 'Most features mastered', noAction: true, empty: 'Nobody has mastered a feature yet. Complete every puzzle a feature has (Know it, Use it and Prompt it) to master it.',
       metric: (p) => html`<strong>${p.mastered}</strong><small>${p.mastered === 1 ? 'feature' : 'features'}</small>`, sub: (p) => `${p.collected} of ${p.collectedTotal} collected` }
   ];
   /* what the search results show for each player: their score and rank (never their XP) */
@@ -57,7 +57,7 @@
         return html`<div class="section-head lb-head"><h2>${t.heading}</h2><div class="lb-tools">${pager(list, cur)}${remote ? html`<button class="btn btn-ghost btn-sm" type="button" data-action="lb-refresh">${FD.icon('refresh', { size: 16 })}${loading ? 'Refreshing\u2026' : 'Refresh'}</button>` : ''}</div></div>
           ${note ? html`<p class="banner c-orange">${FD.icon('info', { size: 18 })}<span>${note}</span></p>` : ''}
           ${list.length ? html`${list.length > PAGE ? html`<p class="muted small lb-range" id="lb-range" aria-live="polite">Showing ${from + 1}\u2013${from + shownNow.length} of ${list.length} players</p>` : ''}<ol class="board">${shownNow.map((p, i) => row(t, p, from + i, true))}</ol>`
-            : html`<div class="empty-state">${FD.pip('think', { size: 100 })}<p>${t.empty}</p><a class="btn btn-primary" href="#/daily">Play today\u2019s challenge</a></div>`}`;
+            : html`<div class="empty-state">${FD.pip('think', { size: 100 })}<p>${t.empty}</p>${t.noAction ? '' : html`<a class="btn btn-primary" href="#/daily">Play today\u2019s challenge</a>`}</div>`}`;
       }
       function drawPanel() { $('#lb-panel', main).innerHTML = flat(panelHtml()); }
       function markTabs() {

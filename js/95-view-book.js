@@ -65,12 +65,14 @@
     });
     const hist = Array.isArray(p.assessHistory) ? p.assessHistory : [];
     const it = FD.lib.pathById.it, lvl = FD.pathway.itLevel(), lvlName = lvl ? FD.pathway.itLevels[lvl - 1] : 'Not checked yet';
+    /* Governance & Security looks like one more stage (a circle with its icon on a bar, the name underneath, and the pill above) but on a bar of its own, after a gap and a line: the bar fills with the level */
     const itBox = it && FD.pathway.itOn()
       ? html`<span class="jr-div" aria-hidden="true"></span>
-        <div class="jr-it c-${it.color}" role="group" aria-labelledby="jr-it-h">
-          <p class="jr-it-h" id="jr-it-h"><span class="jr-it-dot" aria-hidden="true">${FD.icon(it.icon, { size: 16 })}</span>${it.name}</p>
-          <div class="jr-it-bar" role="progressbar" aria-labelledby="jr-it-h" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${lvl}" aria-valuetext="${lvlName}">${[1, 2, 3].map((n) => html`<span class="${n <= lvl ? 'is-on' : ''}"></span>`)}</div>
-          <p class="jr-it-lvl">${lvlName}</p>
+        <div class="jr-it c-${it.color} ${lvl ? 'is-on' : 'is-todo'}" role="group" aria-labelledby="jr-it-h">
+          <span class="jr-here${lvl ? '' : ' is-none'}" aria-hidden="true">${lvlName}</span>
+          <div class="jr-it-rail" role="progressbar" aria-labelledby="jr-it-h" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${lvl}" aria-valuetext="${lvlName}" style="--fill:${Math.round((lvl / 3) * 100)}"><span class="jr-it-fill"></span></div>
+          <span class="jr-node" aria-hidden="true">${FD.icon(it.icon, { size: 18 })}</span>
+          <span class="jr-name" id="jr-it-h">${it.name}</span>
         </div>`
       : '';
     return html`<section class="card journey" aria-labelledby="jr-h">
