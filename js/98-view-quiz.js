@@ -1,7 +1,7 @@
 /* PLAIGROUND · Prompt Pick and Scenario Match: the two question-and-answer game modes, one screen design.
    Prompt Pick:     read a workplace scenario, put its four PROMPTS in order from strongest to weakest, then check the order once and see the true order and why.  (Prompt it)
-                    The ordering screen and the reveal are in js/98-view-rank.js. Each prompt is worth points by its true rank (40, 20, 12, 8: up to 80 a round), in full when it is in
-                    exactly the right place and half when it is one place out. The strongest prompt not first is a miss that still earns its points, and goes to Brush Up.
+                    The ordering screen and the reveal are in js/98-view-rank.js. Every place is worth 20 points (up to 80 a round), in full when a prompt is in
+                    exactly the right place and half when it is one place out. It is solved when the strongest prompt is first and no more than 2 are out of place; any other order is a miss that still earns its points, and goes to Brush Up.
    Scenario Match: read a first-person need ("I want to ..."), pick the Copilot FEATURE that fits best, see why.  (Use it)
                     A weaker pick explains itself and lets you try again for fewer points: up to three picks, worth 50, 30 and 10 points. Miss all three and the answer is shown for no points,
                     and the puzzle goes to Brush Up.
@@ -216,7 +216,7 @@
   function reviewEntryRank(Q, scn, it) {
     const order = [it.picks, it.order, it.picks === undefined && it.order === undefined ? noted.get(it.kind + ':' + scn.id) : null].find((a) => Q.picksFit(scn, a)) || null;
     let solved = it.solved != null ? it.solved !== false : it.won != null ? !!it.won : null;
-    if (order) solved = order[0] === scn.bestIndex;
+    if (order && solved == null) solved = Q.score(scn, order).solved; /* a round that was saved keeps how it ended (an older version had another rule); the rule is FD.prompts.score() */
     return { solved, exact: order ? order.every((oi, k) => oi === scn.order[k]) : solved === true && !!it.exact, order };
   }
   const RANK_NAME = ['Strongest', '2nd', '3rd', 'Weakest'], PLACE = ['1st', '2nd', '3rd', '4th'];
@@ -224,9 +224,10 @@
   function reviewRoundRank(scn, n, e) {
     const f = featOf(scn), sc = e.order ? FD.prompts.score(scn, e.order) : null;
     const state = e.solved == null ? 'none' : e.exact ? 'first' : e.solved ? 'later' : 'miss';
-    const chip = { first: ['check', 'Perfect order'], later: ['check', 'Strongest first'], miss: ['info', 'Strongest not first'], none: ['minus', 'Not answered'] }[state];
+    const many = !!sc && sc.missReason === 'many';
+    const chip = { first: ['check', 'Perfect order'], later: ['check', 'Strongest first'], miss: ['info', many ? 'Too many out of place' : sc ? 'Strongest not first' : 'Missed'], none: ['minus', 'Not answered'] }[state];
     const right = sc ? sc.positions.filter((p) => p.credit === 1).length : 0;
-    const note = { first: 'Every prompt was in exactly the right place.', later: `You put the strongest prompt first. ${right} of 4 were in exactly the right place.`, miss: 'You didn\u2019t put the strongest prompt first.', none: 'You didn\u2019t answer this round.' }[state];
+    const note = { first: 'Every prompt was in exactly the right place.', later: `You put the strongest prompt first. ${right} of 4 were in exactly the right place.`, miss: many ? `You put the strongest prompt first, but ${sc.wrong} prompts were out of place (three or more is a miss). It went to Brush Up.` : sc ? 'The strongest prompt wasn\u2019t first. It went to Brush Up.' : 'This round was a miss and went to Brush Up.', none: 'You didn\u2019t answer this round.' }[state];
     return html`<li class="ar-round is-${state}" data-kind="prompt" data-id="${scn.id}">
         <div class="ar-top"><h3 class="ar-rh">Round ${n}</h3><span class="ar-result is-${state}">${FD.icon(chip[0], { size: 16 })}${chip[1]}${sc ? html`<span class="sr-only">, ${sc.points} points</span>` : ''}</span></div>
         <p class="ar-sit"><span class="ar-using">You\u2019re using <strong>${f ? f.name : scn.app}</strong>.</span> ${scn.situation}</p>
@@ -492,7 +493,7 @@
     const [title, lede] = allFirst ? [isPrompt ? 'Prompt pro!' : 'Perfect match!', isPrompt ? `${firstWords} Copilot would love your prompts.` : `${firstWords} You know exactly when to reach for each feature.`]
       : out.missed ? ['Good effort!', `${plural(out.missed, 'puzzle')} went to Brush Up, so you can try ${out.missed === 1 ? 'it' : 'them'} again from Packs whenever you like.`]
         : out.points >= P.maxPoints(items.length) * 0.6 ? ['Nicely done!', isPrompt ? 'You know a strong prompt when you see one. Look at what the weaker ones left out and you\u2019ll be unstoppable.' : 'Great instincts. Check the scenarios you needed a second look at and you\u2019ll be unstoppable.']
-          : ['Good start!', isPrompt ? 'You put the strongest prompt first every time, and now you know what to add to the rest: a goal, context, a source and expectations.' : 'You found every best fit, and you now know what a few more Copilot features are really for.'];
+          : ['Good start!', isPrompt ? 'You solved every round, and now you know what to add to the weaker prompts: a goal, context, a source and expectations.' : 'You found every best fit, and you now know what a few more Copilot features are really for.'];
     const p = FD.store.profile(), rk = FD.scoring.rank(p.xp), st = isPrompt ? p.prompts : p.match;
     const recapItem = (it) => {
       const scn = P.byId[it.id]; if (!scn) return '';

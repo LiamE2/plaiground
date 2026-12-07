@@ -28,14 +28,15 @@
       ] };
     },
     prompts: () => {
-      /* what each prompt is worth by its true rank: the game's own numbers (FD.config.promptPick.rankPoints), with a plain fallback */
-      const r = (FD.config.promptPick || {}).rankPoints, rp = Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n > 0) ? r : [40, 20, 12, 8];
-      const max = rp.reduce((a, b) => a + b, 0), list = rp.slice(0, -1).join(', ') + ' and ' + rp[rp.length - 1];
+      /* what each place in the order is worth: the game's own numbers (FD.config.promptPick.rankPoints, halfCredit and maxWrong), with a plain fallback */
+      const r = (FD.config.promptPick || {}).rankPoints, rp = Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n > 0) ? r : [20, 20, 20, 20];
+      const max = rp.reduce((a, b) => a + b, 0), each = rp[0], half = Math.round(each * ((FD.config.promptPick || {}).halfCredit || 0.5));
+      const mw = (FD.config.promptPick || {}).maxWrong, wrongMax = typeof mw === 'number' ? mw : 2;
       return { recipe: 1, name: 'Prompt Pick', icon: 'flask', color: 'blue-50', lede: 'Put four prompts in order, from the strongest to the weakest.', steps: [
         ['Read the scenario', 'You get a work situation and four prompts that could be used for it.'],
         ['Drag them into order', 'Put the strongest prompt on top and the weakest at the bottom. Drag them, or use the <strong>Move up</strong> and <strong>Move down</strong> buttons. A great prompt has a goal, context, source and expectations.'],
-        ['Check your order', 'Press <strong>Check my order</strong> when you are ready. You get one check for each puzzle, so there are no retries.'],
-        ['Learn why', `You see the true order and why each prompt ranks where it does. Each prompt is worth <strong>${list} points</strong> by its true rank. The right place earns them all and one place away earns half, so a puzzle is worth up to <strong>${max}</strong>.`]
+        ['Check your order', 'Press <strong>Check my order</strong> when you are ready. The prompts then slide into the right order, so you can see what moved.'],
+        ['Learn why', `You see why each prompt ranks where it does. Every place is worth <strong>${each} points</strong>: a prompt in exactly the right place earns ${each} and one place away earns ${half}, so a puzzle is worth up to <strong>${max}</strong>. It counts as solved when the strongest prompt is first and no more than ${wrongMax} prompts are out of place. Otherwise it goes to Brush Up to try again later.`]
       ] };
     },
     free: () => ({ name: 'Free Play', icon: 'shuffle', color: 'orange', lede: 'Play your way, in as many rounds as you like.', steps: [

@@ -77,7 +77,7 @@
           ? (res.kind === 'prompt'
             ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
             : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
-          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time \u2013 ${res.kind === 'prompt' && res.score ? `the strongest prompt wasn\u2019t first, so it was ${res.score} points, ` : ''}but you\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
+          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time \u2013 ${res.kind === 'prompt' && res.score ? `that order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points, ` : ''}but you\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
       } else if (inProgress) {
         chips = html`${kindChip}<span class="chip chip-solid c-blue">In progress</span>`;
@@ -163,8 +163,8 @@
   }
 
   /* a Scenario Match or Prompt Pick Daily Challenge: one question. Scenario Match is worth 50, 30 or 10 points by the pick it is found on, plus the Speed Bonus. Prompt Pick is one check of an order of
-     four prompts: its rank points (up to 80, see FD.prompts.score), plus the Speed Bonus when the strongest prompt was put first, which is also what counts as won (an order with the strongest prompt not
-     first is a missed day that still earns its points). It is saved the moment it opens (and, for Prompt Pick, after every move), with its own real-time clock, so leaving never loses it and the day's end still ends it. */
+     four prompts: its rank points (up to 80, see FD.prompts.score), plus the Speed Bonus when the puzzle is solved (the strongest prompt first, no more than 2 prompts out of place), which is also what counts as won (any other order is a missed day
+     that still earns its points). It is saved the moment it opens (and, for Prompt Pick, after every move), with its own real-time clock, so leaving never loses it and the day's end still ends it. */
   function dailyQuestion(main, today, info) {
     const { kind, scenario: scn, feature: f } = info, Q = FD.quiz(kind), key = 'daily:' + today, maxTries = Q.maxTries();
     const res = FD.store.dailyResult(today);
@@ -196,7 +196,7 @@
     const stored = (r) => ({ won: !!r.won, expired: !!r.expired, tries: r.hints, timeMs: r.timeMs, breakdown: r.breakdown || null, xp: r.xp || 0, bonusXp: r.bonusXp || [], dailyStreak: FD.store.dailyStreak(), revisit: true, exact: !!r.exact });
     let ctl = null, finished = !!res, timer = 0;
     ctl = FD.quizUI.mount($('#pl-body', main), {
-      kind, scn, order: res ? FD.quizUI.freshOrder() : st.order, wrong: res ? [] : st.wrong, live: res ? null : st.live,
+      kind, scn, order: res ? FD.u.shuffle([0, 1, 2, 3], FD.u.seeded('fd|daily-letters|' + today)) : st.order, wrong: res ? [] : st.wrong, live: res ? null : st.live,
       solved: res ? (kind === 'prompt'
         ? { tries: 1, points: res.points || 0, solved: !!res.won, exact: !!res.exact, order: res.order || null }
         : { tries: Math.min(maxTries, Math.max(1, res.hints || maxTries)), points: res.won ? Q.pointsFor(res.hints) : 0, solved: !!res.won }) : null,
@@ -204,7 +204,7 @@
       onWrong: (oi, s) => FD.store.setActive(key, { kind, id: scn.id, order: s.order, wrong: s.wrong, startedAt: st.startedAt }),
       onMove: (s) => FD.store.setActive(key, { kind, id: scn.id, order: s.order, wrong: [], live: s.live.slice(), startedAt: st.startedAt }),
       /* Scenario Match: the right pick scores the pick it was found on plus the Speed Bonus; every pick missed (three) is a lost day that ends the streak.
-         Prompt Pick: the one check scores its rank points, plus the Speed Bonus when the strongest prompt was first (won); otherwise it is a lost day that still keeps its points */
+         Prompt Pick: the one check scores its rank points, plus the Speed Bonus when it is solved (won); otherwise it is a lost day that still keeps its points */
       record: (r) => { finished = true; return FD.store.recordDailyQuiz(kind, { scn, feature: f, tries: r.tries, timeMs: Date.now() - st.startedAt, dateKey: today, won: r.solved !== false, points: r.points, exact: r.exact, order: r.order }); },
       finish: (r, out) => {
         if (res) showResult(stored(res), false);

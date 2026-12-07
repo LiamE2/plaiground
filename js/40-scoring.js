@@ -37,7 +37,7 @@
 
   /* ---------- what a player has done with a feature ----------
      Every feature has up to three layers of puzzles: KNOW it (its Feature Hunt, always one), USE it (its Scenario Match scenarios) and PROMPT it (its Prompt Pick scenarios,
-     which not every feature has yet). A puzzle is done once it has been solved (a Feature Hunt solved, the best option picked within the allowed picks, or the strongest prompt put first in a Prompt Pick). A puzzle that was
+     which not every feature has yet). A puzzle is done once it has been solved (a Feature Hunt solved, the best option picked within the allowed picks, or a Prompt Pick order with the strongest prompt first and no more than 2 prompts out of place). A puzzle that was
      missed is not done: it waits in Brush Up until it is solved.
        known      its Feature Hunt is solved
        collected  at least one of its puzzles is done (the Feature Library colours it)
@@ -76,7 +76,7 @@
   }
 
   /* ---------- Brush Up: the puzzles you missed. A Feature Hunt you missed (revealed, or out of hints), or a Scenario Match or Prompt Pick question you missed (a Scenario Match with three
-     picks and no best one, or a Prompt Pick with the strongest prompt not first). Get one right, in any number of hints, picks or checks, and it comes off the list. The rule reads the latest try.
+     picks and no best one, or a Prompt Pick where the strongest prompt was not first or more than 2 prompts were out of place). Get one right, in any number of hints, picks or checks, and it comes off the list. The rule reads the latest try.
      A Feature Hunt save from before that was tracked is judged on what the Feature Library already knew (seen, but never solved). ---------- */
   const needsLook = (e) => {
     if (!e) return false;
@@ -169,7 +169,7 @@
     { id: 'review-10', name: 'Redemption Arc', desc: 'Clear 25 puzzles from Brush Up.', color: 'red', icon: 'shield', check: (p) => (p.counters.reviewCleared || 0) >= 25 },
     { id: 'prompt-50', name: 'Prompt Master', desc: 'Put the four prompts in exactly the right order, 100 times in Prompt Pick.', color: 'pink', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 100 },
     { id: 'prompt-ten', name: 'Perfect Ten', desc: 'Put the prompts in exactly the right order in all 10 rounds of a 10-round Prompt Pick game.', color: 'purple', icon: 'crown', check: (p) => (p.counters.promptPerfectTen || 0) >= 1 },
-    { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and put the strongest of its prompts first in Prompt Pick.', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= 5 },
+    { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and solve one of its Prompt Pick puzzles (the strongest prompt first, no more than 2 out of place).', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= 5 },
     { id: 'toolkit-10', name: 'Toolkit Builder', desc: 'Master 20 features: complete every puzzle they have, in every game mode.', color: 'red', icon: 'medal', check: (p, c, lib) => masteredCount(p, lib) >= 20 },
     { id: 'pip-friend', name: 'Pip\u2019s Friend', desc: 'Click Pip on the home page to say hello again.', color: 'green', icon: 'sparkle', check: (p) => (p.counters.pipHellos || 0) >= 1 },
     { id: 'check-in-3', name: 'Steady Progress', desc: 'Finish 3 Knowledge Check-ins.', color: 'green', icon: 'target', check: (p) => (p.counters.checkIns || 0) >= 3 },

@@ -50,7 +50,8 @@
   /* Prompt Pick (the ordering screen): the option indexes in the order the cards are in now, putting them in a wanted order (strongest first) with the Move up buttons, and pressing Check my order */
   const rkOrder = () => qa('#pk-list > li.pk-card').map((li) => +li.dataset.oi);
   const rkSet = async (target) => { for (let k = 0; k < target.length; k++) { for (let g = 0; g < 4 && rkOrder()[k] !== target[k]; g++) { const b = q('#pk-card-' + target[k] + ' [data-action="pk-up"]'); if (!b) return false; b.click(); await sleep(60); } } return rkOrder().join() === target.join(); };
-  const rkCheck = async (target, ms = 450) => { if (target) await rkSet(target); const b = q('#pk-check'); if (b) b.click(); await sleep(ms); };
+  /* Check my order: unless the order is the true one (or motion is reduced) the cards slide into place for about 1.3 s before the reveal comes, so wait for the reveal heading (polling), then ms more */
+  const rkCheck = async (target, ms = 450) => { if (target) await rkSet(target); const b = q('#pk-check'); if (b) b.click(); await waitFor(() => !!q('#pk-reveal-h') && q('#pk-stage[data-moving="true"]') == null, 8000); await sleep(ms); };
   const rkMiss = (scn) => scn.order.slice().reverse();                                            /* the strongest prompt last */
   const rkNear = (scn) => { const o = scn.order.slice(); [o[2], o[3]] = [o[3], o[2]]; return o; };   /* the strongest first, the 3rd and 4th swapped: solved but not exact */
   const rkOther = (scn) => [rkMiss(scn), rkNear(scn)].find((t) => t.join() !== rkOrder().join());   /* a different order from the one on screen now (a move that is surely a move) */
@@ -156,25 +157,29 @@
   ok(noBonus.every((b) => b.speed === 0 && b.total === 100 && b.base === 100), 'scoring: outside the Daily Challenge a very fast answer earns no Speed Bonus (the points are the answer alone)');
   ok(S.computeQuiz({ points: 50, ms: 9000, mode: 'daily' }).total === 50 + 37 && S.computeQuiz({ points: 30, ms: 61000, mode: 'daily' }).total === 30 + 20 && S.computeQuiz({ points: 10, ms: 100000, mode: 'daily' }).total === 10 + 7, 'scoring: a Daily Challenge question is its pick points (50, 30 or 10) plus the Speed Bonus');
   ok(['match', 'prompt', 'free', 'speed', 'pack', undefined].every((md) => { const b = S.computeQuiz({ points: 50, ms: 3000, mode: md }); return b.speed === 0 && b.total === 50 && b.base === 50; }) && S.computeQuiz({ points: -5, ms: 0, mode: 'free' }).total === 0, 'scoring: a question outside the Daily Challenge is only its pick points, and never less than nothing');
-  ok(FD.config.scenarioMatch.points.join() === '50,30,10' && FD.config.scenarioMatch.maxTries === 3 && FD.config.promptPick.rankPoints.join() === '40,20,12,8' && !('points' in FD.config.promptPick) && !('maxTries' in FD.config.promptPick) && FD.config.points.join() === '100,80,60,40,20', 'scoring: Feature Hunt is worth 100 to 20, a Scenario Match question 50, 30 or 10 over three picks, and a Prompt Pick round up to 80 by where each prompt is placed (40, 20, 12, 8)');
+  ok(FD.config.scenarioMatch.points.join() === '50,30,10' && FD.config.scenarioMatch.maxTries === 3 && FD.config.promptPick.rankPoints.join() === '20,20,20,20' && !('points' in FD.config.promptPick) && !('maxTries' in FD.config.promptPick) && FD.config.points.join() === '100,80,60,40,20', 'scoring: Feature Hunt is worth 100 to 20, a Scenario Match question 50, 30 or 10 over three picks, and a Prompt Pick round up to 80 (20 for each prompt in its place)');
   ok(FD.prompts.pointsFor(1) === 80 && FD.prompts.pointsFor(2) === 0 && FD.scenarios.pointsFor(1) === 50 && FD.scenarios.pointsFor(3) === 10 && FD.prompts.maxTries() === 1 && FD.scenarios.maxPoints(5) === 250 && FD.prompts.maxPoints(5) === 400, 'scoring: pointsFor and maxPoints read 80 and 400 for five rounds of Prompt Pick, and 50, 30, 10 and 250 for Scenario Match', [1, 2, 3].map((n) => FD.prompts.pointsFor(n)).join());
   {
-    /* Prompt Pick is a ranking game: each prompt earns the points of its TRUE rank (40, 20, 12, 8) in its exact place, half one place out, nothing further off */
+    /* Prompt Pick is a ranking game: every place is worth 20 (all of it in the exact place, half one place out, nothing further off); solved = the strongest first with no more than 2 prompts out of place */
     const PP = FD.prompts, cfgP = FD.config.promptPick, sc0 = PP.scenarios[0], ord = sc0.order;
     const perms = []; const gen = (rest, acc) => { if (!rest.length) { perms.push(acc); return; } rest.forEach((x, i) => gen(rest.filter((_, j) => j !== i), acc.concat(x))); }; gen([0, 1, 2, 3], []);
     const byRank = (ranks) => ranks.map((r) => ord[r - 1]); /* the player's order, written as true ranks (1 = strongest) */
-    const pts = (ranks) => PP.score(sc0, byRank(ranks)).points;
-    ok(cfgP.rankPoints.join() === '40,20,12,8' && cfgP.halfCredit === 0.5 && cfgP.perfectMinRounds === 3 && cfgP.perfectBonusPerRound === 10 && cfgP.perfectBadgeRounds === 5 && !('points' in cfgP) && !('maxTries' in cfgP) && PP.rankPoints().join() === '40,20,12,8' && PP.maxRoundPoints() === 80, 'prompt pick scoring: the config has rank points 40, 20, 12 and 8 (80 a round), half credit, the perfect-game rules, and no points or maxTries any more');
+    const pts = (ranks) => PP.score(sc0, byRank(ranks)).points, S0 = (ranks) => PP.score(sc0, byRank(ranks));
+    ok(cfgP.rankPoints.join() === '20,20,20,20' && cfgP.halfCredit === 0.5 && cfgP.maxWrong === 2 && cfgP.perfectMinRounds === 3 && cfgP.perfectBonusPerRound === 10 && cfgP.perfectBadgeRounds === 5 && !('points' in cfgP) && !('maxTries' in cfgP) && PP.rankPoints().join() === '20,20,20,20' && PP.maxRoundPoints() === 80 && PP.maxWrong() === 2 && FD.scenarios.maxTries() === 3, 'prompt pick scoring: the config has 20 points for every place (80 a round), half credit, maxWrong 2, the perfect-game rules, and no points or maxTries any more');
     ok(PP.maxPoints(1) === 80 && PP.maxPoints(5) === 400 && PP.maxPoints() === 400 && PP.maxPoints(10) === 800 && PP.maxPoints(99) === 800 && PP.maxTries() === 1 && PP.pointsFor(1) === 80 && PP.pointsFor(2) === 0 && FD.scenarios.maxTries() === 3 && FD.scenarios.pointsFor(1) === 50, 'prompt pick scoring: a game of 5 rounds is worth up to 400, 10 rounds 800, a check is made once, and Scenario Match keeps its three picks', [PP.maxPoints(1), PP.maxPoints(5), PP.maxPoints(10)].join());
-    ok(perms.length === 24 && perms.every((p) => { const r = PP.score(sc0, p); return r.positions.length === 4 && r.positions.every((x, k) => x.index === p[k] && x.at === k + 1 && x.rank === sc0.options[p[k]].rank) && Number.isInteger(r.points) && r.points >= 0 && r.points <= 80; }), 'prompt pick scoring: every one of the 24 orders is scored, in whole points between 0 and 80, with one entry per position');
-    const expect = (p) => Math.round(p.reduce((a, oi, k) => { const r = sc0.options[oi].rank, off = Math.abs(r - (k + 1)); return a + [40, 20, 12, 8][r - 1] * (off === 0 ? 1 : off === 1 ? 0.5 : 0); }, 0));
-    ok(perms.every((p) => PP.score(sc0, p).points === expect(p)), 'prompt pick scoring: in all 24 orders the points are the rank points of each prompt in its place, or half of them one place out, added up and rounded');
-    ok(perms.filter((p) => PP.score(sc0, p).exact).length === 1 && PP.score(sc0, ord).exact === true && PP.score(sc0, ord).points === 80 && perms.filter((p) => PP.score(sc0, p).points === 80).length === 1 && perms.filter((p) => PP.score(sc0, p).solved).length === 6 && perms.every((p) => PP.score(sc0, p).solved === (p[0] === sc0.bestIndex)), 'prompt pick scoring: only the true order is exact and worth 80, and six orders put the strongest prompt first (solved)');
-    ok(pts([1, 2, 3, 4]) === 80 && pts([2, 1, 3, 4]) === 50 && pts([1, 2, 4, 3]) === 70 && pts([1, 3, 2, 4]) === 40 + 10 + 6 + 8 && pts([4, 3, 2, 1]) === 16 && pts([2, 3, 4, 1]) === 20 && pts([3, 4, 1, 2]) === 0 && pts([1, 4, 3, 2]) === 52, 'prompt pick scoring: examples: exact 80, strongest and second swapped 50 (half of 40 and 20, plus 12 and 8), the last two swapped 70, reversed 16', [[1, 2, 3, 4], [2, 1, 3, 4], [1, 2, 4, 3], [4, 3, 2, 1]].map(pts).join());
-    ok(PP.score(sc0, byRank([2, 1, 3, 4])).solved === false && PP.score(sc0, byRank([2, 1, 3, 4])).exact === false && PP.score(sc0, byRank([1, 2, 4, 3])).solved === true && PP.score(sc0, byRank([1, 2, 4, 3])).exact === false && PP.score(sc0, byRank([1, 2, 4, 3])).positions.map((x) => x.credit).join() === '1,1,0.5,0.5' && PP.score(sc0, byRank([4, 3, 2, 1])).positions.map((x) => x.credit).join() === '0,0.5,0.5,0', 'prompt pick scoring: solved means the strongest first and exact means the whole order; each position reports its credit (1, 0.5 or 0)');
-    ok([null, undefined, [], [0, 1, 2], [0, 1, 2, 2], [0, 1, 2, 4], 'abc', [0, 1, 2, 3, 0]].every((bad) => { const r = PP.score(sc0, bad); return r.points === 0 && r.exact === false && r.solved === false && r.positions.length === 0; }) && PP.score(null, ord).points === 0 && FD.scenarios.score(sc0, ord).points === 0, 'prompt pick scoring: an order that is not the four prompts once each scores nothing (and Scenario Match has no ordering score)');
+    ok(perms.length === 24 && perms.every((p) => { const r = PP.score(sc0, p); return r.positions.length === 4 && r.positions.every((x, k) => x.index === p[k] && x.at === k + 1 && x.rank === sc0.options[p[k]].rank && [0, 0.5, 1].includes(x.credit) && x.points === 20 * x.credit) && Number.isInteger(r.points) && r.points >= 0 && r.points <= 80; }), 'prompt pick scoring: every one of the 24 orders is scored, in whole points between 0 and 80, with one entry per position (20 x its credit)');
+    const expect = (p) => Math.round(p.reduce((a, oi, k) => { const off = Math.abs(sc0.options[oi].rank - (k + 1)); return a + 20 * (off === 0 ? 1 : off === 1 ? 0.5 : 0); }, 0));
+    ok(perms.every((p) => PP.score(sc0, p).points === expect(p)), 'prompt pick scoring: in all 24 orders the points are 20 for each prompt in its place, or 10 one place out, added up');
+    const wrongOf = (p) => p.filter((oi, k) => sc0.options[oi].rank !== k + 1).length;
+    ok(perms.every((p) => { const r = PP.score(sc0, p); return r.wrong === wrongOf(p) && [0, 2, 3, 4].includes(r.wrong) && r.exact === (r.wrong === 0) && r.missReason === (p[0] !== sc0.bestIndex ? 'strongest' : r.wrong > 2 ? 'many' : '') && r.solved === (r.missReason === ''); }), 'prompt pick scoring: wrong counts the prompts out of their exact place (0, 2, 3 or 4), exact means none, and solved means the strongest first with no more than 2 out of place; missReason says which rule failed');
+    ok(perms.filter((p) => PP.score(sc0, p).exact).length === 1 && PP.score(sc0, ord).exact === true && PP.score(sc0, ord).points === 80 && perms.filter((p) => PP.score(sc0, p).points === 80).length === 1 && perms.filter((p) => p[0] === sc0.bestIndex).length === 6, 'prompt pick scoring: only the true order is exact and worth 80, and six orders put the strongest prompt first');
+    const first6 = perms.filter((p) => p[0] === sc0.bestIndex), res6 = first6.map((p) => PP.score(sc0, p));
+    ok(res6.filter((r) => r.solved).length === 4 && res6.filter((r) => r.missReason === 'many').length === 2 && res6.filter((r) => r.wrong === 2 && r.solved).length === 3 && res6.filter((r) => r.wrong === 3).every((r) => !r.solved && r.missReason === 'many') && perms.filter((p) => p[0] !== sc0.bestIndex).every((p) => PP.score(sc0, p).missReason === 'strongest' && PP.score(sc0, p).solved === false), 'prompt pick scoring: of the six orders with the strongest first, four are solved (the true order and the three with two prompts swapped) and two (three out of place) are a miss \'many\'; any order without the strongest first is a miss \'strongest\'');
+    ok(pts([1, 2, 3, 4]) === 80 && pts([2, 1, 3, 4]) === 60 && pts([1, 2, 4, 3]) === 60 && pts([1, 3, 2, 4]) === 60 && pts([1, 4, 3, 2]) === 40 && pts([4, 3, 2, 1]) === 20 && pts([2, 3, 4, 1]) === 30 && pts([3, 4, 1, 2]) === 0 && pts([1, 3, 4, 2]) === 40 && pts([1, 4, 2, 3]) === 40, 'prompt pick scoring: examples: exact 80, strongest and second swapped 60, the last two swapped 60, the strongest first with 2 and 4 swapped 40, reversed 20', [[1, 2, 3, 4], [2, 1, 3, 4], [1, 2, 4, 3], [4, 3, 2, 1]].map(pts).join());
+    ok(S0([2, 1, 3, 4]).solved === false && S0([2, 1, 3, 4]).missReason === 'strongest' && S0([2, 1, 3, 4]).wrong === 2 && S0([2, 1, 3, 4]).exact === false && S0([1, 2, 4, 3]).solved === true && S0([1, 2, 4, 3]).exact === false && S0([1, 2, 4, 3]).wrong === 2 && S0([1, 2, 4, 3]).missReason === '' && S0([1, 4, 3, 2]).solved === true && S0([1, 4, 3, 2]).wrong === 2 && S0([1, 3, 4, 2]).solved === false && S0([1, 3, 4, 2]).missReason === 'many' && S0([1, 3, 4, 2]).wrong === 3 && S0([1, 3, 4, 2]).points === 40 && S0([1, 2, 4, 3]).positions.map((x) => x.credit).join() === '1,1,0.5,0.5' && S0([4, 3, 2, 1]).positions.map((x) => x.credit).join() === '0,0.5,0.5,0', 'prompt pick scoring: two prompts out of place with the strongest first is still solved, three is a miss (it keeps its points), the strongest second is a miss whatever else; each position reports its credit (1, 0.5 or 0)');
+    ok(S0([1, 2, 3, 4]).wrong === 0 && S0([1, 2, 3, 4]).missReason === '' && S0([4, 3, 2, 1]).wrong === 4 && [null, undefined, [], [0, 1, 2], [0, 1, 2, 2], [0, 1, 2, 4], 'abc', [0, 1, 2, 3, 0]].every((bad) => { const r = PP.score(sc0, bad); return r.points === 0 && r.exact === false && r.solved === false && r.wrong === 4 && r.missReason === 'strongest' && r.positions.length === 0; }) && PP.score(null, ord).points === 0 && FD.scenarios.score(sc0, ord).points === 0, 'prompt pick scoring: an order that is not the four prompts once each scores nothing (and Scenario Match has no ordering score)');
     ok(PP.scenarios.every((s) => s.ranked === true && s.order.length === 4 && new Set(s.order).size === 4 && s.options[s.order[0]].rank === 1 && s.order.every((oi, k) => s.options[oi].rank === k + 1) && s.bestIndex === s.order[0] && s.options[s.bestIndex].best === true && s.options.filter((o) => o.best).length === 1), 'prompt pick scoring: every scenario has an order (strongest first), a bestIndex that is its rank 1 prompt, and each option a rank 1 to 4');
-    ok(PP.score(sc0, ord).points === PP.maxRoundPoints() && PP.picksFit(sc0, ord, true, 1) === true && PP.picksFit(sc0, ord, false, 1) === false && PP.picksFit(sc0, byRank([2, 1, 3, 4]), false, 1) === true && PP.picksFit(sc0, byRank([2, 1, 3, 4]), true, 1) === false && PP.picksFit(sc0, ord, true, 2) === false && PP.picksFit(sc0, [0, 1, 2], true, 1) === false && PP.picksFit(sc0, ord, undefined, null) === true, 'prompt pick scoring: a saved order fits its round only if it is the four prompts, was checked once, and its solved flag agrees with the first prompt');
+    ok(PP.score(sc0, ord).points === PP.maxRoundPoints() && PP.picksFit(sc0, ord, true, 1) === true && PP.picksFit(sc0, byRank([2, 1, 3, 4]), false, 1) === true && PP.picksFit(sc0, byRank([2, 1, 3, 4]), true, 1) === false && PP.picksFit(sc0, byRank([1, 3, 4, 2]), false, 1) === true && PP.picksFit(sc0, ord, true, 2) === false && PP.picksFit(sc0, [0, 1, 2], true, 1) === false && PP.picksFit(sc0, ord, undefined, null) === true, 'prompt pick scoring: a saved order fits its round only if it is the four prompts, was checked once, and a solved round had the strongest first (a missed one can be any order)');
   }
   ok(S.streakXpPct(0) === 0 && Math.abs(S.streakXpPct(1) - 0.05) < 1e-9 && Math.abs(S.streakXpPct(2) - 0.1) < 1e-9 && Math.abs(S.streakXpPct(10) - 0.5) < 1e-9 && S.streakXpPct(20) === 1 && S.streakXpPct(200) === 1, 'xp: a Daily streak adds +5% XP per day, capped at +100%');
   ok(ranks.length === 8 && ranks[ranks.length - 1].id === 'champion' && ranks[ranks.length - 1].name === 'Copilot Champion', 'ranks: two more ranks and Copilot Champion is still the top');
@@ -921,9 +926,9 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await rkCheck(pMiss, 700);
     const pLostRes = FD.store.profile().daily.results['2026-11-18'], pLostBox = q('#result-host');
     ok(!!pLostRes && pLostRes.kind === 'prompt' && pLostRes.won === false && !pLostRes.exact && pLostRes.points === pMissPts && pMissPts > 0 && pLostRes.score === pMissPts && !pLostRes.breakdown.speed && pLostRes.order.join() === pMiss.join() && FD.store.profile().daily.streak === 0 && FD.store.profile().prompts.seen[pScn.id].miss === 1 && FD.store.profile().prompts.correct === 0 && FD.scoring.lookItems(FD.store.profile(), FD.lib).some((i) => i.key === 'prompt:' + pScn.id), 'daily lost: a Prompt Pick Daily with the strongest prompt not first keeps its rank points but no Speed Bonus, ends the streak and goes to Brush Up as a prompt', JSON.stringify(pLostRes));
-    ok(!!pLostBox.querySelector('.result.is-loss') && /So close!/.test(pLostBox.textContent) && /Prompt order \(strongest not first\)/.test(pLostBox.textContent) && /Added to Brush Up\./.test(pLostBox.textContent) && qa('.pk-true > li').length === 4, 'daily lost: the answer block says "So close!", scores the order "strongest not first", says it was added to Brush Up and shows the right order', norm(pLostBox.textContent).slice(0, 160));
+    ok(!!pLostBox.querySelector('.result.is-loss') && /So close!/.test(pLostBox.textContent) && /Prompt order \(not solved\)/.test(pLostBox.textContent) && /Added to Brush Up\./.test(pLostBox.textContent) && qa('.pk-true > li').length === 4, 'daily lost: the answer block says "So close!", scores the order "not solved", says it was added to Brush Up and shows the right order', norm(pLostBox.textContent).slice(0, 160));
     await go('#/', 300);
-    ok(/Revealed/.test(q('.daily-card .chips').textContent) && new RegExp('the strongest prompt wasn\u2019t first, so it was ' + pMissPts + ' points').test(q('.daily-card .daily-msg').textContent) && q('.streak-big strong').textContent === '0', 'daily lost: the home tile shows the Prompt Pick day as revealed with its points and the streak 0', q('.daily-card .daily-msg').textContent.trim());
+    ok(/Revealed/.test(q('.daily-card .chips').textContent) && new RegExp('that order didn\u2019t solve it \\(the strongest prompt has to be first, with no more than 2 out of place\\), so it was ' + pMissPts + ' points').test(q('.daily-card .daily-msg').textContent) && q('.streak-big strong').textContent === '0', 'daily lost: the home tile shows the Prompt Pick day as revealed with its points and the streak 0', q('.daily-card .daily-msg').textContent.trim());
     /* a saved, unchecked order comes back as it was, and checking it (strongest first, two others swapped) wins with its half points plus the Speed Bonus */
     await boot('#/', { today: '2026-11-19' }); qPlan();
     const p3Near = rkNear(p3Scn), p3Live = p3Near;
@@ -932,8 +937,18 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(rkOrder().join() === p3Live.join() && !FD.store.profile().daily.results['2026-11-19'], 'daily mix: a saved Prompt Pick Daily opens with the unchecked order it was saved with');
     await rkCheck(null, 800);
     const p3Res = FD.store.profile().daily.results['2026-11-19'], p3Pts = FD.prompts.score(p3Scn, p3Near).points;
-    ok(!!p3Res && p3Res.won === true && !p3Res.exact && p3Res.points === p3Pts && p3Pts === 70 && p3Res.breakdown.speed === S.speed(p3Res.timeMs) && p3Res.breakdown.speed > 0 && p3Res.score === 70 + p3Res.breakdown.speed && !p3Res.expired && !FD.store.getActive('daily:2026-11-19') && FD.store.profile().prompts.correct === 1 && FD.store.profile().prompts.firstTry === 0 && FD.store.profile().daily.streak === 1, 'daily mix: the strongest prompt first with two lower ones swapped is a win worth 70 plus the Speed Bonus, but not an exact order', JSON.stringify(p3Res));
-    ok(/^Strongest prompt first!$/.test(norm(q('#result-host .result-title').textContent)) && /^Prompt order \(strongest first\)\s*\+70$/.test(norm(q('#result-host .score-table > *').textContent)), 'daily mix: its answer block says "Strongest prompt first!" and the score table "Prompt order (strongest first) +70"', norm(q('#result-host .score-table').textContent));
+    ok(!!p3Res && p3Res.won === true && !p3Res.exact && p3Res.points === p3Pts && p3Pts === 60 && p3Res.breakdown.speed === S.speed(p3Res.timeMs) && p3Res.breakdown.speed > 0 && p3Res.score === 60 + p3Res.breakdown.speed && !p3Res.expired && !FD.store.getActive('daily:2026-11-19') && FD.store.profile().prompts.correct === 1 && FD.store.profile().prompts.firstTry === 0 && FD.store.profile().daily.streak === 1, 'daily mix: the strongest prompt first with two lower ones swapped     is a win worth 60 plus the Speed Bonus, but not an exact order', JSON.stringify(p3Res));
+        ok(/^Strongest prompt first!$/.test(norm(q('#result-host .result-title').textContent)) && /^Prompt order \(strongest first\)\s*\+60$/.test(norm(q('#result-host .score-table > *').textContent)), 'daily mix: its answer block says "Strongest prompt first!" and the score table "Prompt order (strongest first) +60"', norm(q('#result-host .score-table').textContent));
+        /* the strongest first but three prompts out of place is a miss too (the reason is "many"): its points, no Speed Bonus, the streak ends */
+        await boot('#/', { today: '2026-11-25' }); FD.daily.setSchedule({ days: [{ date: '2026-11-25', type: 'prompt', scenario: p3Scn.id }] });
+        await startDaily(500);
+        const p4Many = [p3Scn.order[0], p3Scn.order[2], p3Scn.order[3], p3Scn.order[1]];
+        await rkCheck(p4Many, 700);
+        const p4Res = FD.store.profile().daily.results['2026-11-25'], p4Box = q('#result-host');
+        ok(FD.prompts.score(p3Scn, p4Many).missReason === 'many' && !!p4Res && p4Res.kind === 'prompt' && p4Res.won === false && !p4Res.exact && p4Res.points === 40 && p4Res.score === 40 && !p4Res.breakdown.speed && FD.store.profile().daily.streak === 0 && FD.store.profile().prompts.seen[p3Scn.id].miss === 1 && FD.store.profile().prompts.correct === 1 && FD.scoring.lookItems(FD.store.profile(), FD.lib).some((i) => i.key === 'prompt:' + p3Scn.id), 'daily lost: the strongest prompt first but three out of place is a lost day that keeps its 40 points, earns no Speed Bonus, ends the streak and goes to Brush Up', JSON.stringify(p4Res));
+        ok(!!p4Box.querySelector('.result.is-loss') && /So close!/.test(p4Box.textContent) && /Prompt order \(not solved\)/.test(p4Box.textContent) && /Added to Brush Up\./.test(p4Box.textContent) && qa('.pk-true > li').length === 4, 'daily lost: that miss says "So close!", "not solved", the Brush Up note and the right order', norm(p4Box.textContent).slice(0, 160));
+        await go('#/', 300);
+        ok(/Revealed/.test(q('.daily-card .chips').textContent) && /that order didn\u2019t solve it/.test(q('.daily-card .daily-msg').textContent) && /so it was 40 points/.test(q('.daily-card .daily-msg').textContent), 'daily lost: the home tile shows that Prompt Pick day as revealed with its 40 points', q('.daily-card .daily-msg').textContent.trim());
     await boot('#/', { today: TODAY });
     FD.store.resetAll(); FD.store.setOnboarded();
   }
@@ -1115,7 +1130,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     q('#free-form').requestSubmit(); await sleep(500);
     const mk = runOf('free').q, ms = FD.quiz('prompt').byId[mk.id], mo = rkMiss(ms), msc = FD.prompts.score(ms, mo);
     const p0 = FD.store.profile(), xp0 = p0.xp, q0 = p0.prompts.questions, c0 = p0.prompts.correct;
-    ok(!!q('#pk-stage') && qa('#pk-list > li.pk-card').length === 4 && !q('.pk-reveal') && !q('.pl-opt') && /Check my order/.test(q('#pk-check').textContent) && /once/.test(q('.pk-once').textContent) && !/\btries\b|\btry\b/i.test(q('#pk-rank-h').textContent + q('#pk-help').textContent + q('.pk-actions').textContent) && p0.prompts.questions === q0, 'free miss: the ordering screen shows four prompts and one "Check my order" (no tries, nothing recorded yet)', !!q('#pk-stage') + ' ' + qa('#pk-list > li.pk-card').length + ' ' + !!q('.pk-reveal') + ' ' + !!q('.pl-opt') + ' ' + (q('#pk-check') && q('#pk-check').textContent) + ' ' + (q('.pk-once') && q('.pk-once').textContent) + ' ' + (q('#pk-stage') ? q('#pk-stage').textContent : ''));
+    ok(!!q('#pk-stage') && qa('#pk-list > li.pk-card').length === 4 && !q('.pk-reveal') && !q('.pl-opt') && /Check my order/.test(q('#pk-check').textContent) && !q('.pk-once') && !/once/i.test(q('#pk-stage').textContent) && !/\btries\b|\btry\b/i.test(q('#pk-rank-h').textContent + q('#pk-help').textContent + q('.pk-actions').textContent) && p0.prompts.questions === q0, 'free miss: the ordering screen shows four prompts and one "Check my order" (no tries, no "check your order once" line, nothing recorded yet)', !!q('#pk-stage') + ' ' + qa('#pk-list > li.pk-card').length + ' ' + !!q('.pk-reveal') + ' ' + !!q('.pl-opt') + ' ' + (q('#pk-check') && q('#pk-check').textContent) + ' ' + (q('#pk-stage') ? q('#pk-stage').textContent : ''));
     await rkCheck(mo, 700);
     const mp = FD.store.profile(), mseen = mp.prompts.seen[ms.id];
     ok(!!q('.pk-reveal.is-miss') && !q('.pk-reveal:not(.is-miss)') && q('#pk-reveal-h').textContent === 'Not this time. Here is the right order.' && norm(q('.pk-reveal .pl-pts').textContent) === '+' + msc.points + ' points' && !q('.pl-pts.is-none') && qa('.pk-true > li').length === 4 && qa('.pk-true > li').every((li, k) => norm(li.querySelector('.pk-t-text').textContent) === norm(ms.options[ms.order[k]].text)) && D().activeElement === q('#pk-reveal-h') && q('#pk-stage').hidden, 'free miss: the strongest prompt not first shows "Not this time. Here is the right order." with the rank points it still earned and the four prompts in their true order', q('#pk-reveal-h') && q('#pk-reveal-h').textContent);
@@ -1708,7 +1723,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(new Set(P.scenarios.map((s) => s.app)).size >= 15, 'prompt pick: the scenarios cover a wide mix of apps (15 or more)', String(new Set(P.scenarios.map((s) => s.app)).size));
     ok(P.ingredients.map((g) => g.name).join(',') === 'Goal,Context,Source,Expectations', 'prompt pick: the four ingredients are Goal, Context, Source and Expectations, as Microsoft describes them');
     ok(!!P.learn && /^https:\/\/support\.microsoft\.com\//.test(P.learn.url), 'prompt pick: the learn link goes to Microsoft Support', P.learn && P.learn.url);
-    ok(P.pointsFor(1) === 80 && P.pointsFor(2) === 0 && P.maxTries() === 1 && P.maxPoints() === 400 && P.maxPoints(1) === 80 && P.maxPoints(10) === 800 && P.rankPoints().join() === '40,20,12,8' && P.maxRoundPoints() === 80, 'prompt pick: a round is worth up to 80 (40, 20, 12 and 8 for the prompts by their true rank), it is checked once, and a game of 5 rounds is worth up to 400');
+    ok(P.pointsFor(1) === 80 && P.pointsFor(2) === 0 && P.maxTries() === 1 && P.maxPoints() === 400 && P.maxPoints(1) === 80 && P.maxPoints(10) === 800 && P.rankPoints().join() === '20,20,20,20' && P.maxRoundPoints() === 80, 'prompt pick: a round is worth up to 80 (20 for each prompt in its place), it is checked once, and a game of 5 rounds is worth up to 400');
     const clamped = [1, 7, 10, 11, -3, 'x', null].map((v) => P.clampRounds(v)).join(',');
     ok(clamped === '1,7,10,10,1,5,5' && FD.config.promptPick.rounds.min === 1 && FD.config.promptPick.rounds.max === 10 && FD.config.promptPick.rounds.defaultRounds === 5, 'prompt pick: a game has 1 to 10 rounds (the same range as Scenario Match), 5 to start with, and any other number is brought back into range', clamped);
 
@@ -1892,30 +1907,30 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(at <= 1 && after.filter((x) => x !== dOi).join() === before.filter((x) => x !== dOi).join() && !q('.pk-card.is-drag') && !q('#pk-list').classList.contains('is-sorting') && q('#pk-live').textContent === 'Prompt ' + letterOf(dOi) + ' moved to position ' + (at + 1) + ' of 4' && qa('.pk-pos b').map((b) => b.textContent).join('') === '1234' && run().live.join() === after.join(), 'prompt pick: dragging the last card up to the top drops it near the top, the others keep their order, and the new order is announced and saved', after.join() + ' (was ' + before.join() + ') | ' + q('#pk-live').textContent + ' DBG ' + [W().scrollY, topY, dr.top, y0, W().innerHeight, qa('#pk-list > li.pk-card').map((c) => Math.round(c.getBoundingClientRect().top)).join('/')].join(','));
     }
     ok(run().points === 0 && xpNow() === xp0 && !hist().length && !q('.pk-reveal'), 'prompt pick: moving cards (buttons, keys or dragging) never counts as an answer');
-    /* check the order: the strongest first but the 3rd and 4th swapped = 70 points */
+    /* check the order: the strongest first but the 3rd and 4th swapped = 60 points */
     const sc1 = P.score(s0, rkNear(s0));
     await rkCheck(rkNear(s0), 600);
-    ok(sc1.points === 70 && !!q('.pk-reveal.is-solved') && !q('.pk-reveal.is-exact, .pk-reveal.is-miss') && q('#pk-stage').hidden && /Strongest prompt first/.test(q('#pk-reveal-h').textContent) && D().activeElement === q('#pk-reveal-h') && /\+70/.test(q('.pl-pts').textContent) && !q('.pl-pts.is-none') && !!q('.pk-lede').textContent.trim(), 'prompt pick: checking an order with the strongest first (but two further down swapped) shows "Strongest prompt first!", +70 points, and puts focus on the heading', q('.pk-reveal') && q('.pk-reveal').className);
-    ok(run().done === true && run().points === 70 && run().items.length === 1 && run().items[0].tries === 1 && run().items[0].points === 70 && run().items[0].solved === true && run().items[0].exact === false && run().items[0].xp === 70 && Array.isArray(run().picks[0]) && run().picks[0].join() === rkNear(s0).join(), 'prompt pick: the round is saved as 70 points, worth 70 XP, with the order you checked', JSON.stringify(run().items) + ' ' + JSON.stringify(run().picks));
-    ok(xpNow() - xp0 === 70 && hist().length === 1 && hist()[0].mode === 'prompt' && hist()[0].tries === 1 && hist()[0].score === 70 && hist()[0].won === true && hist()[0].name === featName() && FD.store.profile().prompts.questions === 1 && FD.store.profile().prompts.correct === 1 && FD.store.profile().prompts.firstTry === 0, 'prompt pick: a round counts the moment it is checked: +70 XP is banked straight away, it joins your play history as found, but it is not a "perfect order"', (xpNow() - xp0) + ' XP / ' + JSON.stringify(hist()[0]));
+    ok(sc1.points === 60 && !!q('.pk-reveal.is-solved') && !q('.pk-reveal.is-exact, .pk-reveal.is-miss') && q('#pk-stage').hidden && /Strongest prompt first/.test(q('#pk-reveal-h').textContent) && D().activeElement === q('#pk-reveal-h') && /\+60/.test(q('.pl-pts').textContent) && !q('.pl-pts.is-none') && !!q('.pk-lede').textContent.trim(), 'prompt pick: checking an order with the strongest first (but two further down swapped) shows "Strongest prompt first!", +60 points, and puts focus on the heading', q('.pk-reveal') && q('.pk-reveal').className);
+    ok(run().done === true && run().points === 60 && run().items.length === 1 && run().items[0].tries === 1 && run().items[0].points === 60 && run().items[0].solved === true && run().items[0].exact === false && run().items[0].xp === 60 && Array.isArray(run().picks[0]) && run().picks[0].join() === rkNear(s0).join(), 'prompt pick: the round is saved as 60 points, worth 60 XP, with the order you checked', JSON.stringify(run().items) + ' ' + JSON.stringify(run().picks));
+    ok(xpNow() - xp0 === 60 && hist().length === 1 && hist()[0].mode === 'prompt' && hist()[0].tries === 1 && hist()[0].score === 60 && hist()[0].won === true && hist()[0].name === featName() && FD.store.profile().prompts.questions === 1 && FD.store.profile().prompts.correct === 1 && FD.store.profile().prompts.firstTry === 0, 'prompt pick: a round counts the moment it is checked: +60 XP is banked straight away, it joins your play history as found, but it is not a "perfect order"', (xpNow() - xp0) + ' XP / ' + JSON.stringify(hist()[0]));
     {
       const tr = qa('ol.pk-true > li.pk-t');
       const marks = tr.map((li) => (li.querySelector('.pk-mark') || {}).textContent || '');
       ok(tr.length === 4 && tr.map((li) => (li.className.match(/\br(\d)\b/) || [])[1]).join('') === '1234' && tr.map((li) => li.querySelector('.pk-rk').textContent).join('|') === 'Strongest|2nd|3rd|Weakest' && tr.every((li, k) => norm(li.querySelector('.pk-t-text').textContent) === norm(s0.options[s0.order[k]].text) && norm(li.querySelector('.pk-t-why').textContent).includes(norm(s0.options[s0.order[k]].why)) && li.querySelectorAll('.pl-strip .pl-chip').length === 4 && li.querySelector('.pk-t-name').textContent === 'Prompt ' + letterOf(s0.order[k])), 'prompt pick: the right order is shown strongest to weakest, with each prompt\u2019s name, its text, why it ranks there and its four ingredients', tr.map((li) => li.className).join('|'));
-      ok(tr[0].classList.contains('is-exact') && tr[1].classList.contains('is-exact') && tr[2].classList.contains('is-near') && tr[3].classList.contains('is-near') && /You put this 1st/.test(marks[0]) && /You put this 2nd/.test(marks[1]) && /one place out, half points/.test(marks[2] + marks[3]) && tr[0].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim() === '+40 of 40' && tr[1].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim() === '+20 of 20' && /^\+6 of 12$/.test(tr[2].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim()) && /^\+4 of 8$/.test(tr[3].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim()), 'prompt pick: each prompt says where you put it and what it earned: exact places are full points, one place out is half', marks.join('|') + ' / ' + tr.map((li) => li.querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim()).join('|'));
-      ok(/70 of 80 points/.test(q('.pk-sum').textContent) && /2 of 4 in exactly the right place/.test(q('.pk-sum').textContent) && /2 one place out/.test(q('.pk-sum').textContent) && q('.pl-tip').textContent.includes(s0.tip) && /The takeaway/.test(q('.pl-tip').textContent), 'prompt pick: the summary says "70 of 80 points" and the scenario\u2019s takeaway follows', q('.pk-sum').textContent);
+      ok(tr[0].classList.contains('is-exact') && tr[1].classList.contains('is-exact') && tr[2].classList.contains('is-near') && tr[3].classList.contains('is-near') && /You put this 1st/.test(marks[0]) && /You put this 2nd/.test(marks[1]) && /one place out, half points/.test(marks[2] + marks[3]) && tr[0].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim() === '+20 of 20' && tr[1].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim() === '+20 of 20' && /^\+10 of 20$/.test(tr[2].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim()) && /^\+10 of 20$/.test(tr[3].querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim()), 'prompt pick: each prompt says where you put it and what it earned: exact places are full points, one place out is half', marks.join('|') + ' / ' + tr.map((li) => li.querySelector('.pk-t-pts').textContent.replace(/\s+/g, ' ').trim()).join('|'));
+      ok(/60 of 80 points/.test(q('.pk-sum').textContent) && /2 in exactly the right place \(\+40\)/.test(q('.pk-sum').textContent) && /2 one place out, half points \(\+20\)/.test(q('.pk-sum').textContent) && q('.pl-tip').textContent.includes(s0.tip) && /The takeaway/.test(q('.pl-tip').textContent), 'prompt pick: the summary says "60 of 80 points" and the scenario\u2019s takeaway follows', q('.pk-sum').textContent);
     }
     ok(!/\bXP\b/.test(q('#main').textContent) && !/\bXP\b/.test(q('#pl-status').textContent) && !/\btr(y|ies)\b/i.test(q('.pk-reveal h2').textContent + q('.pk-sum').textContent + q('.pk-foot').textContent), 'prompt pick: nothing on a round mentions XP or tries (the results at the end mention XP)', q('#pl-status').textContent);
     const copyBtn = q('.pk-foot [data-action="copy-prompt"]'), featBtn = q('.pk-foot [data-action="met-open"]');
     ok(copyBtn.dataset.copy === s0.options[s0.bestIndex].text && /Copy the strongest prompt/.test(copyBtn.textContent) && !!featBtn && featBtn.dataset.id === s0.feature && featBtn.textContent.includes('About ' + FD.lib.byId[s0.feature].name) && /Next round/.test(q('#pl-next').textContent), 'prompt pick: you can copy the strongest prompt, open the related feature from the Feature Library, and carry on with "Next round"');
-    ok(trk() && trk().n === 'Round 1 of 4' && trk().pts === '70 points', 'prompt pick: the round tracker still says Round 1 of 4 and now shows the 70 points', JSON.stringify(trk()));
+    ok(trk() && trk().n === 'Round 1 of 4' && trk().pts === '60 points', 'prompt pick: the round tracker still says Round 1 of 4 and now shows the 60 points', JSON.stringify(trk()));
 
     /* leaving mid-game: the answered round waits (its XP is already banked), and a half-ordered one keeps the order on screen */
     const banked = xpNow();
     await go('#/'); await sleep(400);
     ok(!q('.pickup') && !/Pick up where you left off/i.test(q('#main').textContent), 'prompt pick: a game left unfinished adds nothing to the home page');
     await go('#/prompts'); await sleep(500);
-    ok(!!q('.in-progress') && /Prompt Pick game in progress/.test(q('.in-progress h2').textContent) && /Round 1 of 4/.test(q('.in-progress').textContent) && /70 points so far/.test(q('.in-progress').textContent) && /Resume game/.test(q('[data-action="pl-resume"]').textContent) && !!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]') && !/Start a new game/.test(q('.in-progress').textContent), 'prompt pick: back on the setup page the game in progress says "Round 1 of 4 \u00B7 70 points so far" with Resume game and the x', q('.in-progress') && q('.in-progress').textContent.replace(/\s+/g, ' '));
+    ok(!!q('.in-progress') && /Prompt Pick game in progress/.test(q('.in-progress h2').textContent) && /Round 1 of 4/.test(q('.in-progress').textContent) && /60 points so far/.test(q('.in-progress').textContent) && /Resume game/.test(q('[data-action="pl-resume"]').textContent) && !!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]') && !/Start a new game/.test(q('.in-progress').textContent), 'prompt pick: back on the setup page the game in progress says "Round 1 of 4 \u00B7 60 points so far" with Resume game and the x', q('.in-progress') && q('.in-progress').textContent.replace(/\s+/g, ' '));
     q('[data-action="pl-resume"]').click(); await sleep(500);
     ok(!!q('#pl-next') && !!q('.pk-reveal.is-solved') && q('#pk-stage').hidden && trk() && trk().n === 'Round 1 of 4' && xpNow() === banked && qa('ol.pk-true > li.pk-t').length === 4 && qa('.pk-t.is-near').length === 2, 'prompt pick: resuming brings back the checked round with the right order and "Next round", and its XP is not counted twice');
     await nextQ();
@@ -1926,19 +1941,19 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const live1 = rkOrder();
     ok(xpNow() === banked && run().live.join() === live1.join(), 'prompt pick: moving the cards earns no XP before the order is checked');
     await go('#/prompts'); await sleep(500);
-    ok(!!q('.in-progress') && /Round 2 of 4/.test(q('.in-progress').textContent) && /70 points so far/.test(q('.in-progress').textContent) && !!q('[data-action="pl-resume"]') && !!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]'), 'prompt pick: leaving half-way through a round keeps the game, and Resume game (with the x) is offered again');
+    ok(!!q('.in-progress') && /Round 2 of 4/.test(q('.in-progress').textContent) && /60 points so far/.test(q('.in-progress').textContent) && !!q('[data-action="pl-resume"]') && !!q('.in-progress .ip-actions .ip-close[data-discard="pl-discard"]'), 'prompt pick: leaving half-way through a round keeps the game, and Resume game (with the x) is offered again');
     q('[data-action="pl-resume"]').click(); await sleep(500);
     ok(rkOrder().join() === live1.join() && !q('.pk-reveal') && !!q('#pk-check') && !q('#pl-next') && qa('.pk-pos b').map((b) => b.textContent).join('') === '1234', 'prompt pick: coming back to a half-ordered round puts the cards in the order you left them', rkOrder().join() + ' vs ' + live1.join());
     /* checking an order with the strongest last: the points for the places that are close are kept, the round is a miss */
     const sc2 = P.score(s1, rkMiss(s1));
     await rkCheck(rkMiss(s1), 600);
-    ok(sc2.points === 16 && !sc2.solved && !!q('.pk-reveal.is-miss') && /Not this time/.test(q('#pk-reveal-h').textContent) && /\+16/.test(q('.pl-pts').textContent) && qa('.pk-t.is-off').length === 2 && qa('.pk-t.is-near').length === 2 && /Added to Brush Up/.test(q('.pk-foot .pl-note').textContent), 'prompt pick: an order with the strongest prompt not first is a miss: "Not this time", 16 points kept for the places that are close, and the round goes onto Brush Up', q('.pk-reveal') && q('.pk-reveal').className);
-    ok(run().points === 86 && run().items[1].tries === 1 && run().items[1].points === 16 && run().items[1].solved === false && run().items[1].exact === false && run().items[1].xp === 16 && xpNow() - xp0 === 86 && hist().length === 2 && hist()[0].tries === 1 && hist()[0].score === 16 && hist()[0].won === false && FD.store.profile().prompts.correct === 1, 'prompt pick: the miss is worth 16 points and 16 XP (86 so far), is recorded as not found, and does not count as a prompt found', run().points + ' points / ' + (xpNow() - xp0) + ' XP');
+    ok(sc2.points === 20 && !sc2.solved && !!q('.pk-reveal.is-miss') && /Not this time/.test(q('#pk-reveal-h').textContent) && /\+20/.test(q('.pl-pts').textContent) && qa('.pk-t.is-off').length === 2 && qa('.pk-t.is-near').length === 2 && /Added to Brush Up/.test(q('.pk-foot .pl-note').textContent), 'prompt pick: an order with the strongest prompt not first is a miss: "Not this time", 20 points kept for the places that are close, and the round goes onto Brush Up', q('.pk-reveal') && q('.pk-reveal').className);
+    ok(run().points === 80 && run().items[1].tries === 1 && run().items[1].points === 20 && run().items[1].solved === false && run().items[1].exact === false && run().items[1].xp === 20 && xpNow() - xp0 === 80 && hist().length === 2 && hist()[0].tries === 1 && hist()[0].score === 20 && hist()[0].won === false && FD.store.profile().prompts.correct === 1, 'prompt pick: the miss is worth 20 points and 20 XP (80 so far), is recorded as not found, and does not count as a prompt found', run().points + ' points / ' + (xpNow() - xp0) + ' XP');
     await nextQ(); await answer(0);
-    ok(!!q('.pk-reveal.is-exact') && /Perfect order/.test(q('#pk-reveal-h').textContent) && /\+80/.test(q('.pl-pts').textContent) && qa('.pk-t.is-exact').length === 4 && qa('.pk-t.is-near, .pk-t.is-off').length === 0 && /You put this 1st/.test(q('.pk-t.r1 .pk-mark').textContent) && /80 of 80 points/.test(q('.pk-sum').textContent) && !q('.pk-foot .pl-note') && run().items[2].exact === true && run().items[2].xp === 80 && xpNow() - xp0 === 166, 'prompt pick: every prompt in exactly the right place is a "Perfect order!" worth 80 points (80 XP)', xpNow() - xp0 + ' XP');
+    ok(!!q('.pk-reveal.is-exact') && /Perfect order/.test(q('#pk-reveal-h').textContent) && /\+80/.test(q('.pl-pts').textContent) && qa('.pk-t.is-exact').length === 4 && qa('.pk-t.is-near, .pk-t.is-off').length === 0 && /You put this 1st/.test(q('.pk-t.r1 .pk-mark').textContent) && /80 of 80 points/.test(q('.pk-sum').textContent) && !q('.pk-foot .pl-note') && run().items[2].exact === true && run().items[2].xp === 80 && xpNow() - xp0 === 160, 'prompt pick: every prompt in exactly the right place is a "Perfect order!" worth 80 points (80 XP)', xpNow() - xp0 + ' XP');
     await nextQ(); await answer(0);
     ok(trk() && trk().n === 'Round 4 of 4' && /See my results/.test(q('#pl-next').textContent), 'prompt pick: the last round says "See my results"');
-    const expectPts = 70 + 16 + 80 + 80;
+    const expectPts = 60 + 20 + 80 + 80;
     ok(xpNow() - xp0 === expectPts && hist().slice(0, 4).every((h) => h.mode === 'prompt'), 'prompt pick: all four rounds are banked before the results: ' + expectPts + ' XP and four lines in the play history', (xpNow() - xp0) + ' XP');
     await nextQ(); await sleep(300); await closeDialogs();
     const pp = FD.store.profile();
@@ -2199,16 +2214,16 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(!q('#round-track') && !!q('#pk-list') && qa('.pk-card').length === 4, 'prompt pick: a game of one round has no round tracker, just the four prompts to put in order');
       await rkCheck(rkMiss(s4), 600);
       const missP = q('.pk-reveal');
-      ok(!!missP && missP.classList.contains('is-miss') && !missP.classList.contains('is-exact') && !missP.classList.contains('is-solved') && q('.pl-pts').textContent.replace(/\s+/g, ' ').trim() === '+16 points' && !q('.pl-pts').classList.contains('is-none') && q('#pk-reveal-h').textContent === 'Not this time. Here is the right order.', 'prompt pick: the strongest prompt put last is "Not this time. Here is the right order." and the 16 points for the places that were close', missP && missP.textContent.replace(/\s+/g, ' ').slice(0, 200));
+      ok(!!missP && missP.classList.contains('is-miss') && !missP.classList.contains('is-exact') && !missP.classList.contains('is-solved') && q('.pl-pts').textContent.replace(/\s+/g, ' ').trim() === '+20 points' && !q('.pl-pts').classList.contains('is-none') && q('#pk-reveal-h').textContent === 'Not this time. Here is the right order.', 'prompt pick: the strongest prompt put last is "Not this time. Here is the right order." and the 20 points for the places that were close', missP && missP.textContent.replace(/\s+/g, ' ').slice(0, 200));
       ok(qa('.pk-t').length === 4 && qa('.pk-t.is-off').length === 2 && qa('.pk-t.is-near').length === 2 && /You put this 4th/.test(q('.pk-t.r1 .pk-mark').textContent) && qa('.pk-t-why').every((e) => e.textContent.length > 10) && !!q('.pk-foot [data-action="copy-prompt"]') && !!q('.pk-foot [data-action="met-open"]') && (!s4.tip || q('.pk-reveal').textContent.includes(s4.tip)), 'prompt pick: a missed question shows the right order, says where you put the strongest prompt, explains all four, and still offers Copy the strongest prompt, the feature and the takeaway');
       ok(cs(q('.pk-reveal')).borderTopColor === tok('--orange') && cs(q('.pk-reveal')).backgroundColor === tok('--orange-10', 'backgroundColor'), 'prompt pick: the missed panel is not dressed like a win: an orange outline and tint', cs(q('.pk-reveal')).borderTopColor + ' / ' + cs(q('.pk-reveal')).backgroundColor);
-      ok(run().items.length === 1 && run().items[0].solved === false && run().items[0].points === 16 && run().items[0].xp === 16 && run().points === 16 && run().done === true && xpNow() === xpM + 16, 'prompt pick: a miss keeps the 16 points for the close places, as 16 XP', JSON.stringify(run().items));
+      ok(run().items.length === 1 && run().items[0].solved === false && run().items[0].points === 20 && run().items[0].xp === 20 && run().points === 20 && run().done === true && xpNow() === xpM + 20, 'prompt pick: a miss keeps the 20 points for the close places, as 20 XP', JSON.stringify(run().items));
       const pm = FD.store.profile();
-      ok(pm.prompts.questions === 1 && pm.prompts.correct === 0 && pm.prompts.firstTry === 0 && pm.prompts.seen[s4.id].miss === 1 && hist().length === 1 && hist()[0].mode === 'prompt' && hist()[0].won === false && hist()[0].score === 16 && pm.counters.played_prompt === 1 && !pm.counters.promptFirstTry, 'prompt pick: it still counts as a round played (and appears in the play history as not won) and is marked as missed', JSON.stringify(hist()[0]));
+      ok(pm.prompts.questions === 1 && pm.prompts.correct === 0 && pm.prompts.firstTry === 0 && pm.prompts.seen[s4.id].miss === 1 && hist().length === 1 && hist()[0].mode === 'prompt' && hist()[0].won === false && hist()[0].score === 20 && pm.counters.played_prompt === 1 && !pm.counters.promptFirstTry, 'prompt pick: it still counts as a round played (and appears in the play history as not won) and is marked as missed', JSON.stringify(hist()[0]));
       ok(FD.scoring.lookItems(pm, FD.lib).some((x) => x.key === 'prompt:' + s4.id && x.kind === 'prompt') && /Added to Brush Up/.test(q('.pk-foot .pl-note').textContent) && !!q('.pk-foot .pl-note a[href="#/pack/review"]'), 'prompt pick: it is added to Brush Up, and the panel says so with a link to Packs', q('.pk-foot .pl-note').textContent);
-      ok(/Not this time/.test(q('#pl-status').textContent) && /\+16 points/.test(q('#pl-status').textContent) && D().activeElement === q('#pk-reveal-h') && /See my results/.test(q('#pl-next').textContent), 'prompt pick: the screen reader message says the strongest prompt was not first and how many points, and focus lands on the heading above "See my results"', q('#pl-status').textContent);
+      ok(/Not this time. The strongest prompt wasn.t first. \+20 points. Added to Brush Up\./.test(q('#pl-status').textContent) && /\+20 points/.test(q('#pl-status').textContent) && D().activeElement === q('#pk-reveal-h') && /See my results/.test(q('#pl-next').textContent), 'prompt pick: the screen reader message says the strongest prompt was not first and how many points, and focus lands on the heading above "See my results"', q('#pl-status').textContent);
       await nextQ(); await sleep(500); await closeDialogs();
-      ok(q('#pl-done').textContent === 'Good effort!' && /1 puzzle went to Brush Up/.test(q('.speed-summary .lede').textContent) && !q('.pl-recap-item .chip') && qa('.ss-stats div').map((d) => d.querySelector('strong').textContent).join('|') === '16|0/1|+16|16' && !q('.xp-row'), 'prompt pick: the results say "Good effort!", count the puzzle that went to Brush Up and list the round without any points', q('.speed-summary .lede').textContent);
+      ok(q('#pl-done').textContent === 'Good effort!' && /1 puzzle went to Brush Up, so you can try it again from Packs whenever you like\./.test(q('.speed-summary .lede').textContent) && !q('.pl-recap-item .chip') && qa('.ss-stats div').map((d) => d.querySelector('strong').textContent).join('|') === '20|0/1|+20|20' && !q('.xp-row'), 'prompt pick: the results say "Good effort!", count the puzzle that went to Brush Up and list the round without any points', q('.speed-summary .lede').textContent);
     }
     /* the reveal's colour follows the result: green for a perfect order, blue for the strongest first */
     {
@@ -2229,7 +2244,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       await answer(0); seen.push(trk().n + ' | ' + trk().pts); await nextQ();
       await answer(1); seen.push(trk().n + ' | ' + trk().pts); await nextQ();
       await answer(2); seen.push(trk().n + ' | ' + trk().pts);
-      ok(seen.join(' ; ') === 'Round 1 of 3 | 0 points ; Round 1 of 3 | 80 points ; Round 2 of 3 | 150 points ; Round 3 of 3 | 166 points', 'prompt pick: the round tracker counts the rounds and adds up the points as you go (a perfect order 80, the strongest first 70 here, a miss 16 here)', seen.join(' ; '));
+      ok(seen.join(' ; ') === 'Round 1 of 3 | 0 points ; Round 1 of 3 | 80 points ; Round 2 of 3 | 140 points ; Round 3 of 3 | 160 points', 'prompt pick: the round tracker counts the rounds and adds up the points as you go (a perfect order 80, the strongest first with 2 out of place 60 here, a miss 20 here)', seen.join(' ; '));
       FD.store.clearActive('prompt');
     }
     /* a saved game keeps the order on screen in "live": a valid one is shown as it was left, a damaged one falls back to the order the round started in */
@@ -2286,6 +2301,236 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(q('#pl-done').textContent === 'Prompt pro!' && /Perfect game bonus \+100 XP/.test(q('.xp-row').textContent) && qa('.pl-recap-item').length === 10, 'prompt pick: the results show the +100 XP bonus and all ten best prompts');
     }
     FD.store.resetAll(); FD.store.setOnboarded();
+  }
+  /* =============================================================== Prompt Pick 1.8.9: any card to any place, the cards sliding into the right order, when a puzzle goes to Brush Up */
+  section('prompt pick: dragging to every place, the check animation, Brush Up and the Daily revisit');
+  {
+    const P = FD.prompts, ORDN = ['1st', '2nd', '3rd', '4th'];
+    const run = () => FD.store.getActive('prompt'), xpNow = () => FD.store.profile().xp, prof = () => FD.store.profile();
+    const slideTo = (el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+    const newGame = async (rounds) => {
+      FD.store.resetAll(); FD.store.setOnboarded(); FD.store.state.meta.promptLab = { pathway: [] };
+      await go('#/prompts'); await sleep(400); slideTo(q('#pl-rounds'), rounds || 1); q('#pl-form').requestSubmit(); await sleep(500);
+    };
+    const cur = () => (FD.quizUI.active && FD.quizUI.active.scn) || null;
+    const moved = (arr, s, t) => { const a = arr.slice(); a.splice(t, 0, a.splice(s, 1)[0]); return a; };
+    const key = (el, k, alt) => el.dispatchEvent(new (W().KeyboardEvent)('keydown', { key: k, altKey: !!alt, bubbles: true, cancelable: true }));
+    const ptr = (el, type, y, kind) => el.dispatchEvent(new (W().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: 11, pointerType: kind || 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: 200, clientY: y }));
+    /* where the cards rest, from the layout (a card still sliding from an earlier move does not matter) */
+    const geom = () => { const lt = q('#pk-list').getBoundingClientRect().top; return qa('#pk-list > li.pk-card').map((c) => ({ c, top: lt + c.offsetTop, h: c.offsetHeight })); };
+    const showList = async () => { q('#pk-list').scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(120); };
+    /* drag the card at place s (0 to 3) to place t by the pointer: its top edge goes to the top of place t (or its bottom edge to the bottom of it); far = -1 / 1 drags well past the end of the list */
+    const dragTo = async (s, t, kind, far) => {
+      await showList();
+      const g = geom(), r = g[s], h = r.c.querySelector('.pk-handle'), y0 = r.top + r.h / 2;
+      let dy = t < s ? g[t].top - r.top : t > s ? g[t].top + g[t].h - (r.top + r.h) : 0;
+      if (far) dy = far * (g[3].top + g[3].h - g[0].top + 400);
+      ptr(h, 'pointerdown', y0, kind); ptr(h, 'pointermove', y0 + (dy < 0 ? -8 : 8), kind);
+      ptr(h, 'pointermove', y0 + dy, kind); await sleep(30);
+      ptr(h, 'pointerup', y0 + dy, kind); await sleep(120);
+    };
+
+    /* ---- any card to any place: pointer (a mouse and a finger on the grip), Alt + Arrow keys and the Move buttons ---- */
+    await newGame(1);
+    {
+      const bad = [], vh = W().innerHeight;
+      ok(qa('#pk-list > li.pk-card').length === 4 && !q('.pk-once') && !/once/i.test(q('#pk-stage').textContent), 'prompt pick: the ordering screen has no "You can check your order once" line', q('#pk-stage').textContent.slice(0, 120));
+      for (const kind of ['mouse', 'touch']) for (let s = 0; s < 4; s++) for (let t = 0; t < 4; t++) {
+        const before = rkOrder(), want = moved(before, s, t);
+        await dragTo(s, t, kind);
+        const got = rkOrder();
+        if (got.join() !== want.join() || q('.pk-card.is-drag') || q('#pk-list').classList.contains('is-sorting') || qa('.pk-pos b').map((b) => b.textContent).join('') !== '1234' || (run().live ? run().live.join() !== got.join() : want.join() !== before.join())) bad.push(kind + ' ' + (s + 1) + '>' + (t + 1) + ': ' + before.join('') + ' to ' + got.join('') + ' (wanted ' + want.join('') + ')');
+      }
+      ok(bad.length === 0, 'prompt pick: by dragging, every card goes to every place (all 16 moves, from each start place to each place, with a mouse and with a finger on the grip), and each is saved', bad.slice(0, 4).join(' | ') + ' viewport ' + vh);
+      const badK = [];
+      for (let s = 0; s < 4; s++) for (let t = 0; t < 4; t++) {
+        const before = rkOrder(), want = moved(before, s, t), c = qa('#pk-list > li.pk-card')[s]; c.focus();
+        for (let n = 0; n < Math.abs(t - s); n++) { key(c, t < s ? 'ArrowUp' : 'ArrowDown', true); await sleep(25); }
+        await sleep(40);
+        if (rkOrder().join() !== want.join() || D().activeElement !== c) badK.push((s + 1) + '>' + (t + 1) + ': ' + before.join('') + ' to ' + rkOrder().join());
+      }
+      ok(badK.length === 0, 'prompt pick: with Alt + Arrow up / down, every card goes to every place (all 16 moves) and keeps the focus', badK.slice(0, 4).join(' | '));
+      const badB = [];
+      for (let s = 0; s < 4; s++) for (let t = 0; t < 4; t++) {
+        const before = rkOrder(), want = moved(before, s, t), oi = before[s];
+        for (let n = 0; n < Math.abs(t - s); n++) { const b = q('#pk-card-' + oi + ' [data-action="' + (t < s ? 'pk-up' : 'pk-down') + '"]'); if (b) b.click(); await sleep(25); }
+        await sleep(40);
+        if (rkOrder().join() !== want.join()) badB.push((s + 1) + '>' + (t + 1) + ': ' + before.join('') + ' to ' + rkOrder().join());
+      }
+      ok(badB.length === 0, 'prompt pick: with the Move up / Move down buttons, every card goes to every place (all 16 moves)', badB.slice(0, 4).join(' | '));
+      /* past the ends of the list, the card is held at the end and goes to the first or last place */
+      const badF = [];
+      for (const [s, far] of [[3, -1], [0, 1], [2, -1], [1, 1], [1, -1], [2, 1]]) {
+        const before = rkOrder(), oi = before[s], rest = before.filter((x) => x !== oi);
+        await dragTo(s, far < 0 ? 0 : 3, 'mouse', far);
+        const got = rkOrder(), at = got.indexOf(oi);
+        if (at !== (far < 0 ? 0 : 3) || got.filter((x) => x !== oi).join() !== rest.join() || q('.pk-card.is-drag')) badF.push((s + 1) + (far < 0 ? ' up' : ' down') + ': ' + before.join('') + ' to ' + got.join(''));
+      }
+      ok(badF.length === 0, 'prompt pick: dragging a card past the top or the bottom of the list puts it first or last, whichever card it was', badF.join(' | '));
+      /* a tall card (a long prompt) can be dragged to either end, and any card can be dragged past it */
+      const badT = [];
+      for (let ti = 0; ti < 4; ti++) {
+        qa('#pk-list > li.pk-card').forEach((c) => { c.style.minHeight = ''; });
+        qa('#pk-list > li.pk-card')[ti].style.minHeight = '200px';
+        for (const [s, t] of [[0, 3], [3, 0], [0, 3], [3, 0], [1, 0], [2, 3]]) {
+          const before = rkOrder(), want = moved(before, s, t);
+          await dragTo(s, t, 'mouse');
+          if (rkOrder().join() !== want.join()) badT.push('tall card at ' + (ti + 1) + ', ' + (s + 1) + '>' + (t + 1) + ': ' + before.join('') + ' to ' + rkOrder().join());
+        }
+      }
+      qa('#pk-list > li.pk-card').forEach((c) => { c.style.minHeight = ''; });
+      ok(badT.length === 0, 'prompt pick: with a tall card in the list (at any place), any card can still be dragged to the first and the last place', badT.slice(0, 4).join(' | '));
+      /* a finger on the text does not start a drag, and only the grip stops the page from scrolling */
+      await showList();
+      const before = rkOrder(), g = geom(), txt = qa('#pk-list > li.pk-card')[2].querySelector('.pk-text');
+      ptr(txt, 'pointerdown', g[2].top + 20, 'touch'); ptr(txt, 'pointermove', g[2].top - 80, 'touch'); await sleep(50);
+      const dragged = !!q('.pk-card.is-drag'); ptr(txt, 'pointerup', g[2].top - 80, 'touch'); await sleep(100);
+      const handle = q('#pk-list .pk-handle'), card0 = q('#pk-list > li.pk-card');
+      ok(!dragged && rkOrder().join() === before.join() && cs(handle).touchAction === 'none' && cs(card0).touchAction !== 'none' && cs(txt).touchAction !== 'none' && cs(q('#pk-list')).touchAction !== 'none' && qa('#pk-list .pk-mv').every((b) => cs(b).touchAction !== 'none'), 'prompt pick: a finger on a prompt\u2019s text does not start a drag, and touch-action is none on the grip only', dragged + ' ' + cs(handle).touchAction + ' ' + cs(card0).touchAction);
+    }
+
+    /* ---- Check my order: the cards slide into the true order, then the reveal comes ---- */
+    const expTags = (s, was, pre) => s.order.map((oi, k) => (was.indexOf(oi) === k ? 'In place' : pre + ORDN[k])).join('|');
+    const animRun = async (order) => {
+      if (order) await rkSet(order);
+      const s = cur(), was = rkOrder(), sc = P.score(s, was), xp1 = xpNow(), t0 = Date.now(), stg = q('#pk-stage'), lst = q('#pk-list');
+      q('#pk-check').click();
+      const mid = {
+        moving: stg.dataset.moving, busy: stg.getAttribute('aria-busy'), inert: lst.inert === true && lst.hasAttribute('inert'), dis: q('#pk-check').disabled,
+        nMoving: qa('.pk-card.is-moving').length, nStill: qa('.pk-card.is-still').length,
+        tags: qa('#pk-list > li.pk-card').map((c) => norm(c.querySelector('.pk-tag') ? c.querySelector('.pk-tag').textContent : '')).join('|'),
+        dom: rkOrder().join(), live: norm(q('#pk-live').textContent), next: !!q('#pl-next'), rev: !!q('.pk-reveal'), btns: qa('.pk-mv').length, hidden: stg.hidden
+      };
+      /* nothing can be touched meanwhile: a key, a second press */
+      const first = qa('#pk-list > li.pk-card')[0]; if (first) key(first, 'ArrowDown', true);
+      q('#pk-check').click();
+      const kept = rkOrder().join() === mid.dom;
+      let landed = null; await sleep(70);
+      mid.live = norm(q('#pk-live').textContent);
+      for (let i = 0; i < 150 && !q('.pk-reveal'); i++) {
+        if (!landed && q('.pk-card.is-landed')) landed = { moving: stg.dataset.moving, tags: qa('#pk-list > li.pk-card').map((c) => norm(c.querySelector('.pk-tag') ? c.querySelector('.pk-tag').textContent : '')).join('|'), nLanded: qa('.pk-card.is-landed').length, nStill: qa('.pk-card.is-still').length, nMoving: qa('.pk-card.is-moving').length, top: !!q('.pk-pill.is-top.is-hit'), bottom: !!q('.pk-pill.is-bottom.is-hit'), rev: !!q('.pk-reveal') };
+        await sleep(20);
+      }
+      await waitFor(() => !!q('#pk-reveal-h') && stg.dataset.moving === 'false', 4000);
+      const fin = { ms: Date.now() - t0, moving: stg.dataset.moving, moved: stg.classList.contains('pk-moved'), focus: D().activeElement === q('#pk-reveal-h'), next: !!q('#pl-next'), hidden: stg.hidden, xp: xpNow() - xp1, free: !lst.inert, revClass: q('.pk-reveal') ? q('.pk-reveal').className : '' };
+      return { s, was, sc, mid, kept, landed, fin };
+    };
+    const nm = (r) => r.s.order.filter((oi, k) => r.was.indexOf(oi) !== k).length;
+    {
+      await newGame(1);
+      const r = await animRun(rkMiss(cur())), nMov = nm(r);
+      ok(nMov === 4 && r.mid.moving === 'true' && r.mid.busy === 'true' && r.mid.inert && r.mid.dis && r.mid.nMoving === 4 && r.mid.nStill === 0 && r.mid.tags === expTags(r.s, r.was, 'To ') && r.mid.dom === r.s.order.join() && !r.mid.hidden, 'prompt pick: after Check my order the cards that are out of place start moving: the stage is busy, the list is inert, the button is disabled, and each card says where it goes ("To 1st" ...)', JSON.stringify(r.mid));
+      ok(/Moving the prompts into the right order/.test(r.mid.live) && !r.mid.next && !r.mid.rev && r.mid.btns === 0 && r.kept, 'prompt pick: while the cards move the Move buttons are gone, there is no Next button and no reveal yet, and keys or a second press change nothing', JSON.stringify(r.mid) + ' kept ' + r.kept);
+      ok(!!r.landed && r.landed.moving === 'true' && r.landed.nLanded === 4 && r.landed.nMoving === 0 && r.landed.tags === expTags(r.s, r.was, 'Now ') && r.landed.top && r.landed.bottom && !r.landed.rev, 'prompt pick: the cards land (they say "Now 1st" ...), and the Strongest and Weakest labels light up when a card lands first or last, before the reveal comes', JSON.stringify(r.landed));
+      ok(r.fin.ms >= 1000 && r.fin.ms < 4000 && r.fin.moving === 'false' && r.fin.moved && r.fin.focus && r.fin.next && r.fin.hidden && /is-miss/.test(r.fin.revClass), 'prompt pick: about 1.3 seconds later the reveal comes, the stage is no longer busy (and carries pk-moved), focus is on the reveal heading and Next is there', JSON.stringify(r.fin));
+      ok(r.fin.xp === r.sc.points && r.sc.points === 20 && run().done === true && run().items.length === 1 && run().items[0].points === 20, 'prompt pick: the round is counted once however long the cards take (20 points, 20 XP), and a second press during the move added nothing', JSON.stringify(r.fin) + ' ' + r.sc.points);
+    }
+    {
+      await newGame(1);
+      const r = await animRun(rkNear(cur())), nMov = nm(r);
+      ok(nMov === 2 && r.mid.moving === 'true' && r.mid.nMoving === 2 && r.mid.nStill === 2 && r.mid.tags === expTags(r.s, r.was, 'To ') && r.mid.tags.split('|').filter((x) => x === 'In place').length === 2, 'prompt pick: only the cards that are out of place move; the others say "In place"', JSON.stringify(r.mid));
+      ok(!!r.landed && r.landed.nLanded === 2 && r.landed.nStill === 2 && r.landed.tags === expTags(r.s, r.was, 'Now ') && !r.landed.top && r.landed.bottom, 'prompt pick: the Strongest label stays as it was when the strongest prompt was already first, and only a card that lands in the last place lights Weakest up', JSON.stringify(r.landed));
+      ok(r.fin.ms >= 1000 && r.fin.moved && r.fin.moving === 'false' && r.fin.focus && /is-solved/.test(r.fin.revClass) && r.fin.xp === 60, 'prompt pick: a solved but not perfect order moves two cards, then shows "Strongest prompt first!" (60 points)', JSON.stringify(r.fin));
+    }
+    {
+      await newGame(1);
+      const r = await animRun(cur().order.slice());
+      ok(r.mid.moving !== 'true' && r.mid.rev && !r.mid.inert && !r.fin.moved && r.fin.moving === 'false' && r.fin.ms < 900 && r.fin.focus && /is-exact/.test(r.fin.revClass) && r.fin.xp === 80 && qa('.pk-card.is-moving, .pk-card.is-landed').length === 0, 'prompt pick: an order that is already right has nothing to move, so the reveal comes at once (no animation, no pk-moved)', JSON.stringify(r.mid) + JSON.stringify(r.fin));
+    }
+    /* reduced motion: no animation. A game that is checked and reloaded: no animation. A browser that cannot animate: no animation. A browser that never advances the animation: the reveal still comes. */
+    {
+      await newGame(1);
+      FD.store.setSetting('motion', 'reduce'); await sleep(200);
+      const r = await animRun(rkMiss(cur()));
+      ok(D().documentElement.dataset.motion === 'reduce' && r.mid.moving !== 'true' && r.mid.rev && !r.mid.inert && !r.fin.moved && r.fin.ms < 900 && r.fin.focus && /is-miss/.test(r.fin.revClass), 'prompt pick: with reduced motion the cards do not move: the reveal comes at once', JSON.stringify(r.mid) + JSON.stringify(r.fin));
+      FD.store.setSetting('motion', 'system'); await sleep(150);
+    }
+    {
+      await newGame(2);
+      const r = await animRun(rkMiss(cur()));
+      await go('#/', 250); await go('#/prompts', 400); const rb = q('[data-action="pl-resume"]'); if (rb) rb.click();
+      await sleep(250);
+      ok(!!rb && !!q('.pk-reveal.is-miss') && !q('#pk-stage[data-moving="true"]') && !!q('#pl-next') && q('#pk-stage').hidden && !q('.pk-card.is-moving') && run().i === 0 && run().done === true, 'prompt pick: a checked game that was left and resumed shows its reveal at once, with no animation', 'resume ' + !!rb + ' ' + JSON.stringify(r.fin).slice(0, 60));
+    }
+    {
+      const native = W().Element.prototype.animate;
+      try {
+        await newGame(1);
+        W().Element.prototype.animate = undefined;
+        const r = await animRun(rkMiss(cur()));
+        ok(r.mid.moving !== 'true' && r.mid.rev && r.fin.moving === 'false' && r.fin.ms < 900 && r.fin.focus, 'prompt pick: a browser that cannot animate (no element.animate) shows the reveal at once', JSON.stringify(r.mid) + JSON.stringify(r.fin));
+        W().Element.prototype.animate = native;
+        await newGame(1);
+        W().Element.prototype.animate = function () { return { onfinish: null, cancel() {}, pause() {}, play() {} }; };
+        const f = await animRun(rkMiss(cur()));
+        ok(f.mid.moving === 'true' && f.fin.moving === 'false' && f.fin.ms >= 1200 && f.fin.ms < 3500 && f.fin.focus && f.fin.next && !!f.landed, 'prompt pick: if the browser never finishes the animation, a timer still lands the cards and brings the reveal (about 1.6 seconds)', JSON.stringify(f.fin) + JSON.stringify(f.landed));
+      } finally { W().Element.prototype.animate = native; }
+    }
+    /* the same in Free Play, in a pack and in the Daily Challenge */
+    {
+      FD.store.resetAll(); FD.store.setOnboarded(); FD.store.state.meta.promptLab = { pathway: [] };
+      await go('#/free', 400);
+      qa('#free-form input[name="kinds"]').forEach((b) => { if (b.checked !== (b.value === 'prompt')) b.click(); });
+      slideTo(q('#f-rounds'), 2); await sleep(100); q('#free-form').requestSubmit(); await sleep(600);
+      const r = await animRun(rkMiss(cur()));
+      ok(!!r.mid && r.mid.moving === 'true' && r.mid.inert && r.mid.dis && !r.mid.next && r.fin.moving === 'false' && r.fin.moved && r.fin.focus && !!q('#pl-next') && /is-miss/.test(r.fin.revClass), 'prompt pick: in Free Play the cards slide into place too, and Next round only comes with the reveal', JSON.stringify(r.mid) + JSON.stringify(r.fin));
+    }
+    {
+      const ids = P.scenarios.slice(0, 2).map((s) => s.id);
+      FD.store.resetAll(); FD.store.setOnboarded();
+      FD.lib.themes.push({ month: 12, year: 2026, id: 'tmp-anim', title: 'Animation pack', blurb: 'A test.', tag: 'no-such-tag', color: 'purple', scenarios: ids });
+      try {
+        await go('#/pack/spot-tmp-anim'); await sleep(500);
+        const r = await animRun(rkNear(cur()));
+        ok(!!q('.pk-reveal') && r.mid.moving === 'true' && r.mid.nMoving === 2 && r.fin.moving === 'false' && r.fin.moved && r.fin.focus && /is-solved/.test(r.fin.revClass) && !!q('#pl-next'), 'prompt pick: in a pack the cards slide into place too, then the reveal comes with Next', JSON.stringify(r.mid) + JSON.stringify(r.fin));
+      } finally { const at = FD.lib.themes.findIndex((t) => t.id === 'tmp-anim'); if (at >= 0) FD.lib.themes.splice(at, 1); }
+    }
+    {
+      const pS = P.scenarios.find((s) => s.feature && FD.lib.byId[s.feature]);
+      const mS = FD.scenarios.scenarios.find((s) => FD.lib.byId[s.feature] && FD.daily.dailyPathway(FD.lib.byId[s.feature]));
+      await boot('#/', { today: '2026-11-18' }); FD.store.resetAll(); FD.store.setOnboarded();
+      FD.daily.setSchedule({ days: [{ date: '2026-11-18', type: 'prompt', scenario: pS.id }, { date: '2026-11-19', type: 'match', scenario: mS.id }] });
+      await startDaily(500);
+      const r = await animRun(rkNear(cur()));
+      await sleep(400);
+      const dRes = prof().daily.results['2026-11-18'];
+      ok(r.mid.moving === 'true' && r.mid.inert && r.fin.moving === 'false' && r.fin.moved && !!q('#result-host .result') && !!dRes && dRes.won === true && dRes.points === 60, 'prompt pick: in the Daily Challenge the cards slide into place, then the result and the reveal come (60 points, solved)', JSON.stringify(r.mid).slice(0, 120) + JSON.stringify(r.fin) + JSON.stringify(dRes && { w: dRes.won, p: dRes.points }));
+      /* coming back to an answered Daily: the letters (Prompt A to D) are in a steady order, the same every visit */
+      const exp = FD.u.shuffle([0, 1, 2, 3], FD.u.seeded('fd|daily-letters|2026-11-18')), want = pS.order.map((oi) => 'Prompt ' + 'ABCD'[exp.indexOf(oi)]).join('|');
+      const names = () => qa('.pk-true .pk-t-name').map((e) => norm(e.textContent)).join('|'), seen = [];
+      for (let i = 0; i < 3; i++) { await go('#/', 250); await startDaily(500); seen.push(names()); }
+      ok(seen.every((x) => x === want) && new Set(want.split('|')).size === 4, 'daily revisit: an answered Prompt Pick Daily names its prompts the same way every visit (A to D from a seeded order of the day)', seen.join(' ; ') + ' want ' + want);
+      await boot('#/', { today: '2026-11-19' }); FD.store.resetAll(); FD.store.setOnboarded();
+      FD.daily.setSchedule({ days: [{ date: '2026-11-18', type: 'prompt', scenario: pS.id }, { date: '2026-11-19', type: 'match', scenario: mS.id }] });
+      await startDaily(500);
+      q('.pl-opt[data-oi="' + mS.bestIndex + '"]').click(); await sleep(900);
+      const mexp = FD.u.shuffle([0, 1, 2, 3], FD.u.seeded('fd|daily-letters|2026-11-19')).join(), mseen = [];
+      for (let i = 0; i < 3; i++) { await go('#/', 250); await startDaily(500); mseen.push(qa('#daily-q .pl-opt').map((o) => o.dataset.oi).join() + '/' + qa('#daily-q .pl-opt .pl-letter').map((e) => e.textContent).join('')); }
+      ok(!!prof().daily.results['2026-11-19'] && mseen.every((x) => x === mexp + '/ABCD'), 'daily revisit: an answered Scenario Match Daily shows its options in the same steady order every visit', mseen.join(' ; ') + ' want ' + mexp);
+    }
+
+    /* ---- when a puzzle goes to Brush Up: the strongest not first, or three or more out of place; two out of place is still solved ---- */
+    const manyOrder = (s) => [s.order[0], s.order[2], s.order[3], s.order[1]];
+    for (const [name, fn, reason, wrong] of [['the strongest prompt is not first', rkMiss, 'strongest', 4], ['the strongest is first but three prompts are out of place', manyOrder, 'many', 3], ['the strongest is second and the rest are in place', (s) => [s.order[1], s.order[0], s.order[2], s.order[3]], 'strongest', 2]]) {
+      await newGame(1);
+      const s = cur(), order = fn(s), sc = P.score(s, order);
+      await rkCheck(order, 300);
+      const p = prof(), it = run() && run().items[0], seenS = p.prompts.seen[s.id] || {};
+      ok(sc.missReason === reason && sc.wrong === wrong && !sc.solved && !!q('.pk-reveal.is-miss') && q('#pk-reveal-h').textContent === 'Not this time. Here is the right order.' && /This puzzle goes to Brush Up\./.test(q('.pk-lede').textContent) && (reason === 'many' ? new RegExp('but ' + wrong + ' prompts were out of place \\(three or more is a miss\\)').test(q('.pk-lede').textContent) : /The strongest prompt wasn.t first\./.test(q('.pk-lede').textContent)), 'brush up: ' + name + ', so the reveal says so and that the puzzle goes to Brush Up', q('.pk-lede') && q('.pk-lede').textContent);
+      ok(seenS.miss === 1 && p.prompts.correct === 0 && FD.scoring.lookItems(p, FD.lib).some((i) => i.key === 'prompt:' + s.id) && !!it && it.solved === false && it.points === sc.points && it.xp === sc.points && /Brush Up/.test(q('#pl-status').textContent), 'brush up: ' + name + ': the puzzle is marked missed and is on the Brush Up list, with its points (' + sc.points + ') kept as XP', JSON.stringify(it) + ' ' + q('#pl-status').textContent);
+      q('#pl-next').click(); await sleep(500); await closeDialogs();
+      ok(q('#pl-done').textContent === 'Good effort!' && /1 puzzle went to Brush Up/.test(q('.speed-summary .lede').textContent), 'brush up: ' + name + ': the results count the puzzle that went to Brush Up', q('.speed-summary .lede') && q('.speed-summary .lede').textContent);
+    }
+    {
+      await newGame(1);
+      const s = cur(), order = rkNear(s), sc = P.score(s, order);
+      await rkCheck(order, 300);
+      const p = prof(), seenS = p.prompts.seen[s.id] || {};
+      ok(sc.wrong === 2 && sc.solved && sc.missReason === '' && !!q('.pk-reveal.is-solved') && !q('.pk-reveal.is-miss') && !seenS.miss && p.prompts.correct === 1 && !FD.scoring.lookItems(p, FD.lib).some((i) => i.key === 'prompt:' + s.id) && run().items[0].solved === true, 'brush up: the strongest first with two prompts out of place is solved, not a miss: it is not on the Brush Up list', JSON.stringify(seenS));
+      q('#pl-next').click(); await sleep(500); await closeDialogs();
+      ok(!/Brush Up/.test(q('.speed-summary .lede').textContent), 'brush up: a game with only solved puzzles does not mention Brush Up', q('.speed-summary .lede').textContent);
+    }
+    await boot('#/'); FD.store.resetAll(); FD.store.setOnboarded();
   }
   /* =============================================================== Free Play and Feature Hunt: games of rounds */
   section('Free Play and Feature Hunt: games of rounds');
@@ -3915,7 +4160,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const huntSet = (id, won) => { P.collection[id] = { seen: 1, solved: won ? 1 : 0, last: { t: 5, won } }; };
     const finishAll = (f) => { huntSet(f.id, true); scnOf(FD.scenarios, f.id).forEach((s) => { P.match.seen[s.id] = { n: 1, won: 1, last: 7 }; }); scnOf(FD.prompts, f.id).forEach((s) => { P.prompts.seen[s.id] = { n: 1, won: 1, last: 7 }; }); };
     const B = FD.badges.all(lib), by = (id) => B.find((b) => b.id === id), ev = () => FD.badges.evaluate(P, {}, lib).map((b) => b.id), cm = B.filter((b) => b.master);
-    ok(by('feature-master').desc === 'Master every feature in the library: complete every one of its puzzles.' && by('toolkit-10').desc === 'Master 20 features: complete every puzzle they have, in every game mode.' && by('triple-threat').desc === 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and put the strongest of its prompts first in Prompt Pick.' && ['collector-10:15', 'collector-25:40', 'collector-50:75'].every((x) => by(x.split(':')[0]).desc === 'Collect ' + x.split(':')[1] + ' features in your Feature Library.'), 'badges: Feature Master, Toolkit Builder, Triple Threat and the Collector badges describe what they ask (mastering means every puzzle, in every game mode)');
+    ok(by('feature-master').desc === 'Master every feature in the library: complete every one of its puzzles.' && by('toolkit-10').desc === 'Master 20 features: complete every puzzle they have, in every game mode.' && by('triple-threat').desc === 'Know it, Use it and Prompt it: for 5 features, solve the Feature Hunt, match one of its scenarios and solve one of its Prompt Pick puzzles (the strongest prompt first, no more than 2 out of place).' && ['collector-10:15', 'collector-25:40', 'collector-50:75'].every((x) => by(x.split(':')[0]).desc === 'Collect ' + x.split(':')[1] + ' features in your Feature Library.'), 'badges: Feature Master, Toolkit Builder, Triple Threat and the Collector badges describe what they ask (mastering means every puzzle, in every game mode)');
     ok(cm.length === 6 && cm.every((b) => b.name === pathName(b.pathway) + ' Master' && b.desc === 'Master every ' + pathName(b.pathway) + ' feature: complete all of its puzzles.') && cm.map((b) => b.id).join() === lib.pathways.map((p) => 'master-' + p.id).join(), 'badges: there is a Master badge for each of the six learning pathways ("Master every Agents & Advanced AI feature: complete all of its puzzles.")', cm.map((b) => b.desc).join(' | '));
     ok(!B.some((b) => /Speed Round|Use Case|use cases/i.test(b.name + ' ' + b.desc)) && B.every((b) => b.name && b.desc && b.color && b.icon), 'badges: no badge talks about the old Speed Round, and every badge has a name, a description, a colour and an icon');
     /* collecting: any puzzle counts, in any game mode */
@@ -4935,8 +5180,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['Prompt Pick is now a ranking game', 'Worth more points', 'Prompts you can tell apart, with less to read', 'Start a new game straight away', 'The monthly spotlight is on Home', 'A steadier Feature Library', 'See updates beside each spotlight', 'A simpler app demo'], histExp = '1.8.7:1,1.8.6:1,1.8.5:1,1.8.4:1,1.8.3:1,1.8.2:1,1.8.1:1,1.8.0:3,1.7.0:3';
-      ok(FD.config.version === '1.8.8' && FD.changelog.data.version === '1.8.8' && FD.changelog.data.date === '2026-12-07' && clTitles.length === 8 && new Set(clTitles).size === 8 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 8 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.8' && norm(cd.querySelector('.cl-intro').textContent) === FD.changelog.data.intro && /^Prompt Pick is now a ranking game/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 9).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.8 (7 December 2026) lists its eight game updates (Prompt Pick is now a ranking game; Worth more points; Prompts you can tell apart, with less to read; Start a new game straight away; The monthly spotlight is on Home; A steadier Feature Library; See updates beside each spotlight; A simpler app demo), shows the introduction, and 1.8.7 (1 note) down to 1.8.0 (3) then 1.7.0 head the history', clTitles.join('|'));
+      const cl8 = ['Watch the prompts move into place', 'Every place is worth the same', 'When a puzzle goes to Brush Up', 'Dragging to the top or bottom works', 'Less text on Prompt Pick', 'A steadier Daily Prompt Pick'], histExp = '1.8.8:1,1.8.7:1,1.8.6:1,1.8.5:1,1.8.4:1,1.8.3:1,1.8.2:1,1.8.1:1,1.8.0:3';
+      ok(FD.config.version === '1.8.9' && FD.changelog.data.version === '1.8.9' && FD.changelog.data.date === '2026-12-07' && clTitles.length === 6 && new Set(clTitles).size === 6 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 6 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.9' && norm(cd.querySelector('.cl-intro').textContent) === FD.changelog.data.intro && /^Prompt Pick gets fairer and clearer/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 9).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.9 (7 December 2026) lists its six game updates (Watch the prompts move into place; Every place is worth the same; When a puzzle goes to Brush Up; Dragging to the top or bottom works; Less text on Prompt Pick; A steadier Daily Prompt Pick), shows the introduction, and 1.8.8 (1 note) down to 1.8.0 (3) head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const msList = cd.querySelector('#cl-ms') && cd.querySelector('section:has(#cl-ms) > ul.cl-ms'), msOld = cd.querySelector('details.cl-ms-old'), gameSec = cd.querySelector('section:has(#cl-game)'), verOld = Array.from(cd.querySelectorAll('details.cl-history')).find((d) => !d.classList.contains('cl-ms-old'));
@@ -5323,10 +5568,10 @@ if (dlgT.classList.contains('is-stage') || dlgT.querySelector('.tour-stage, .dem
       const cks = Array.from(st.querySelectorAll('[data-d="list"] > [data-d="card"]'));
       ok(cks.length === 4 && cks.every((k) => k.classList.contains('is-checked')) && ids() === 'abcd' && cks.map((k) => (k.classList.contains('is-exact') ? 'exact' : k.classList.contains('is-near') ? 'near' : k.classList.contains('is-off') ? 'off' : '?')).join() === 'exact,near,near,exact' && cks.every((k) => !k.querySelector('[data-d="res"]').hidden), 'demo: step 4 checks the order once and shows the true order with each prompt marked right place, one place away or off', ids() + ' ' + cks.map((k) => k.className).join(' | '));
       const pts = cks.map((k) => +(/\+(\d+) points/.exec(norm(k.querySelector('.demo-rk-pts').textContent)) || [0, -1])[1]);
-      ok(pts.join() === [RP[0], Math.round(RP[1] / 2), Math.round(RP[2] / 2), RP[3]].join() && pts.reduce((a, b) => a + b, 0) === 64 && /^Strongest$/.test(norm(cks[0].querySelector('.demo-rk-label').textContent)) && /^Weakest$/.test(norm(cks[3].querySelector('.demo-rk-label').textContent)), 'demo: the points come from the game\u2019s own table (' + RP.join('/') + '): full for the right place, half one place away, 64 in all', pts.join());
+      ok(pts.join() === [RP[0], Math.round(RP[1] / 2), Math.round(RP[2] / 2), RP[3]].join() && pts.reduce((a, b) => a + b, 0) === 60 && /^Strongest$/.test(norm(cks[0].querySelector('.demo-rk-label').textContent)) && /^Weakest$/.test(norm(cks[3].querySelector('.demo-rk-label').textContent)), 'demo: the points come from the game\u2019s own table (' + RP.join('/') + '): full for the right place, half one place away, 60 in all (20 + 10 + 10 + 20)', pts.join());
       await at(4);
       const win = st.querySelector('[data-d="win"]');
-      ok(!win.hidden && /64 of 80 points/.test(norm(win.textContent)) && Array.from(win.querySelectorAll('.demo-ladder li')).map((li) => norm(li.textContent)).join('|') === ['Strongest' + RP[0], '2nd' + RP[1], '3rd' + RP[2], 'Weakest' + RP[3]].join('|') && /one place away earns half/.test(norm(win.textContent)) && !/\btries\b|\bpicks?\b/i.test(norm(st.textContent)), 'demo: step 5 shows 64 of 80 points and the points for each place (' + RP.join(', ') + ')', norm(win.textContent).slice(0, 200));
+      ok(!win.hidden && /Solved: strongest first, 60 of 80 points/.test(norm(win.textContent)) && Array.from(win.querySelectorAll('.demo-ladder li')).map((li) => norm(li.textContent)).join('|') === ['In its place' + RP[0], 'One place away' + RP[0] / 2, 'Further away0'].join('|') && /Every place in the order is worth 20 points/.test(norm(win.textContent)) && /no more than 2 prompts are out of place/.test(norm(win.textContent)) && !/once/i.test(norm(st.textContent)) && !/\btries\b|\bpicks?\b/i.test(norm(st.textContent)), 'demo: step 5 shows 60 of 80 points (solved, strongest first, 2 wrong), that every place is worth 20 (10 one place away, 0 further) and what solved means', norm(win.textContent).slice(0, 200));
       ok(!/\btry again\b|\b3 tries\b|best prompt/i.test(norm(st.textContent)), 'demo: the Prompt Pick example never talks about tries or picking the best prompt');
       await at(0);
     };
@@ -7479,13 +7724,13 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     const scoreCards = qa('section[aria-labelledby="a-score"] .card'), qCard = scoreCards[2], rCard = scoreCards[3], hunt5 = scoreCards[1];
     ok(scoreCards.map((c) => c.querySelector('h3').textContent).join('|') === 'Daily Challenge speed bonus|Feature Hunt points|Scenario Match points|Prompt Pick points|XP & ranks', 'about: Scoring has five boxes in order: Daily Challenge speed bonus, Feature Hunt points, Scenario Match points, Prompt Pick points, XP & ranks', scoreCards.map((c) => c.querySelector('h3').textContent).join('|'));
     ok(norm2(hunt5.querySelector('p').textContent) === 'The fewer hints you need, the more points you earn. Score 100 points with one hint, decreasing by 20 points for each additional hint used.' && [...hunt5.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('th').textContent + '=' + tr.querySelector('td').textContent).join() === '1=100,2=80,3=60,4=40,5=20', 'about: the Feature Hunt points box has its new text and the table (100, 80, 60, 40 and 20)', norm2(hunt5.textContent));
-    ok(FD.config.promptPick.rankPoints.join() === '40,20,12,8' && FD.config.scenarioMatch.points.join() === '50,30,10' && norm2(qCard.querySelector('p').textContent) === 'You have three chances to find the best answer. Score 50 points on your first pick, 30 on your second or 10 on your third. If all three picks are incorrect, the answer is revealed and no points are awarded.' && [...qCard.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('th').textContent + '=' + tr.querySelector('td').textContent).join() === '1st=50,2nd=30,3rd=10' && [...qCard.querySelectorAll('thead th')].map((th) => th.textContent).join('|') === 'Correct Pick|Points' && !/4th|XP a round|perfect|order/i.test(qCard.textContent), 'about: the Scenario Match points box has its text and the 1st / 2nd / 3rd table (50, 30, 10) under the headings "Correct Pick" and "Points", and says nothing about ordering or a perfect-game bonus', norm2(qCard.textContent));
-    ok(norm2(rCard.querySelector('p').textContent) === 'You check your order once. Every prompt is worth points by where it really ranks, so the strongest prompt is worth the most. Put a prompt in exactly its place for full points, one place out for half, or further out for none. A perfect order is worth 80 points. If the strongest prompt is not first, the round counts as missed and goes to Brush Up, but you keep the points your order earned.' && [...rCard.querySelectorAll('thead th')].map((th) => th.textContent).join('|') === 'Prompt|In its place|One place out' && [...rCard.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('th').textContent + '=' + [...tr.querySelectorAll('td')].map((td) => td.textContent).join('/')).join() === 'Strongest=40/20,2nd=20/10,3rd=12/6,Weakest=8/4' && !/tries|picks|three chances/i.test(rCard.textContent), 'about: the Prompt Pick points box explains the single check and has a table of 40 / 20 / 12 / 8 points (half that one place out)', norm2(rCard.textContent));
+    ok(FD.config.promptPick.rankPoints.join() === '20,20,20,20' && FD.config.scenarioMatch.points.join() === '50,30,10' && norm2(qCard.querySelector('p').textContent) === 'You have three chances to find the best answer. Score 50 points on your first pick, 30 on your second or 10 on your third. If all three picks are incorrect, the answer is revealed and no points are awarded.' && [...qCard.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('th').textContent + '=' + tr.querySelector('td').textContent).join() === '1st=50,2nd=30,3rd=10' && [...qCard.querySelectorAll('thead th')].map((th) => th.textContent).join('|') === 'Correct Pick|Points' && !/4th|XP a round|perfect|order/i.test(qCard.textContent), 'about: the Scenario Match points box has its text and the 1st / 2nd / 3rd table (50, 30, 10) under the headings "Correct Pick" and "Points", and says nothing about ordering or a perfect-game bonus', norm2(qCard.textContent));
+    ok(norm2(rCard.querySelector('p').textContent) === 'Every place in the order is worth the same, 20 points. Put a prompt in exactly its place for full points, one place out for half, or further out for none, so a perfect order is worth 80 points. The puzzle is solved when the strongest prompt is first and no more than 2 prompts are out of place. Otherwise the round counts as missed and goes to Brush Up, but you keep the points your order earned.' && [...rCard.querySelectorAll('thead th')].map((th) => th.textContent).join('|') === 'Each prompt|Points' && [...rCard.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('th').textContent + '=' + [...tr.querySelectorAll('td')].map((td) => td.textContent).join('/')).join() === 'In exactly its place=20,One place out=10,Two or more places out=0' && !/tries|picks|three chances|once|strongest prompt is worth the most/i.test(rCard.textContent), 'about: the Prompt Pick points box says every place is worth the same (20 points, half one place out), what solved means, and has a table of 20 / 10 / 0 points', norm2(rCard.textContent));
     ok(norm2(scoreCards[4].querySelector('p').textContent) === 'Every point you earn becomes 1 XP. Earn bonus XP for new discoveries and Daily Challenge streaks. Build your XP to climb the ranks from Curious Newcomer to Copilot Champion.', 'about: the XP & ranks box has its new text', norm2(scoreCards[4].textContent));
     const dSec = q('section[aria-labelledby="a-path"]'), dCards = qa('section[aria-labelledby="a-path"] .card'), diffText = qa('.about-diffs li > span:last-child');
     ok(dCards.map((c) => c.querySelector('h3').textContent).join('|') === 'Learning pathways|The Daily Challenge' && diffText.length === FD.lib.pathways.length && new Set(diffText.map((s) => Math.round(s.getBoundingClientRect().left))).size === 1 && FD.lib.pathways.every((pw, i) => norm2(diffText[i].textContent) === pw.blurb + '.') && !/\(\d+ features?\)|features\)/.test(dSec.textContent) && !/difficult|unlock|locked|collecting/i.test(dSec.textContent) && !!dCards[0].querySelector('a[href="#/library"]'), 'about: the learning pathways line their explanations up in one column (all six, each its blurb and a full stop, with no feature counts), and point to the Feature Library for a Knowledge Check-in (no difficulties, nothing locked)', diffText.map((s) => Math.round(s.getBoundingClientRect().left) + ': ' + norm2(s.textContent)).join(' | '));
     const dcLis = qa('section[aria-labelledby="a-path"] .card:nth-child(2) li');
-    ok(norm2(dCards[1].querySelector('p').textContent) === 'Everyone gets the same Daily Challenge each weekday. The game mode is randomly selected, with a mix of Feature Hunt, Scenario Match and Prompt Pick challenges, and it only uses the first four learning pathways.' && dcLis.map((li) => norm2(li.textContent)).join('|') === 'Fail to complete the puzzle in the number of allowed guesses, Feature Hunt (5) / Scenario Match (3), counts as a missed day. So does a Prompt Pick order that does not put the strongest prompt first (you still keep the points it earned).|No Daily Challenges on weekends. Weekends don\u2019t break your streak.|A new challenge starts at midnight local time. If the day ends before you finish, that challenge closes.' && dcLis.every((li) => !!li.querySelector('svg')), 'about: the Daily Challenge box has its text (a random game mode, only the first four learning pathways) and three bullets, each with an icon', dcLis.map((li) => norm2(li.textContent)).join(' | '));
+    ok(norm2(dCards[1].querySelector('p').textContent) === 'Everyone gets the same Daily Challenge each weekday. The game mode is randomly selected, with a mix of Feature Hunt, Scenario Match and Prompt Pick challenges, and it only uses the first four learning pathways.' && dcLis.map((li) => norm2(li.textContent)).join('|') === 'Fail to complete the puzzle in the number of allowed guesses, Feature Hunt (5) / Scenario Match (3), counts as a missed day. So does a Prompt Pick order that does not solve it (the strongest prompt not first, or three or more prompts out of place); you still keep the points it earned.|No Daily Challenges on weekends. Weekends don\u2019t break your streak.|A new challenge starts at midnight local time. If the day ends before you finish, that challenge closes.' && dcLis.every((li) => !!li.querySelector('svg')), 'about: the Daily Challenge box has its text (a random game mode, only the first four learning pathways) and three bullets, each with an icon', dcLis.map((li) => norm2(li.textContent)).join(' | '));
   }
   /* More ways to play: Free Play, Packs and Brush Up, each one short paragraph, the same size */
   {
@@ -8206,12 +8451,12 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       ok(!!dlg && norm(dlg.querySelector('h2').textContent) === 'How ' + name + ' works' && FD.store.howtoSeen(id) === true, 'how to play: the button opens ' + name + '\u2019s steps whenever you want them');
       await closeDialogs();
     }
-    /* Prompt Pick explains ordering: drag, Move up / Move down, one check, 40 / 20 / 12 / 8 points and 80 at most (from the game's own numbers) */
+    /* Prompt Pick explains ordering: drag, Move up / Move down, one check, 20 points for each place (half one place out) and 80 at most, solved = the strongest first with no more than 2 out of place (from the game's own numbers) */
     hwFresh(); await boot('#/prompts'); await sleep(300);
     q('[data-action="howto"][data-kind="prompts"]').click(); await sleep(300);
     {
       const dlg = hwDlg(), tx = dlg ? norm(dlg.textContent) : '', rp = FD.config.promptPick.rankPoints, steps = dlg ? Array.from(dlg.querySelectorAll('.howto-steps > li h3')).map((h) => norm(h.textContent)).join('|') : '';
-      ok(!!dlg && steps === 'Read the scenario|Drag them into order|Check your order|Learn why' && norm(dlg.querySelector('.howto-lede, .lede, p').textContent).length > 0 && /Move up/.test(tx) && /Move down/.test(tx) && /Check my order/.test(tx) && tx.includes(rp[0] + ', ' + rp[1] + ', ' + rp[2] + ' and ' + rp[3] + ' points') && tx.includes('up to ' + FD.prompts.maxPoints(1)) && FD.prompts.maxPoints(1) === 80 && !/\bpicks\b|\btries\b|\btry again\b|three chances/i.test(tx), 'how to play: Prompt Pick explains the ordering (drag or Move up / Move down, one Check my order, 40, 20, 12 and 8 points, up to 80) and says nothing about picks or tries', steps + ' | ' + tx.slice(0, 300));
+      ok(!!dlg && steps === 'Read the scenario|Drag them into order|Check your order|Learn why' && norm(dlg.querySelector('.howto-lede, .lede, p').textContent).length > 0 && /Move up/.test(tx) && /Move down/.test(tx) && /Check my order/.test(tx) && rp.join() === '20,20,20,20' && tx.includes('Every place is worth ' + rp[0] + ' points') && tx.includes('one place away earns ' + rp[0] / 2) && /no more than 2 prompts are out of place/.test(tx) && /slide into the right order/.test(tx) && !/once/i.test(tx) && tx.includes('up to ' + FD.prompts.maxPoints(1)) && FD.prompts.maxPoints(1) === 80 && !/\bpicks\b|\btries\b|\btry again\b(?! later)|three chances/i.test(tx), 'how to play: Prompt Pick explains the ordering (drag or Move up / Move down, Check my order, 20 points for each place, up to 80, what solved means) and says nothing about picks or tries', steps + ' | ' + tx.slice(0, 900));
     }
     await closeDialogs();
     await boot('#/'); FD.store.resetAll(); FD.store.setOnboarded();
@@ -8499,9 +8744,9 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       rounds.forEach((r, i) => {
         const el = li[i], s = FD.prompts.byId[r.id], tag = 'round ' + (i + 1);
         if (!el) return;
-        const sc = FD.prompts.score(s, r.order), k = sc.exact ? 'first' : sc.solved ? 'later' : 'miss', right = sc.positions.filter((p) => p.credit === 1).length;
-        const chip = { first: 'Perfect order', later: 'Strongest first', miss: 'Strongest not first' }[k];
-        const note = { first: 'Every prompt was in exactly the right place.', later: 'You put the strongest prompt first. ' + right + ' of 4 were in exactly the right place.', miss: 'You didn\u2019t put the strongest prompt first.' }[k];
+        const sc = FD.prompts.score(s, r.order), k = sc.exact ? 'first' : sc.solved ? 'later' : 'miss', many = sc.missReason === 'many', right = sc.positions.filter((p) => p.credit === 1).length;
+        const chip = { first: 'Perfect order', later: 'Strongest first', miss: many ? 'Too many out of place' : 'Strongest not first' }[k];
+        const note = { first: 'Every prompt was in exactly the right place.', later: 'You put the strongest prompt first. ' + right + ' of 4 were in exactly the right place.', miss: many ? 'You put the strongest prompt first, but ' + sc.wrong + ' prompts were out of place (three or more is a miss). It went to Brush Up.' : 'The strongest prompt wasn\u2019t first. It went to Brush Up.' }[k];
         if (el.dataset.kind !== 'prompt' || el.dataset.id !== r.id) bad.push(tag + ' is ' + el.dataset.kind + ':' + el.dataset.id);
         if (!el.classList.contains('is-' + k)) bad.push(tag + ' state ' + el.className);
         if (norm(el.querySelector('h3.ar-rh').textContent) !== 'Round ' + (i + 1)) bad.push(tag + ' heading');
@@ -8589,7 +8834,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const ar = q('#ar'), btn = q('#ar-toggle'), panel = q('#ar-panel');
       ok(!!q('#pl-done') && !!ar && !!btn && !!panel && panel.hidden && btn.getAttribute('aria-expanded') === 'false' && norm(btn.querySelector('strong').textContent) === 'Review your answers', L + 'the results have the "Review your answers" section, closed to begin with');
       if (ar) {
-        checkRank(panel, rec, L + 'one entry per round with the prompts in their true order (Strongest, 2nd, 3rd, Weakest), where each was put, why, and the state chip (' + ['Strongest not first', 'Strongest first', 'Perfect order'].join(', ') + ')');
+        checkRank(panel, rec, L + 'one entry per round with the prompts in their true order (Strongest, 2nd, 3rd, Weakest), where each was put, why, and the state chip (' + ['Strongest not first', 'Too many out of place', 'Strongest first', 'Perfect order'].join(', ') + ')');
         const before = JSON.stringify(FD.store.profile());
         btn.click(); await sleep(100);
         ok(btn.getAttribute('aria-expanded') === 'true' && !panel.hidden && panel.getBoundingClientRect().height > 100 && qa('#ar-panel .ar-round').every((li) => li.getBoundingClientRect().width > 200), L + 'pressing it opens the panel');
@@ -8625,9 +8870,9 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     ok(rows[6].querySelectorAll('.ar-card.is-wrong').length === 1 && !rows[6].querySelector('.ar-lost') && norm(rows[6].querySelector('.ar-note').textContent) === 'You picked this on your second pick.', 'answer review: with no picks given, a round is filled in from the ones noted in this session (FD.quizUI.noted), without being saved anywhere');
     FD.quizUI.noted.delete('match:' + MS[5].id);
     {
-      const pList = [{ kind: 'prompt', id: PS[0].id, picks: PS[0].order.slice() }, { kind: 'prompt', id: PS[1].id, picks: rkNear(PS[1]) }, { kind: 'prompt', id: PS[0].id, picks: rkMiss(PS[0]) }];
+      const pList = [{ kind: 'prompt', id: PS[0].id, picks: PS[0].order.slice() }, { kind: 'prompt', id: PS[1].id, picks: rkNear(PS[1]) }, { kind: 'prompt', id: PS[0].id, picks: rkMiss(PS[0]) }, { kind: 'prompt', id: PS[1].id, picks: [PS[1].order[0], PS[1].order[2], PS[1].order[3], PS[1].order[1]] }];
       const dp = host(); dp.innerHTML = String(RV(pList));
-      checkRank(dp, pList.map((x) => ({ id: x.id, order: x.picks })), 'answer review: a Prompt Pick round shows the prompts in true order with a tick for each in its exact place, a note for one place out, and a cross for the rest (perfect order, strongest first, strongest not first)');
+      checkRank(dp, pList.map((x) => ({ id: x.id, order: x.picks })), 'answer review: a Prompt Pick round shows the prompts in true order with a tick for each in its exact place, a note for one place out, and a cross for the rest (perfect order, strongest first with 2 out of place, strongest not first, too many out of place)');
       const dq = host(); dq.innerHTML = String(RV([{ kind: 'prompt', id: PS[1].id, solved: true, picks: null }, { kind: 'prompt', id: PS[0].id, picks: null }, { kind: 'prompt', id: PS[0].id, won: true, picks: [0, 1], exact: true }]));
       const qr = Array.from(dq.querySelectorAll('.ar-list > .ar-round'));
       ok(qr.length === 3 && qr.map((r) => r.className.replace('ar-round ', '')).join() === 'is-later,is-none,is-first' && qr.every((r) => r.querySelectorAll('.ar-cards > .ar-card').length === 4 && r.querySelectorAll('.ar-tag').length === 0 && r.querySelectorAll('.ar-card.is-best').length === 1) && norm(qr[0].querySelector('.ar-lost').textContent) === 'Your order was not kept.' && !qr[1].querySelector('.ar-lost') && norm(qr[1].querySelector('.ar-result').textContent) === 'Not answered' && norm(qr[1].querySelector('.ar-note').textContent) === 'You didn\u2019t answer this round.', 'answer review: a Prompt Pick round with no usable order (it has nothing, or picks that are not a full order) still shows the true order, says the order was not kept and trusts only the saved result', qr.map((r) => r.className).join(' | '));
@@ -9031,6 +9276,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         const pe = (t, y) => h.dispatchEvent(new (W().PointerEvent)(t, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1, clientX: r0.left + 5, clientY: y }));
         pe('pointerdown', r0.top + 5); pe('pointermove', r0.top + 40); await sleep(150); await check('Prompt Pick: a prompt lifted in the middle of a drag'); pe('pointercancel', r0.top + 40); await sleep(150);
       }
+      if (q('#pk-check')) { q('#pk-check').click(); await sleep(450); await check('Prompt Pick: the cards moving into the right order (the check animation half way)'); }
       await rkCheck(null, 600); await closeDialogs(); await check('Prompt Pick: the answer when the strongest is first but the order is not perfect (the true order with points for each place)');
       q('#pl-next').click(); await sleep(350);
       await rkCheck(rkMiss(axePk()), 600); await closeDialogs(); await check('Prompt Pick: the answer when the strongest was not first (with the Brush Up note)');

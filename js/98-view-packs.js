@@ -59,7 +59,7 @@
     return pk ? spotRow(pk, pk.year === y && pk.month === m) : null;
   }
   /* Brush Up is a pack made for you: the puzzles you missed, from all three game modes (see FD.scoring.lookItems): a Feature Hunt you missed, or a Scenario Match
-     question you missed in three picks, or a Prompt Pick question where you did not put the strongest prompt first. It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.
+     question you missed in three picks, or a Prompt Pick question you did not solve (the strongest prompt not first, or more than 2 prompts out of place). It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.
      While a run is on, its list is frozen as a queue so each puzzle is played once. It only shows up in Packs when there is something in it. */
   const REVIEW = 'review';
   /* a queue key back into a pack item: a feature's id is a Feature Hunt puzzle, 'match:<id>' and 'prompt:<id>' are questions */

@@ -1,8 +1,9 @@
 /* PLAIGROUND · quiz engine: the two question-and-answer game modes. No DOM in here.
    - Prompt Pick (FD.prompts, data/prompts.json): a workplace scenario and four prompts that the player puts in order, from strongest to weakest. It trains Prompt it: how to prompt a feature.
      Every prompt has a `rank` (1 = the strongest ... 4 = the weakest, each used once; rank 1 is also the prompt marked `best`). The order is checked once: FD.prompts.score() gives
-     each prompt its points by its true rank (FD.config.promptPick.rankPoints), in full when it is in exactly the right place and in half when it is one place out. A round where the
-     strongest prompt is not first is a miss: it still earns points but goes to Brush Up. Without ranks in the file the order is worked out from the ingredients (normPrompt).
+     each prompt its points (20 for every place, FD.config.promptPick.rankPoints), in full when it is in exactly the right place and in half when it is one place out. A round is solved
+     when the strongest prompt is first and no more than 2 prompts are out of place; any other round is a miss: it still earns points but is not collected and goes to Brush Up.
+     Without ranks in the file the order is worked out from the ingredients (normPrompt).
      The four ingredients come from Microsoft's own guidance on writing Copilot prompts: a goal, context, a source and expectations.
    - Scenario Match (FD.scenarios, data/scenarios.json): a first-person need ("I want to ...") and four Copilot features, one of them the best fit.
      It trains Use it: when to use a feature. Each scenario also shows up as an "Example scenario" in the Feature Library.
@@ -146,31 +147,37 @@
 
     /* ---------- scoring ---------- */
     /* Prompt Pick: what each prompt is worth by its true rank (strongest first), and the most a round can earn */
-    q.rankPoints = () => { const w = prompt && cfg().rankPoints; return Array.isArray(w) && w.length === OPTIONS && w.every((n) => Number.isFinite(+n) && +n >= 0) ? w.map(Number) : [40, 20, 12, 8]; };
+    q.rankPoints = () => { const w = prompt && cfg().rankPoints; return Array.isArray(w) && w.length === OPTIONS && w.every((n) => Number.isFinite(+n) && +n >= 0) ? w.map(Number) : [20, 20, 20, 20]; };
     q.maxRoundPoints = () => (prompt ? q.rankPoints().reduce((a, n) => a + n, 0) : cfg().points[0]);
     /* Scenario Match: the points for the pick it was found on. Prompt Pick has one check and no picks: this is the most a round can earn, for a check that is exactly right (and 0 for any other). */
     q.pointsFor = (tries) => (prompt ? (tries === 1 ? q.maxRoundPoints() : 0) : cfg().points[Math.min(cfg().points.length, Math.max(1, tries)) - 1] || 0);
     /* how many picks a question allows before the answer is shown (a miss). Prompt Pick checks an order once. */
     q.maxTries = () => (prompt ? 1 : Math.min(OPTIONS - 1, Math.max(1, cfg().maxTries || OPTIONS - 1)));
-    /* Prompt Pick: score the player's order of a scenario's prompts. playerOrder: the option indexes, strongest first (the player's own order). Each prompt is worth rankPoints[its true rank - 1]:
-       all of it when it sits in its true place, `halfCredit` of it (half) one place away, nothing further off. points = Math.round of the sum.
-       solved: the strongest prompt was put first (it counts as found for the Feature Library, Brush Up and mastery), exact: the whole order is right.
+    /* Prompt Pick: score the player's order of a scenario's prompts. playerOrder: the option indexes, strongest first (the player's own order). Each prompt is worth rankPoints[its true rank - 1]
+       (20 for every place): all of it when it sits in its true place, `halfCredit` of it (half) one place away, nothing further off. points = Math.round of the sum.
+       THE solved RULE (the only place it is written): the strongest prompt is first AND no more than `maxWrong` (2) prompts are out of their exact place. Solved counts as found for the Feature
+       Library, mastery and the stats; anything else is a miss (it still earns its points, goes to Brush Up and, in a Daily Challenge, is a revealed day with no Speed Bonus).
+       wrong: how many prompts are out of their exact place (0, 2, 3 or 4 with four prompts). missReason: '' when solved, 'strongest' (the strongest prompt was not first, whatever else) or
+       'many' (the strongest was first but more than maxWrong were out of place). exact: the whole order is right.
        positions[k] is the prompt the player put in position k + 1: { index, rank (true), at (the player's, 1 to 4), credit (1, the half credit or 0), points (as a number, before rounding) } */
+    q.maxWrong = () => { const n = prompt ? Math.round(+cfg().maxWrong) : NaN; return Number.isFinite(n) && n >= 0 ? Math.min(OPTIONS, n) : 2; };
     q.score = function (scn, playerOrder) {
-      const none = { points: 0, exact: false, solved: false, positions: [] };
+      const none = { points: 0, exact: false, solved: false, wrong: OPTIONS, missReason: 'strongest', positions: [] };
       if (!prompt || !scn || !perm(playerOrder)) return none;
       const w = q.rankPoints(), half = Math.min(1, Math.max(0, Number.isFinite(+cfg().halfCredit) ? +cfg().halfCredit : 0.5));
       const positions = playerOrder.map((oi, k) => {
         const rank = scn.options[oi].rank, at = k + 1, off = Math.abs(rank - at), credit = off === 0 ? 1 : off === 1 ? half : 0;
         return { index: oi, rank, at, credit, points: w[rank - 1] * credit };
       });
-      return { points: Math.round(positions.reduce((a, p) => a + p.points, 0)), exact: positions.every((p) => p.credit === 1), solved: playerOrder[0] === scn.bestIndex, positions };
+      const wrong = positions.filter((p) => p.credit !== 1).length, missReason = playerOrder[0] !== scn.bestIndex ? 'strongest' : wrong > q.maxWrong() ? 'many' : '';
+      return { points: Math.round(positions.reduce((a, p) => a + p.points, 0)), exact: wrong === 0, solved: !missReason, wrong, missReason, positions };
     };
     /* the picks a round was answered with, in the order made, checked against a scenario and how the round ended (solved: true, false, or undefined when that is not known; tries: how many picks it took, or null).
        A round that was found ends on the best option and every pick before it was a weaker one, none repeated; a round that was missed used every try on weaker ones. Anything else is not trusted. */
     q.picksFit = function (scn, picks, solved, tries) {
       /* Prompt Pick: the "picks" are the one order the round was checked with (the four option indexes, strongest first) */
-      if (prompt) return !!scn && perm(picks) && (tries == null || tries === 1) && (solved == null || (picks[0] === scn.bestIndex) === !!solved);
+      /* a round saved as solved must have had the strongest prompt first (a round saved as a miss can be any order: the strongest first but three out of place is a miss too) */
+      if (prompt) return !!scn && perm(picks) && (tries == null || tries === 1) && (solved !== true || picks[0] === scn.bestIndex);
       if (!scn || !Array.isArray(picks) || !picks.length || picks.length > q.maxTries()) return false;
       if (!picks.every((oi, k) => ALL.includes(oi) && picks.indexOf(oi) === k)) return false;
       const last = picks.length - 1, endsBest = picks[last] === scn.bestIndex;

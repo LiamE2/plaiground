@@ -1,8 +1,10 @@
-/* PLAIGROUND - Prompt Pick's ordering screen: put the four prompts of a scenario in order, from strongest to weakest, then check the order once (the reveal shows the true order).
+/* PLAIGROUND - Prompt Pick's ordering screen: put the four prompts of a scenario in order, from strongest to weakest, then check the order (the cards move into the true order, then the reveal shows why).
    FD.quizUI.mountRank(host, spec) is what FD.quizUI.mount (js/98-view-quiz.js) hands a Prompt Pick question to. Scenario Match never comes through here.
    Ways to reorder, all with the same result: drag a card (Pointer Events: mouse, touch and pen; the handle is the only part that holds back page scrolling on a touchscreen), the Move up and
    Move down buttons on every card, or Alt+ArrowUp / Alt+ArrowDown on a focused card. Every move is announced ("Prompt B moved to position 2 of 4").
-   The points come from FD.prompts.score() (see FD.config.promptPick). spec = {
+   Checking: the order is scored by FD.prompts.score() (see FD.config.promptPick) and banked; if it is not the true order the SAME cards slide (FLIP, element.animate) into the true order
+   in front of the player, #pk-stage carries data-moving="true" while that runs (and "false" afterwards, with the class pk-moved when cards really moved), then the reveal replaces the stage.
+   With reduced motion, or when nothing needs to move, the reveal is shown at once. A game that comes back to a checked round shows the reveal at once too. spec = {
      kind: 'prompt', scn, order        the scenario and the four option indexes in the order they were first shown (the letters A to D belong to that order)
      live                              the order on screen when it was last saved (a game coming back), or omitted
      solved                            { points, solved, exact, order } when the round was already checked (a saved round waiting for Next, or a Daily result being revisited)
@@ -20,6 +22,7 @@
   const LETTERS = ['A', 'B', 'C', 'D'];
   const ORD = ['1st', '2nd', '3rd', '4th'];
   const RANK_LABEL = ['Strongest', '2nd', '3rd', 'Weakest'];
+  const MOVE_MS = 1000, HOLD_MS = 260; /* the cards travel for MOVE_MS, rest a moment in their places, then the reveal comes: well under 1.6 s in all */
   const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
   const n1 = (n) => String(Math.round(n * 10) / 10);
   const icon = (name, size) => FD.icon(name, { size: size || 18 });
@@ -37,13 +40,13 @@
           <button type="button" class="pk-mv" data-action="pk-down" data-oi="${oi}" aria-label="Move down, prompt ${L}" title="Move down">${icon('down', 20)}</button>
         </span></li>`;
   };
-  const stageHtml = (scn, live, start) => html`<section class="card pk-rank" id="pk-stage" aria-labelledby="pk-rank-h">
+  const stageHtml = (scn, live, start) => html`<section class="card pk-rank" id="pk-stage" data-moving="false" aria-labelledby="pk-rank-h">
       <h2 id="pk-rank-h" class="pk-h">Put the prompts in order, from strongest to weakest.</h2>
       <p class="pk-help" id="pk-help">Drag a prompt by its handle, or use its Move up and Move down buttons. On a keyboard, press Alt with the Up or Down arrow on a prompt.</p>
       <p class="pk-end pk-end-top" aria-hidden="true"><span class="pk-pill is-top">${icon('up', 16)}Strongest</span></p>
       <ol class="pk-list" id="pk-list" aria-label="The four prompts, strongest first" aria-describedby="pk-help">${live.map((oi, k) => cardHtml(scn, oi, start, k))}</ol>
       <p class="pk-end pk-end-bottom" aria-hidden="true"><span class="pk-pill is-bottom">${icon('down', 16)}Weakest</span></p>
-      <div class="pk-actions"><button class="btn btn-primary btn-lg" type="button" id="pk-check" data-action="pk-check">${icon('check', 20)}Check my order</button><p class="pk-once">You can check your order once.</p></div>
+      <div class="pk-actions"><button class="btn btn-primary btn-lg" type="button" id="pk-check" data-action="pk-check">${icon('check', 20)}Check my order</button></div>
       <p class="sr-only" id="pk-live" role="status" aria-live="polite"></p>
     </section>`;
 
@@ -53,9 +56,17 @@
     const P = FD.prompts, U = FD.quizUI, w = P.rankPoints(), max = P.maxRoundPoints();
     const state = !sc ? 'shown' : res.exact ? 'exact' : res.solved ? 'solved' : 'miss';
     const head = { exact: 'Perfect order!', solved: 'Strongest prompt first!', miss: 'Not this time. Here is the right order.', shown: 'Here is the right order.' }[state];
-    const near = sc ? sc.positions.filter((p) => p.credit > 0 && p.credit < 1).length : 0, right = sc ? sc.positions.filter((p) => p.credit === 1).length : 0;
+    const near = sc ? sc.positions.filter((p) => p.credit > 0 && p.credit < 1) : [], right = sc ? sc.positions.filter((p) => p.credit === 1) : [];
     const L = (oi) => LETTERS[start.indexOf(oi)];
-    const lede = { exact: 'Every prompt was in exactly the right place.', solved: `You put the strongest prompt first. ${right} of 4 prompts were in exactly the right place.`, miss: `The strongest prompt was Prompt ${L(scn.bestIndex)}. See what it includes that the others don\u2019t.`, shown: `The strongest prompt was Prompt ${L(scn.bestIndex)}. See what it includes that the others don\u2019t.` }[state];
+    const why = sc && sc.missReason === 'many'
+      ? `You put the strongest prompt first, but ${sc.wrong} prompts were out of place (three or more is a miss).`
+      : `The strongest prompt wasn\u2019t first. It was Prompt ${L(scn.bestIndex)}. See what it includes that the others don\u2019t.`;
+    const lede = {
+      exact: 'Every prompt was in exactly the right place.',
+      solved: `You put the strongest prompt first, and ${right.length} of 4 prompts were in exactly the right place.`,
+      miss: `${why} This puzzle goes to Brush Up.`,
+      shown: `The strongest prompt was Prompt ${L(scn.bestIndex)}. See what it includes that the others don\u2019t.`
+    }[state];
     const items = scn.order.map((oi, r) => {
       const o = scn.options[oi], p = sc ? sc.positions.find((x) => x.index === oi) : null, st = !p ? '' : p.credit === 1 ? 'exact' : p.credit > 0 ? 'near' : 'off';
       const mark = !p ? '' : html`<span class="pk-mark is-${st}">${icon(st === 'exact' ? 'check' : st === 'near' ? 'info' : 'x', 16)}You put this ${ORD[p.at - 1]}${st === 'near' ? html` <span class="pk-mark-sub">(one place out, half points)</span>` : ''}</span>`;
@@ -65,7 +76,14 @@
           ${U.ingStrip(o.has)}
           <p class="pk-t-why"><span class="sr-only">Why: </span>${o.why}</p></li>`;
     });
-    const sum = sc ? html`<p class="pk-sum">${right} of 4 in exactly the right place${near ? `, ${near} one place out (half points)` : ''}. <strong>${res.points} of ${max} points.</strong></p>` : '';
+    const sum = (() => {
+      if (!sc) return '';
+      const rp = right.reduce((a, p) => a + p.points, 0), np = near.reduce((a, p) => a + p.points, 0), parts = [];
+      if (right.length) parts.push(`${right.length} in exactly the right place (+${n1(rp)})`);
+      if (near.length) parts.push(`${near.length} one place out, half points (+${n1(np)})`);
+      if (!parts.length) parts.push('none in the right place or next to it');
+      return html`<p class="pk-sum">${parts.join(', ')}. <strong>${res.points} of ${max} points.</strong></p>`;
+    })();
     return html`<section class="card pk-reveal is-${state}" aria-labelledby="pk-reveal-h">
         <div class="pl-win-top">${sc ? html`<span class="pl-pts${res.points ? '' : ' is-none'}"><strong>+${res.points}</strong> points</span>` : ''}<h2 id="pk-reveal-h" tabindex="-1">${head}</h2></div>
         <p class="pk-lede">${lede}</p>
@@ -86,7 +104,7 @@
     const list = $('#pk-list', host), stage = $('#pk-stage', host), live = $('#pk-live', host);
     const cards = () => Array.from(list.children);
     const letter = (oi) => LETTERS[start.indexOf(oi)];
-    let drag = null, raf = 0, timer = 0;
+    let drag = null, raf = 0, timer = 0, anim = null;
 
     const say = (text) => { live.textContent = ''; clearTimeout(timer); timer = setTimeout(() => { live.textContent = text; }, 30); };
     /* the numbers and the end buttons follow the cards */
@@ -94,9 +112,10 @@
       const cs = cards();
       st.live = cs.map((c) => +c.dataset.oi);
       cs.forEach((c, k) => {
-        $('.pk-pos b', c).textContent = String(k + 1);
-        $('[data-action="pk-up"]', c).setAttribute('aria-disabled', String(k === 0));
-        $('[data-action="pk-down"]', c).setAttribute('aria-disabled', String(k === cs.length - 1));
+        const b = $('.pk-pos b', c), up = $('[data-action="pk-up"]', c), down = $('[data-action="pk-down"]', c);
+        if (b) b.textContent = String(k + 1);
+        if (up) up.setAttribute('aria-disabled', String(k === 0));
+        if (down) down.setAttribute('aria-disabled', String(k === cs.length - 1));
       });
     }
     /* move the cards, sliding every one from where it was to where it is now (nothing slides under reduced motion) */
@@ -128,13 +147,27 @@
     }
 
     /* ---------- dragging ---------- */
+    /* where every card rests (page coordinates, from the layout, so a card still sliding from an earlier move cannot give a wrong answer) */
+    function measure() {
+      const cs = cards();
+      cs.forEach((c) => { c.style.transition = 'none'; c.style.transform = ''; });
+      const base = list.getBoundingClientRect().top + window.scrollY, rects = cs.map((c) => ({ top: base + c.offsetTop, h: c.offsetHeight }));
+      cs.forEach((c) => { c.style.transition = ''; });
+      return { cs, rects };
+    }
+    /* The dragged card follows the pointer but never leaves the list (so dragging past the top or the bottom holds it at the end). Its target place is worked out from its EDGES, not its middle:
+       moving up it passes a card when its top edge is above that card's middle, moving down when its bottom edge is below it. That way a card that is taller than its neighbour can still reach the
+       first and the last place (with its middle it never could: held at the top, its middle sat below the middle of a taller first card). */
     function layout() {
-      const d = drag, dy = (d.y - d.y0) + (window.scrollY - d.sy), r = d.rects[d.idx], last = d.rects[d.rects.length - 1];
-      const off = Math.max(d.rects[0].top - r.top, Math.min(last.top + last.h - (r.top + r.h), dy));
-      d.c.style.transform = `translateY(${off}px)`;
-      const mid = r.top + off + r.h / 2;
-      let t = 0; d.rects.forEach((q, j) => { if (j !== d.idx && q.top + q.h / 2 < mid) t++; });
+      const d = drag, n = d.rects.length, r = d.rects[d.idx], first = d.rects[0], last = d.rects[n - 1];
+      const dy = (d.y - d.y0) + (window.scrollY - d.sy);
+      const off = Math.max(first.top - r.top, Math.min(last.top + last.h - (r.top + r.h), dy));
+      const top = r.top + off, bottom = top + r.h;
+      let t = d.idx;
+      for (let j = d.idx + 1; j < n; j++) if (bottom > d.rects[j].top + d.rects[j].h / 2) t = j;
+      for (let j = d.idx - 1; j >= 0; j--) if (top < d.rects[j].top + d.rects[j].h / 2) t = j;
       d.target = t;
+      d.c.style.transform = `translateY(${off}px)`;
       const step = r.h + d.gap;
       d.cs.forEach((x, j) => { if (j === d.idx) return; const s = j > d.idx && j <= t ? -step : j < d.idx && j >= t ? step : 0; x.style.transform = s ? `translateY(${s}px)` : ''; });
     }
@@ -167,8 +200,8 @@
       if (!c || !list.contains(c) || e.target.closest('.pk-moves')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType === 'touch' && !e.target.closest('.pk-handle')) return; /* a finger on the text scrolls the page */
-      const cs = cards(), sy = window.scrollY, rects = cs.map((x) => { const r = x.getBoundingClientRect(); return { top: r.top + sy, h: r.height }; });
-      drag = { c, id: e.pointerId, cs, rects, idx: cs.indexOf(c), target: cs.indexOf(c), y0: e.clientY, y: e.clientY, sy, active: false, gap: rects.length > 1 ? rects[1].top - rects[0].top - rects[0].h : 0 };
+      const { cs, rects } = measure(), sy = window.scrollY, idx = cs.indexOf(c);
+      drag = { c, id: e.pointerId, cs, rects, idx, target: idx, y0: e.clientY, y: e.clientY, sy, active: false, gap: rects.length > 1 ? rects[1].top - rects[0].top - rects[0].h : 0 };
       try { c.setPointerCapture(e.pointerId); } catch (_) { /* a pointer that is already gone */ }
       if (e.pointerType === 'mouse') e.preventDefault();
     });
@@ -192,7 +225,7 @@
     });
 
     /* ---------- the answer ---------- */
-    function settle(res, out, fresh, noFocus) {
+    function settle(res, out, fresh, noFocus, moved) {
       st.done = true;
       if (drag) end(true);
       const sc = res.order && valid(res.order) ? P.score(scn, res.order) : null;
@@ -203,34 +236,97 @@
           <button class="btn btn-ghost" type="button" data-action="copy-prompt" data-copy="${scn.options[scn.bestIndex].text}">${icon('copy', 18)}Copy the strongest prompt</button>
           ${f ? html`<button class="btn btn-ghost" type="button" data-action="met-open" data-id="${f.id}">${icon('book', 18)}About ${f.name}</button>` : ''}
         </div></div>`;
+      stage.dataset.moving = 'false';
+      if (moved) stage.classList.add('pk-moved');
       stage.hidden = true;
       $('#pl-after', host).innerHTML = flat(html`${revealHtml(scn, res, start, sc)}${foot}`);
-      const msg = !sc ? 'The right order was shown.' : res.exact ? `Perfect order! +${res.points} points.` : res.solved ? `Strongest prompt first. +${res.points} points.` : `Not this time. The strongest prompt wasn\u2019t first. ${res.points ? '+' + res.points + ' points.' : 'No points.'}`;
+      const msg = !sc ? 'The right order was shown.' : res.exact ? `Perfect order! +${res.points} points.` : res.solved ? `Strongest prompt first. +${res.points} points.` : `Not this time. ${sc.missReason === 'many' ? `${sc.wrong} prompts were out of place.` : 'The strongest prompt wasn\u2019t first.'} ${res.points ? '+' + res.points + ' points.' : 'No points.'} Added to Brush Up.`;
       $('#pl-status', host).textContent = msg;
       announce(fresh ? msg : 'The answer was shown.');
       const h = $('#pk-reveal-h', host);
       if (h && !noFocus && !spec.noFocus) { h.focus({ preventScroll: true }); if (fresh) h.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }); }
     }
+
+    /* The checked order is not the true one: the same cards slide into the true order in front of the player (FLIP: measure, put the DOM in the true order, start every card back where it was
+       and play it forward). A card that moves says where it is going (an arrow and "To 2nd"), then "Now 2nd" when it lands; a card that was right says so. Nothing can be touched meanwhile.
+       Returns false when there is nothing to show (the order is already right, motion is reduced or the browser cannot animate): then the caller shows the reveal at once. */
+    function travel(show) {
+      const target = scn.order, was = st.live.slice();
+      if (reduce() || same(was, target) || typeof list.animate !== 'function') return false;
+      /* the whole list in view first, so the movement is not missed */
+      const lr = list.getBoundingClientRect(), vh = window.innerHeight;
+      if (lr.top < 64 || lr.bottom > vh - 8) window.scrollBy({ top: lr.height + 80 > vh ? lr.top - 72 : lr.top - (vh - lr.height) / 2, behavior: 'instant' });
+      stage.dataset.moving = 'true'; stage.setAttribute('aria-busy', 'true');
+      list.inert = true;
+      const btn = $('#pk-check', host); if (btn) btn.disabled = true;
+      say('Moving the prompts into the right order.');
+      const cs = cards(), moves = cs.map((c) => $('.pk-moves', c));
+      /* each card's buttons are replaced by its label, the same width so no text re-wraps and no card changes height */
+      cs.forEach((c, i) => {
+        const oi = +c.dataset.oi, k = target.indexOf(oi), j = was.indexOf(oi), m = moves[i];
+        m.style.width = m.offsetWidth + 'px'; m.style.justifyContent = 'center';
+        m.innerHTML = flat(k === j ? html`<span class="pk-tag is-still">${icon('check', 14)}In place</span>` : html`<span class="pk-tag is-go">${icon(k < j ? 'up' : 'down', 14)}To ${ORD[k]}</span>`);
+        c.classList.add(k === j ? 'is-still' : 'is-moving');
+      });
+      const first = new Map(cs.map((c) => [c, c.getBoundingClientRect().top]));
+      target.forEach((oi) => list.appendChild($('#pk-card-' + oi, host)));
+      const landed = new Set(), anims = [], topPill = $('.pk-pill.is-top', stage), bottomPill = $('.pk-pill.is-bottom', stage);
+      let over = false, hold = 0, fallback = 0;
+      const land = (c) => {
+        if (landed.has(c)) return; landed.add(c);
+        const k = target.indexOf(+c.dataset.oi), b = $('.pk-pos b', c), tag = $('.pk-tag', c);
+        if (b) b.textContent = String(k + 1);
+        if (c.classList.contains('is-moving')) {
+          c.classList.remove('is-moving'); c.classList.add('is-landed');
+          if (tag) { tag.className = 'pk-tag is-landed'; tag.innerHTML = flat(html`${icon('check', 14)}Now ${ORD[k]}`); }
+          if (k === 0 && topPill) topPill.classList.add('is-hit');
+          if (k === 3 && bottomPill) bottomPill.classList.add('is-hit');
+        }
+      };
+      const finish = () => { if (over) return; over = true; clearTimeout(fallback); clearTimeout(hold); anim = null; anims.forEach((a) => { try { a.cancel(); } catch (_) { /* done */ } }); show(true); };
+      const settled = () => { cs.forEach(land); if (!over && !hold) hold = setTimeout(finish, HOLD_MS); };
+      cs.forEach((c) => {
+        const d = first.get(c) - c.getBoundingClientRect().top;
+        if (Math.abs(d) < 0.5) { land(c); return; }
+        const a = c.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: MOVE_MS, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'backwards' });
+        anims.push(a);
+        a.onfinish = () => { land(c); if (landed.size === cs.length) settled(); };
+      });
+      if (landed.size === cs.length) settled();
+      /* the animation is never allowed to hold the answer back: if a browser does not advance it, everything lands and the reveal comes anyway */
+      fallback = setTimeout(settled, MOVE_MS + 300);
+      anim = { force: finish, cancel() { over = true; clearTimeout(fallback); clearTimeout(hold); anims.forEach((a) => { try { a.cancel(); } catch (_) { /* done */ } }); anim = null; } };
+      return true;
+    }
     function check() {
-      if (st.done) return;
+      if (st.done || anim) return;
+      if (drag) end(true);
       const sc = P.score(scn, st.live);
       const res = { tries: 1, points: sc.points, solved: sc.solved, exact: sc.exact, order: st.live.slice(), picks: st.live.slice(), score: sc };
       /* the round counts the moment it is checked: its points are XP, and it is added to your play history */
       const out = spec.record ? spec.record(res) : null;
-      settle(res, out, true);
-      FD.fx.play(res.exact ? 'win' : res.solved ? 'hint' : 'lose'); FD.fx.haptic(res.exact ? [30, 40, 60] : res.solved ? 30 : 120);
-      if (res.exact && !spec.quiet) FD.fx.confetti({ count: 90 });
-      if (out) ui.celebrate(out);
+      st.done = true;
+      const show = (moved) => {
+        settle(res, out, true, false, moved);
+        FD.fx.play(res.exact ? 'win' : res.solved ? 'hint' : 'lose'); FD.fx.haptic(res.exact ? [30, 40, 60] : res.solved ? 30 : 120);
+        if (res.exact && !spec.quiet) FD.fx.confetti({ count: 90 });
+        if (out) ui.celebrate(out);
+      };
+      if (!travel(show)) show(false);
     }
     /* the answer is shown without a check (the Daily Challenge's day ended): nothing is scored here */
-    function showAnswer() { settle({ tries: 1, points: 0, solved: false, exact: false, order: null }, null, false, true); }
+    function showAnswer() {
+      if (anim) { anim.force(); return; }
+      settle({ tries: 1, points: 0, solved: false, exact: false, order: null }, null, false, true);
+    }
 
-    const ctl = { kind: 'prompt', scn, state: st, host, check, showAnswer, shift, pick() {}, destroy() { cancelAnimationFrame(raf); clearTimeout(timer); if (FD.quizUI.active === ctl) FD.quizUI.active = null; } };
+    const ctl = { kind: 'prompt', scn, state: st, host, check, showAnswer, shift, pick() {}, destroy() { cancelAnimationFrame(raf); clearTimeout(timer); if (anim) anim.cancel(); if (FD.quizUI.active === ctl) FD.quizUI.active = null; } };
     FD.quizUI.active = ctl;
     sync();
     if (spec.solved) {
       const s = spec.solved, order = valid(s.order) ? s.order.slice() : null, sc = order ? P.score(scn, order) : null;
-      settle({ tries: 1, points: sc ? sc.points : 0, solved: sc ? sc.solved : s.solved !== false, exact: sc ? sc.exact : !!s.exact, order }, null, false);
+      /* a round saved as checked keeps the result it was saved with (an older version scored it by other rules) */
+      settle({ tries: 1, points: Number.isFinite(+s.points) ? Math.max(0, +s.points) : sc ? sc.points : 0, solved: s.solved != null ? s.solved !== false : sc ? sc.solved : true, exact: sc ? sc.exact : !!s.exact, order }, null, false);
     } else if (!spec.noFocus) { const first = $('.pk-card', host); if (first) first.focus({ preventScroll: true }); }
     return ctl;
   }

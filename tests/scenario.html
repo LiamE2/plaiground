@@ -38,7 +38,14 @@
   /* Prompt Pick is a ranking game: put the four prompts in `target` order (the option indexes, strongest first) with the Move up buttons, then press Check my order */
   const pkOrder = () => Array.from(D().querySelectorAll('#pk-list > li.pk-card')).map((li) => +li.dataset.oi);
   const pkSet = async (target) => { for (let k = 0; k < target.length; k++) { for (let g = 0; g < 4 && pkOrder()[k] !== target[k]; g++) { const b = q('#pk-card-' + target[k] + ' [data-action="pk-up"]'); if (!b) return; b.click(); await sleep(60); } } };
-  const pkRank = async (target) => { await pkSet(target); const b = q('#pk-check'); if (b) b.click(); await sleep(500); };
+  /* Check my order moves the prompts into the true order (about 1.3 s) before the answer shows, so wait for the answer heading; with pause the animation is held half way instead (&moving=1) */
+  const pkRank = async (target, pause) => {
+    await pkSet(target); const b = q('#pk-check');
+    if (pause) { const st = W.setTimeout; W.setTimeout = (fn, ms, ...a) => (ms >= 1200 && ms <= 1400 ? 0 : st.call(W, fn, ms, ...a)); } /* the 1.3 s safety timer that would finish the animation is dropped, so the hold lasts */
+    if (b) b.click();
+    if (pause) { await sleep(450); D().getAnimations({ subtree: true }).forEach((a) => { try { a.pause(); a.currentTime = 500; } catch (e) { /* not an animation of the cards */ } }); await sleep(150); return; }
+    await waitFor(() => q('#pk-reveal-h') || (q('#pk-stage') && q('#pk-stage').dataset.moving === 'false' && !q('#pk-stage[hidden]')), 8000); await sleep(400);
+  };
   /* the strongest first with the 3rd and 4th swapped (&order=near), the reverse (&order=miss), or the true order (&order=exact) */
   const pkTarget = (scn, how) => { const o = scn.order.slice(); if (how === 'exact') return o; if (how === 'miss') return o.reverse(); [o[2], o[3]] = [o[3], o[2]]; return o; };
   /* giving up is only offered on the last hint, so take the nudges first */
@@ -150,7 +157,7 @@
     else { await sleep(3200); anims.forEach((a) => { try { a.finish(); } catch (e) { /* an endless spin */ } }); await sleep(300); }
   }
   /* a Scenario Match (&kind=match) question after one weaker pick, with its explanation open, or a Prompt Pick (&kind=prompt) question on its ordering screen with the prompts moved into
-     a new order (the strongest first, the 3rd and 4th swapped) and not yet checked; &reveal=1 presses Check my order, to show the answer (&order=near|miss|exact chooses the order checked; the default is near). &n=3 sets the rounds */
+     a new order (the strongest first, the 3rd and 4th swapped) and not yet checked; &reveal=1 presses Check my order, to show the answer (&order=near|miss|exact chooses the order checked; the default is near), and &moving=1 holds the check animation half way (the cards sliding into the true order, a reversed order unless &order is given). The answer comes about 1.3 s after the check, so a scene must wait for it. &n=3 sets the rounds */
   if (what === 'qmid') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600;
     await go(p.get('kind') === 'prompt' ? '#/prompts' : '#/match'); await sleep(500);
@@ -159,7 +166,7 @@
     const act = FD.quizUI.active;
     if (p.get('kind') === 'prompt') {
       const how = p.get('order') || 'near';
-      if (p.get('reveal')) await pkRank(pkTarget(act.scn, how)); else { await pkSet(pkTarget(act.scn, 'near')); await sleep(300); }
+      if (p.get('reveal') || p.get('moving')) await pkRank(pkTarget(act.scn, how === 'near' && p.get('moving') ? 'miss' : how), !!p.get('moving')); else { await pkSet(pkTarget(act.scn, 'near')); await sleep(300); }
     } else {
       const weak = act.scn.options.findIndex((o, i) => i !== act.scn.bestIndex);
       q('.pl-opt[data-oi="' + weak + '"]').click(); await sleep(600);

@@ -133,12 +133,12 @@
   }
 
   /* ---------- a Daily Challenge that was a Scenario Match or Prompt Pick question: the same answer block. Scenario Match is scored by the pick it was found on plus the Speed Bonus. Prompt Pick is scored by its order
-     (d.points: the rank points, up to 80), plus the Speed Bonus only when the strongest prompt was first (d.won); d.exact: every prompt was in its exact place; an order with the strongest prompt not first still shows its points. ---------- */
+     (d.points: the rank points, up to 80), plus the Speed Bonus only when it was solved (d.won: the strongest prompt first, no more than 2 prompts out of place); d.exact: every prompt was in its exact place; a missed order still shows its points. ---------- */
   const Q_WIN_LINES = { 1: ['Spot on, first pick!', 'You went straight to the right one.'], 2: ['Great stuff!', 'Second pick and you had it.'], 3: ['Phew, got there!', 'The last pick came through for you.'] };
   function renderQuestion(host, d, o = {}) {
     const f = d.feature, won = d.won, M = FD.puzzles.META[d.kind], b = d.breakdown, max = FD.quiz(d.kind).maxTries(), tries = Math.min(max, Math.max(1, d.tries || 1));
     const pk = d.kind === 'prompt';
-    const lines = won ? (pk ? (d.exact ? ['Perfect order!', 'Every prompt was in exactly the right place.'] : ['Strongest prompt first!', 'You spotted the strongest prompt.']) : Q_WIN_LINES[tries]) : d.expired ? EXPIRED_LINES : (pk ? ['So close!', 'The strongest prompt wasn\u2019t first this time, but you can see the right order below.'] : LOSS_LINES);
+    const lines = won ? (pk ? (d.exact ? ['Perfect order!', 'Every prompt was in exactly the right place.'] : ['Strongest prompt first!', 'You put the strongest prompt first, with no more than 2 prompts out of place.']) : Q_WIN_LINES[tries]) : d.expired ? EXPIRED_LINES : (pk ? ['So close!', 'That order didn\u2019t solve it: the strongest prompt has to be first, with no more than 2 prompts out of place. You can see the right order below.'] : LOSS_LINES);
     const rk = FD.scoring.rank(FD.store.profile().xp);
     const notes = [
       d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Brush Up. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
@@ -161,7 +161,7 @@
             <h2 class="mini-h">${won ? 'Your score' : 'What you earned'}</h2>
             ${b && (won || pk) ? html`<p class="rs-total"><strong>${b.total}</strong><span>points</span></p>
               <dl class="score-table">
-                <div><dt>${pk ? `Prompt order (${d.exact ? 'perfect' : won ? 'strongest first' : 'strongest not first'})` : `Pick ${tries} of ${max}`}</dt><dd>+${b.base}</dd></div>
+                <div><dt>${pk ? `Prompt order (${d.exact ? 'perfect' : won ? 'strongest first' : 'not solved'})` : `Pick ${tries} of ${max}`}</dt><dd>+${b.base}</dd></div>
                 ${b.speed ? html`<div><dt>Speed bonus <small>(${FD.u.fmtSeconds(d.timeMs)})</small></dt><dd>+${b.speed}</dd></div>` : ''}
               </dl>` : html`<p class="muted rs-none">${d.revisit ? 'No points for this one.' : 'No points this time, but you still earned a little XP.'}</p>`}
             ${d.xp ? html`<div class="xp-row"><span class="xp-pill">${FD.icon('bolt', { size: 18 })}+${d.xp} XP</span>${(d.bonusXp || []).map(([l, v]) => html`<span class="chip">${l} +${v}</span>`)}</div>` : ''}

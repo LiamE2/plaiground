@@ -1,5 +1,5 @@
 /* PLAIGROUND demo: three small, animated worked examples, one for each game mode (Feature Hunt, Scenario Match, Prompt Pick).
-   Each is an EASY made-up puzzle played by a pretend player and narrated by Pip, so a newcomer sees how the mode works and how it differs from the others. Prompt Pick shows the ordering game: drag four prompts into order, strongest first, check once, see the true order and the points (FD.config.promptPick.rankPoints).
+   Each is an EASY made-up puzzle played by a pretend player and narrated by Pip, so a newcomer sees how the mode works and how it differs from the others. Prompt Pick shows the ordering game: drag four prompts into order, strongest first, check, watch the cards slide into the true order and see the points (FD.config.promptPick.rankPoints, halfCredit and maxWrong).
    They are mock-ups built from the real game's own classes and design tokens, so they look like the real screens in any theme. They are only ever shown:
    no game is started and nothing is recorded or saved (no points, streak, XP, badges or stats), and the pages of the real games are never opened.
 
@@ -47,7 +47,7 @@
   const ings = () => (FD.prompts && FD.prompts.ingredients && FD.prompts.ingredients.length === 4 ? FD.prompts.ingredients : INGS);
   const temp = (t) => (ui && ui.tempChip ? ui.tempChip(t) : html`<span class="chip chip-solid temp temp-${t}">${t}</span>`);
   /* what each prompt is worth in Prompt Pick, strongest rank first: the game's own numbers, with the same plain fallback the how-to uses */
-  const rankPoints = () => { const r = ((FD.config || {}).promptPick || {}).rankPoints; return Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n > 0) ? r.slice() : [40, 20, 12, 8]; };
+  const rankPoints = () => { const r = ((FD.config || {}).promptPick || {}).rankPoints; return Array.isArray(r) && r.length === 4 && r.every((n) => typeof n === 'number' && n > 0) ? r.slice() : [20, 20, 20, 20]; };
   const strip = (has) => html`<ul class="pl-strip">${ings().map((g) => { const on = has.indexOf(g.id) >= 0; return html`<li class="pl-chip c-${g.color} ${on ? 'is-on' : 'is-off'}">${ic(on ? 'check' : 'minus', 14)}${g.name}</li>`; })}</ul>`;
   const ladder = (label, list, lit, noun) => html`<p class="demo-small">${label}</p><ol class="demo-ladder">${list.map((p, i) => html`<li class="chip${i === lit ? ' chip-solid c-green is-on' : ''}">${noun} ${i + 1}<strong>${p}</strong></li>`)}</ol>`;
 
@@ -241,8 +241,8 @@
   };
 
   /* ---------- Prompt Pick ----------
-     The real game gives four prompts to put in order, from strongest to weakest, by dragging them (or with Move up and Move down), checks the order once (no retries) and then shows the true order and why.
-     Each prompt is worth points by its true rank (FD.config.promptPick.rankPoints): the right place earns them all, one place away half. The pretend player drags the cards, presses Check my order and
+     The real game gives four prompts to put in order, from strongest to weakest, by dragging them (or with Move up and Move down), checks the order, slides the cards into the true order and then shows why.
+     Every place is worth the same (FD.config.promptPick.rankPoints, 20): the right place earns it all, one place away half. It is solved when the strongest is first and no more than maxWrong are out of place. The pretend player drags the cards, presses Check my order and
      Pip shows the true order. The mock-up is built from the demo's own classes (demo-rk-*), so it never depends on the real ordering screen. */
   SPEC.prompts = () => {
     const M = meta('prompts'), G = ings(), RP = rankPoints(), MAX = RP.reduce((a, b) => a + b, 0);
@@ -264,7 +264,8 @@
       return { t, at, kind: d === 0 ? 'exact' : d === 1 ? 'near' : 'off', pts: d === 0 ? RP[t] : d === 1 ? half(RP[t]) : 0 };
     };
     const TOTAL = P.reduce((a, p) => a + result(p).pts, 0);
-    const list3 = RP.slice(0, -1).join(', ') + ' and ' + RP[RP.length - 1];
+    const mw = ((FD.config || {}).promptPick || {}).maxWrong, WRONG = typeof mw === 'number' ? mw : 2;
+    const wrongNow = P.reduce((a, p) => a + (result(p).kind === 'exact' ? 0 : 1), 0), SOLVED = PLAYER[0] === P[0].id && wrongNow <= WRONG;
     const card = (p, i) => html`<li class="demo-rk-card" data-d="card" data-id="${p.id}"><div class="demo-rk-row"><span class="demo-grip" aria-hidden="true"></span><span class="demo-rk-n" aria-hidden="true">${i + 1}</span><span class="demo-rk-text">${p.text}</span><span class="demo-rk-mv" aria-hidden="true"><span class="demo-rk-b" data-d="up">${ic('up', 16)}</span><span class="demo-rk-b" data-d="down">${ic('down', 16)}</span></span></div><div class="demo-rk-res" data-d="res" hidden></div></li>`;
     const renumber = (list) => Array.prototype.forEach.call(list.children, (k, i) => { k.querySelector('.demo-rk-n').textContent = String(i + 1); });
     /* the cards slide to their new places: they are measured, moved, and let go from where they were */
@@ -306,10 +307,10 @@
         <p class="demo-rk-you">${ic(r.kind === 'exact' ? 'check' : r.kind === 'near' ? 'minus' : 'x', 16)}<span>You put it ${NTH[r.at]}: ${YOU[r.kind]}.</span></p>
         <p class="demo-rk-why">${p.why}</p>${strip(p.has)}`;
     };
-    const ladderRank = html`<ol class="demo-ladder">${RP.map((n, i) => html`<li class="chip${i === 0 ? ' chip-solid c-green is-on' : ''}">${LABEL[i]}<strong>${n}</strong></li>`)}</ol>`;
+    const ladderRank = html`<ol class="demo-ladder">${[['In its place', RP[0]], ['One place away', half(RP[0])], ['Further away', 0]].map((x, i) => html`<li class="chip${i === 0 ? ' chip-solid c-green is-on' : ''}">${x[0]}<strong>${x[1]}</strong></li>`)}</ol>`;
     return {
       name: M.name || 'Prompt Pick', verb: M.verb || 'Prompt it', icon: M.icon || 'flask', color: M.color || 'blue-50',
-      lede: `Prompt it: put four prompts in order, from the strongest to the weakest, then check your order. One check, up to ${MAX} points.`,
+      lede: `Prompt it: put four prompts in order, from the strongest to the weakest, then check your order. Every place is worth 20 points, up to ${MAX} a puzzle.`,
       poster: (c) => { c.show('[data-d="scn"]'); c.show('[data-d="rk"]'); },
       build: () => html`
         <div class="demo-head"><p class="eyebrow">${M.name || 'Prompt Pick'}</p><p class="demo-q">Put the prompts in order, strongest first</p></div>
@@ -321,9 +322,9 @@
           <p class="demo-rk-act" data-d="act"><span class="btn btn-primary btn-lg" data-d="check">${ic('check', 20)}<span>Check my order</span></span></p>
         </div>
         <section class="demo-rk-win" data-d="win" hidden>
-          <div class="demo-rk-win-top"><span class="demo-rk-total"><strong>+${TOTAL}</strong> points</span><h2>Strongest first, ${TOTAL} of ${MAX} points.</h2></div>
-          <p class="demo-small">Each prompt is worth points by its true rank:</p>${ladderRank}
-          <p class="demo-small">The right place earns them all, and one place away earns half.</p>
+          <div class="demo-rk-win-top"><span class="demo-rk-total"><strong>+${TOTAL}</strong> points</span><h2>${SOLVED ? 'Solved: strongest first' : 'Not solved'}, ${TOTAL} of ${MAX} points.</h2></div>
+          <p class="demo-small">Every place in the order is worth ${RP[0]} points:</p>${ladderRank}
+          <p class="demo-small">It is solved when the strongest prompt is first and no more than ${WRONG} prompts are out of place. Otherwise the puzzle goes to Brush Up.</p>
         </section>`,
       steps: [
         { title: 'Read the scenario', mood: 'think',
@@ -354,7 +355,7 @@
             await c.wait(1400);
           } },
         { title: 'Check my order', mood: 'think', hold: 2200,
-          say: 'Press Check my order. You only get one check for each puzzle, so there are no retries. Then you see the true order, and why each prompt ranks where it does.',
+          say: 'Press Check my order. Any prompt that is in the wrong place slides into the right one, and then you see why each prompt ranks where it does.',
           run: async (c) => {
             const list = c.q('[data-d="list"]');
             c.follow('[data-d="list"]', 0.02);
@@ -375,7 +376,7 @@
             if (c.fast) c.follow('[data-d="top"]', 0.02);
           } },
         { title: 'Points for each place', mood: 'cheer', hold: 2600,
-          say: `Each prompt scores by its true rank: ${list3}. The right place earns full points, and one place away earns half. Our player scored ${TOTAL} of ${MAX}.`,
+          say: `Every place is worth ${RP[0]} points. The right place earns them all, and one place away earns half. Our player scored ${TOTAL} of ${MAX}, and with the strongest first and no more than ${WRONG} out of place, the puzzle is solved.`,
           run: async (c) => {
             c.show('[data-d="win"]'); c.pop('[data-d="win"]');
             await c.skim('[data-d="win"]', 2400, true);

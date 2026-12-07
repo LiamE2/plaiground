@@ -406,8 +406,8 @@
   /* ---------- Scenario Match and Prompt Pick: every round you answer is recorded straight away. Its points are XP one for one (like every other mode),
      it is added to your play history, and a finished game adds a bonus when every pick was right first time (Prompt Pick: every round's order exactly right).
      A Scenario Match question is solved when its best option is picked within the allowed picks (it.solved is true). Miss them all (it.solved is false) and it earns nothing and goes to
-     Brush Up, until it is solved. A Prompt Pick round is checked once: it is solved when the strongest prompt was put first, and a round where it was not still earns the points
-     for the prompts that were in (or next to) their right places (it.points) but goes to Brush Up. it.exact: the whole order was right, which is what "firstTry" (and the promptFirstTry counter) mean for Prompt Pick.
+     Brush Up, until it is solved. A Prompt Pick round is checked once: it is solved when the strongest prompt was put first and no more than 2 prompts are out of place (FD.prompts.score), and a round that is not
+     still earns the points for the prompts that were in (or next to) their right places (it.points) but goes to Brush Up. it.exact: the whole order was right, which is what "firstTry" (and the promptFirstTry counter) mean for Prompt Pick.
      ctx.mode says which way it was played: 'free', 'pack', 'daily' (see recordDailyQuiz), or the game mode's own name when it is played on its own page. ---------- */
   const statsFor = (p, kind) => (kind === 'match' ? p.match : p.prompts);
   const qcfg = (kind) => (kind === 'match' ? cfg.scenarioMatch : cfg.promptPick);
@@ -476,8 +476,8 @@
 
   /* The Daily Challenge can be a Scenario Match or Prompt Pick question. A Scenario Match scores the points for the pick it was found on (50, 30 or 10) plus the Speed Bonus, keeps the Daily
      streak, and adds the same Daily bonuses. Miss all the picks (or let the day end) and it is a missed day that ends the streak, and goes to Brush Up.
-     A Prompt Pick scores its rank points (r.points, up to 80) for the order it was checked with, and the Speed Bonus on top only when it is won (the strongest prompt was put first); an order with the
-     strongest prompt not first is a missed day (no streak, no Daily bonus, Brush Up) that still earns its points as XP, and a day that ran out of time earns nothing.
+     A Prompt Pick scores its rank points (r.points, up to 80) for the order it was checked with, and the Speed Bonus on top only when it is won (solved: the strongest prompt first and no more than 2 prompts out of place); any other order is a
+     missed day (no streak, no Daily bonus, Brush Up) that still earns its points as XP, and a day that ran out of time earns nothing.
      r = { scn, feature, tries (always 1 for Prompt Pick), timeMs, dateKey, won, expired, points, exact, order (Prompt Pick: the points, whether it was exact and the order it was checked with) } */
   function recordDailyQuiz(kind, r) {
     const p = profile(), f = r.feature, s = statsFor(p, kind), d = p.daily;

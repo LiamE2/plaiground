@@ -157,7 +157,7 @@
     ui.scrollTop();
   }
   /* a Scenario Match or Prompt Pick question, answered the way those game modes answer it. Scenario Match: three weaker picks and it is a miss (nothing is earned, the answer is shown, and it
-     goes to Brush Up). Prompt Pick: the order is checked once; it is won when the strongest prompt is first, and either way earns what its order is worth. */
+     goes to Brush Up). Prompt Pick: the order is checked once; it is won when it is solved (the strongest prompt first, no more than 2 prompts out of place), and either way earns what its order is worth. */
   function mountQuestion(st) {
     const r = eng.run, { kind, scn } = st, f = FD.lib.byId[scn.feature];
     destroyPuzzle();
