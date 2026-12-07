@@ -94,30 +94,42 @@
       </div>
       <div class="ip-actions">${ipButtons(`${mode}-resume`, `${mode}-discard`)}</div></section>`;
   }
-  /* Resume game and the x beside it (shared with Scenario Match and Prompt Pick). Pressing the x does not open a popup: Resume game shrinks to just its play button and the x grows into "Close this game".
-     Pressing that closes the game and the bar goes. Escape, or moving on to anything else, puts the two buttons back. */
-  const ipButtons = (resume, discard) => html`<button class="btn btn-primary ip-go" type="button" data-action="${resume}" aria-label="Resume game">${FD.icon('play', { size: 20 })}<span class="ip-go-t">Resume game</span></button>
+  /* Resume game and the x beside it (shared with Scenario Match and Prompt Pick). Pressing the x does not open a popup: Resume game shrinks to just its play button and the x grows into "Close this game",
+     both at the same moment. The pair is held at one fixed width (measured with the animation off) so nothing beside them moves or wraps. Pressing the play button (or Escape) animates it back to Resume game;
+     pressing "Close this game" closes the game and the bar goes. Clicking elsewhere leaves it as it is, so it never flips back just before a page changes. */
+  const ipButtons = (resume, discard) => html`<button class="btn btn-primary ip-go" type="button" data-action="${resume}" data-resume="${resume}" aria-label="Resume game">${FD.icon('play', { size: 20 })}<span class="ip-go-t">Resume game</span></button>
     <button class="ip-close" type="button" data-action="ip-ask" data-discard="${discard}" aria-label="Close the game in progress" aria-expanded="false">${FD.icon('x', { size: 18 })}<span class="ip-close-t">Close this game</span></button>`;
   ui.ipButtons = ipButtons;
   let ipOpen = null;
   function ipReset() {
     if (!ipOpen) return;
     const c = ipOpen; ipOpen = null;
-    document.removeEventListener('pointerdown', ipAway, true); document.removeEventListener('focusin', ipAway, true); document.removeEventListener('keydown', ipKey, true);
+    document.removeEventListener('keydown', ipKey, true);
     if (!c.isConnected) return;
     c.classList.remove('is-closing');
-    const b = c.querySelector('.ip-close');
+    const b = c.querySelector('.ip-close'), g = c.querySelector('.ip-go');
     if (b) { b.dataset.action = 'ip-ask'; b.setAttribute('aria-label', 'Close the game in progress'); b.setAttribute('aria-expanded', 'false'); }
+    if (g) { g.dataset.action = g.dataset.resume; g.setAttribute('aria-label', 'Resume game'); }
   }
-  function ipAway(e) { if (ipOpen && !(e.target && e.target.closest && e.target.closest('.ip-actions'))) ipReset(); }
   function ipKey(e) { if (e.key === 'Escape' && ipOpen) { e.preventDefault(); e.stopPropagation(); const b = ipOpen.querySelector('.ip-close'); ipReset(); if (b) b.focus(); } }
   ui.actions['ip-ask'] = (btn) => {
     const c = btn.closest('.in-progress'); if (!c) return;
     ipReset(); ipOpen = c;
+    const g = c.querySelector('.ip-go'), grp = c.querySelector('.ip-actions'), gt = c.querySelector('.ip-go-t'), ct = c.querySelector('.ip-close-t');
+    if (grp && gt && ct) {
+      /* measure both states with the animation off, then hold the group at the wider one and give each label its exact width to slide between */
+      c.classList.add('ip-measure'); grp.style.width = '';
+      const w1 = grp.offsetWidth; c.classList.add('is-closing'); const w2 = grp.offsetWidth; c.classList.remove('is-closing');
+      c.style.setProperty('--go-w', gt.scrollWidth + 'px'); c.style.setProperty('--close-w', ct.scrollWidth + 'px');
+      if (window.matchMedia('(min-width: 561px)').matches) grp.style.width = Math.ceil(Math.max(w1, w2)) + 'px';
+      void grp.offsetWidth; c.classList.remove('ip-measure'); void grp.offsetWidth;
+    }
     c.classList.add('is-closing');
     btn.dataset.action = btn.dataset.discard; btn.setAttribute('aria-label', 'Close this game'); btn.setAttribute('aria-expanded', 'true');
-    document.addEventListener('pointerdown', ipAway, true); document.addEventListener('focusin', ipAway, true); document.addEventListener('keydown', ipKey, true);
+    if (g) { g.dataset.action = 'ip-back'; g.setAttribute('aria-label', 'Keep this game'); }
+    document.addEventListener('keydown', ipKey, true);
   };
+  ui.actions['ip-back'] = (btn) => { ipReset(); btn.focus(); };
   const askNewGame = () => ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game');
 
   /* ======================================================================== FEATURE HUNT

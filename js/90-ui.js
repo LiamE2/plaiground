@@ -657,7 +657,8 @@
   /* ---------- What's New: data/changelog.json is the one place to edit (see the README) ---------- */
   const fmtLongDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? FD.u.fmtDateLong(`${m[1]}-${m[2]}-${m[3]}`).replace(/^\w+ /, '') + ' ' + m[1] : String(s || ''); };
   const fmtMonth = (s) => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
-  ui.changelog = () => {
+  /* ui.changelog() is the whole What's New. ui.changelog({ month: '2026-06', microsoftOnly: true }) is just the Microsoft updates of that month (a pack's pre-read), with the month picker beside it. */
+  ui.changelog = (opts = {}) => {
     const c = FD.changelog && FD.changelog.data;
     if (!c) { ui.toast('What\u2019s New isn\u2019t available right now.', { icon: 'x' }); return null; }
     const list = (items) => html`<ul class="cl-list">${items.map((it) => html`<li><strong>${it.title}</strong>${it.text ? html`<span>${it.text}</span>` : ''}</li>`)}</ul>`;
@@ -665,15 +666,33 @@
     const msItem = (it) => { const name = it.name || it.title, desc = it.description || it.text, when = it.when || (it.date ? fmtMonth(it.date) : '');
       const link = it.link && /^https:\/\//i.test(it.link) ? html`<a class="cl-more" href="${it.link}" target="_blank" rel="noopener noreferrer">Read more<span class="sr-only"> about ${name} (opens in a new tab)</span></a>` : '';
       return html`<li><div class="cl-ms-top"><strong>${name}</strong>${link || when ? html`<span class="cl-ms-meta">${link}${when ? html`<span class="chip cl-when">${FD.icon('calendar', { size: 14 })}${when}</span>` : ''}</span>` : ''}</div>${desc ? html`<span>${desc}</span>` : ''}</li>`; };
-    const ms = (c.microsoft || []).map(msItem), msOld = (c.microsoftEarlier || []).map(msItem);
+    const ms = (c.microsoft || []).map(msItem);
     const history = (c.history || []);
     const msHead = html`<h3 id="cl-ms">${FD.icon('agent', { size: 20 })}Microsoft updates</h3>`;
-    /* Microsoft updates come first, with the earlier ones in a drop-down under them; then the game updates, with the earlier versions in a drop-down under those */
-    return ui.dialog({
+    /* every Microsoft update there is, by month (an update with no month sits under "Earlier"): the month picker shows one month at a time */
+    const everything = []; const seen = new Set();
+    (c.microsoft || []).concat(c.microsoftEarlier || []).forEach((it) => { const k = (it.name || it.title) + '|' + (it.month || ''); if (!seen.has(k)) { seen.add(k); everything.push(it); } });
+    const months = Array.from(new Set(everything.map((it) => it.month).filter(Boolean))).sort().reverse();
+    const hasLoose = everything.some((it) => !it.month);
+    const forMonth = (m) => everything.filter((it) => (it.month || 'earlier') === m);
+    const picker = (selected) => months.length || hasLoose ? html`<div class="field cl-month"><label for="cl-month">${selected ? 'See another month' : 'Choose a month'}</label><select id="cl-month" class="select"><option value=""${selected ? '' : ' selected'}>${selected ? 'Choose another month' : 'Choose a month'}</option>${months.map((m) => html`<option value="${m}"${m === selected ? ' selected' : ''}>${fmtMonth(m + '-01')}</option>`)}${hasLoose ? html`<option value="earlier"${selected === 'earlier' ? ' selected' : ''}>Earlier</option>` : ''}</select></div><div class="cl-month-out" id="cl-month-out" aria-live="polite">${selected ? html`<ul class="cl-list cl-ms">${forMonth(selected).map(msItem)}</ul>` : ''}</div>` : '';
+    const only = opts.microsoftOnly && opts.month;
+    if (only) {
+      const label = fmtMonth(opts.month + '-01');
+      const d = ui.dialog({
+        title: 'Microsoft updates', cls: 'dlg-wide dlg-changelog',
+        body: html`<div class="cl"><section aria-labelledby="cl-ms"><h3 id="cl-ms">${FD.icon('agent', { size: 20 })}${label}</h3>${forMonth(opts.month).length ? '' : html`<p class="cl-empty">No updates are listed for ${label} yet.</p>`}${picker(opts.month)}</section></div>`,
+        actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }]
+      });
+      wireMonths(d, forMonth, msItem, true);
+      return d;
+    }
+    /* Microsoft updates come first, with the earlier ones behind a month picker under them; then the game updates, with the earlier versions in a drop-down under those */
+    const dlg = ui.dialog({
       title: 'What\u2019s New', cls: 'dlg-wide dlg-changelog',
       body: html`<div class="cl">
-        ${ms.length || msOld.length || c.microsoftEmpty ? html`<section aria-labelledby="cl-ms">${msHead}${ms.length ? html`<ul class="cl-list cl-ms">${ms}</ul>` : c.microsoftEmpty ? html`<p class="cl-empty">${c.microsoftEmpty}</p>` : ''}
-          ${msOld.length ? html`<details class="cl-history cl-ms-old"><summary>Earlier updates</summary><ul class="cl-list cl-ms">${msOld}</ul></details>` : ''}</section>` : ''}
+        ${ms.length || months.length || c.microsoftEmpty ? html`<section aria-labelledby="cl-ms">${msHead}${ms.length ? html`<ul class="cl-list cl-ms">${ms}</ul>` : c.microsoftEmpty ? html`<p class="cl-empty">${c.microsoftEmpty}</p>` : ''}
+          ${months.length || hasLoose ? html`<details class="cl-history cl-ms-old"><summary>Earlier updates</summary>${picker('')}</details>` : ''}</section>` : ''}
         <section aria-labelledby="cl-game"><h3 id="cl-game">${FD.icon('sparkle', { size: 20 })}Game updates</h3>
           <p class="cl-ver"><span class="chip chip-solid c-blue">Version ${c.version}</span><span class="muted">${fmtLongDate(c.date)}</span></p>
           ${c.intro ? html`<p class="lede cl-intro">${c.intro}</p>` : ''}
@@ -683,7 +702,19 @@
       actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }],
       onClose: () => { FD.store.setChangelogSeen(FD.changelog.token()); ui.pipRefresh(); }
     });
+    wireMonths(dlg, forMonth, msItem, false);
+    return dlg;
   };  ui.actions.changelog = () => ui.changelog();
+  /* choosing a month in the picker fills its list in place (read out politely) */
+  function wireMonths(d, forMonth, msItem, keepHeading) {
+    const sel = d && d.querySelector('#cl-month'), out = d && d.querySelector('#cl-month-out'); if (!sel || !out) return;
+    sel.addEventListener('change', () => {
+      const items = sel.value ? forMonth(sel.value) : [];
+      out.innerHTML = items.length ? flat(html`<ul class="cl-list cl-ms">${items.map(msItem)}</ul>`) : '';
+      if (keepHeading) { const h = d.querySelector('#cl-ms'); if (h && sel.value) h.lastChild.textContent = sel.value === 'earlier' ? 'Earlier' : fmtMonth(sel.value + '-01'); }
+      if (d.fixScroll) d.fixScroll();
+    });
+  }
 
   /* ---------- rank-up celebration (held back during a game of rounds so it doesn't interrupt the game) ---------- */
   let pendingRank = null, holdRank = false;

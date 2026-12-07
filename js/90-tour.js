@@ -19,7 +19,7 @@
      and what Pip says. A stop with a `kind` is one of the worked examples: it stays on the Play page, lights nothing, and shows the animation in a stage of its own that waits for its Start button
      (`next` is the stop's Next button label). The three examples come straight after Play. */
   const STEPS = [
-    { id: 'home', hash: '#/', mood: 'hello', title: 'Home', targets: ['.hero-cta .btn:first-child', '.hero-cta .btn:last-child'], text: 'This is Home. Jump into today\u2019s challenge or Free Play, or pick any way to play below. Everything else is just a tap away.' },
+    { id: 'home', hash: '#/', mood: 'hello', title: 'Home', targets: ['.hero-cta .btn', '.hero-cta .hero-reel'], text: 'This is Home. Jump into Free Play or any game mode, take on today\u2019s challenge below, or pick any way to play. Everything else is just a tap away.' },
     { id: 'daily', hash: '#/', mood: 'think', title: 'Daily Challenge', targets: ['nav.nav a[href="#/daily"], .bottom-nav a[href="#/daily"]'], text: 'A new puzzle every weekday, with the same challenge for everyone. Solve it early for more points, and keep your daily streak growing for bonus XP.' },
     { id: 'play', hash: '#/free', mood: 'hello', lock: 'play', title: 'Play', targets: ['nav.seg'], text: 'Play has every game mode: Feature Hunt, Scenario Match, Prompt Pick, Free Play and Packs. Pick one or mix them, and set how many rounds you want. Games open on your own learning pathway, and you can pick others if you like.' },
     { id: 'hunt', kind: 'hunt', hash: '#/free', mood: 'think', title: HUNT.name + ' in action', targets: [], next: 'Next: ' + MATCH.name },

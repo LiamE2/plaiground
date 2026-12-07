@@ -129,8 +129,17 @@ foreach ($list in @(@('microsoft', @(L $cl.microsoft)), @('microsoftEarlier', @(
     if (-not $m.description) { $clErrors.Add("""$label"" in ""$($list[0])"" has no description (a short line about the update)") }
     if (-not $m.when) { $clErrors.Add("""$label"" in ""$($list[0])"" has no when (when it comes: a month, ""Rolling out now"", ""Preview""...)") }
     if ($m.link -and $m.link -notmatch '^https://') { $clErrors.Add("link for '$label' must be https") }
+    if ($m.PSObject.Properties.Name -contains 'month' -and "$($m.month)" -notmatch '^\d{4}-(0[1-9]|1[0-2])$') { $clErrors.Add("month for '$label' must be YYYY-MM with a month from 01 to 12 (it is '$($m.month)')") }
   }
 }
+# Microsoft updates by month (the What's new popup lets people pick a month): how many each month has, across both lists
+$clByMonth = @{}
+foreach ($m in (@(L $cl.microsoft) + @(L $cl.microsoftEarlier))) { if ($m.PSObject.Properties.Name -contains 'month' -and "$($m.month)" -match '^\d{4}-(0[1-9]|1[0-2])$') { $clByMonth["$($m.month)"] = 1 + [int]$clByMonth["$($m.month)"] } }
+$clMonthRows = @($clByMonth.Keys | Sort-Object | ForEach-Object { '{0}: {1}' -f $_, $clByMonth[$_] })
+if ($clMonthRows.Count) { Write-Host ('   Microsoft updates per month: ' + ($clMonthRows -join '  ')) }
+$clNoMonth = @((@(L $cl.microsoft) + @(L $cl.microsoftEarlier)) | Where-Object { -not $_.month }).Count
+if ($clNoMonth) { Write-Host "   $clNoMonth Microsoft update(s) have no month, so the month picker cannot show them" -ForegroundColor Yellow }
+foreach ($mo in 1..11) { $key = '2026-{0:D2}' -f $mo; if ([int]$clByMonth[$key] -lt 3) { Write-Host "   warn: only $([int]$clByMonth[$key]) Microsoft update(s) for $key (aim for 3 or more)" -ForegroundColor Yellow } }
 $cfgVersion = [regex]::Match((Read-Text (Join-Path $root 'js\05-config.js')), "version:\s*'([^']+)'").Groups[1].Value
 if ($cfgVersion -and $cfgVersion -ne $cl.version) { Write-Host "   warn: js\05-config.js says version $cfgVersion but the changelog says $($cl.version)" -ForegroundColor Yellow }
 $clErrors | ForEach-Object { Write-Host "   ERROR: $_" -ForegroundColor Red }

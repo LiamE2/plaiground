@@ -49,8 +49,7 @@
 .is-wrong .ar-tag { background: var(--orange); }
 .is-best .ar-tag { background: var(--green); }
 .ar-opt { min-width: 0; }
-.ar-opt .pl-feat { gap: .55rem; padding: .25rem .9rem .25rem .25rem; font-size: .98rem; }
-.ar-opt .pl-feat-ic { width: 34px; height: 34px; border-radius: 12px 12px 12px 4px; }
+.ar-feat { display: block; padding: .35rem .2rem; font: 700 1.02rem/1.3 var(--font-head); color: var(--navy); overflow-wrap: anywhere; }
 .ar-prompt { margin: 0; padding: .6rem .85rem; border-left: 6px solid var(--orange); border-radius: var(--r-sm); background: #fff; font-size: .98rem; line-height: 1.5; overflow-wrap: anywhere; }
 .is-best .ar-prompt { border-left-color: var(--green); }
 .ar-why { margin: 0; color: var(--grey); font-size: .92rem; line-height: 1.5; overflow-wrap: anywhere; }

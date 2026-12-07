@@ -83,6 +83,7 @@
 .m-name { min-width: 0; font: 700 .88rem/1.2 var(--font-head); overflow-wrap: anywhere; }
 .mtile .nbar { grid-column: 2; height: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(18, 19, 75, .16); }
 .m-nums { grid-column: 1 / -1; font-size: .8rem; line-height: 1.3; color: var(--grey); }
+.m-sep { display: inline-block; width: .9rem; }
 .m-nums strong, .cb-nums strong { font: 700 .86rem var(--font-head); color: var(--navy); font-variant-numeric: tabular-nums; }
 .trk-levels { margin: 0 0 1.5rem; }
 .trk-detail { margin-top: 1.1rem; padding: 1.25rem 1.4rem 1.4rem; border: 2px solid var(--c); border-radius: var(--r-lg); background: #fff; }
@@ -387,6 +388,8 @@
 /* Brush Up is a slim row: no progress bar, so it needs a lot less height than a spotlight row */
 .rv-row { min-height: 0; padding-block: .7rem; }
 .sp-month { font: 800 1.1rem var(--font-head); color: var(--navy); }
+.sp-news { margin: .1rem 0 .5rem; }
+.sp-news .btn-link { min-height: 0; padding: .15rem 0; font-size: .92rem; gap: .35rem; }
 .sp-body { min-width: 0; }
 .sp-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin: 0 0 .2rem; font-size: 1.1rem; }
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
@@ -418,15 +421,21 @@
 .ip-body h2 { margin: 0 0 .1rem; font-size: 1.1rem; }
 .ip-body p { margin: 0; font-size: .95rem; }
 .ip-actions { flex: none; display: flex; align-items: center; gap: .5rem; }
+.ip-actions { justify-content: flex-start; }
+.ip-go { height: 40px; min-height: 40px; padding-block: 0; }
 .ip-go .ip-go-t { margin-left: .5rem; }
-.ip-go-t, .ip-close-t { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 12rem; transition: max-width .25s ease, margin .25s ease, opacity .2s ease; }
-.ip-close { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 9px; border: 2px solid var(--navy-10); border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 700 .9rem var(--font-head); cursor: pointer; transition: border-color .15s, padding .25s ease; }
+.ip-go-t, .ip-close-t { display: inline-block; overflow: hidden; white-space: nowrap; transition: max-width .3s ease, margin .3s ease, opacity .3s ease; }
+.ip-go-t { max-width: var(--go-w, 12rem); }
+.ip-close { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 9px; border: 2px solid var(--navy-10); border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 700 .9rem var(--font-head); cursor: pointer; transition: border-color .15s, padding .3s ease; }
 .ip-close:hover { border-color: var(--navy); }
 .ip-close-t { max-width: 0; opacity: 0; }
-.in-progress.is-closing .ip-close { padding: 0 1rem 0 .7rem; border-color: var(--red); }
-.in-progress.is-closing .ip-close-t { max-width: 12rem; margin-left: .45rem; opacity: 1; }
+.in-progress.is-closing .ip-close { padding: 0 1rem 0 .7rem; border-color: var(--blue); }
+.in-progress.is-closing .ip-close-t { max-width: var(--close-w, 12rem); margin-left: .45rem; opacity: 1; }
+.in-progress .ip-go { transition: padding .3s ease; }
 .in-progress.is-closing .ip-go { padding-inline: .9rem; }
 .in-progress.is-closing .ip-go .ip-go-t { max-width: 0; margin-left: 0; opacity: 0; }
+.in-progress.ip-measure :is(.ip-go, .ip-close, .ip-go-t, .ip-close-t) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .ip-go, .ip-close, .ip-go-t, .ip-close-t { transition: none !important; } }
 @media (max-width: 560px) { .ip-actions { flex: 1 1 100%; } .ip-go { flex: 1 1 auto; } .in-progress.is-closing .ip-go { flex: 0 0 auto; } .in-progress.is-closing .ip-close { flex: 1 1 auto; } }
 .ip-go { flex: none; }
 /* five numbers sit in one row on a wide screen; on a narrower one Total score takes a row of its own on top and the other four make two rows of two */
@@ -526,6 +535,7 @@
 .pl-opt { display: flex; align-items: flex-start; gap: .9rem; width: 100%; padding: 1rem 1.2rem; border: 0; border-radius: var(--r-lg); background: transparent; color: var(--navy); text-align: left; }
 .pl-opt:not([aria-disabled="true"]):hover { background: var(--blue-10); }
 .pl-opt-feat { align-items: center; }
+.pl-text-feat { font: 700 1.05rem/1.35 var(--font-head); color: var(--navy); }
 .pl-opt[aria-disabled="true"] { cursor: default; }
 .pl-letter { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; font: 900 1rem var(--font-head); }
 .pl-text { flex: 1; min-width: 0; font-size: 1.02rem; line-height: 1.5; overflow-wrap: anywhere; }

@@ -57,24 +57,24 @@
       "month": 1,
       "year": 2026,
       "id": "new-year-prompts",
-      "title": "January releases",
-      "blurb": "New in January: Agent Builder, Researcher agents, Computer Use and the Copilot APIs.",
+      "title": "Agents take shape",
+      "blurb": "Agent Builder, multi-agent teamwork, Computer Use and Researcher, plus the Copilot APIs and the new Library in the Copilot app.",
       "color": "blue"
     },
     {
       "month": 2,
       "year": 2026,
       "id": "meetings-that-matter",
-      "title": "February releases",
-      "blurb": "New in February: Agent 365 blueprints, Intelligent Recap and Copilot in PowerPoint.",
+      "title": "Better recaps, richer agents",
+      "blurb": "Customisable meeting recaps and Copilot in Teams meetings, PowerPoint steering, Agent 365 blueprints and sturdier declarative agents.",
       "color": "purple"
     },
     {
       "month": 3,
       "year": 2026,
       "id": "data-day",
-      "title": "Wave 3 and Cowork",
-      "blurb": "New in March: Copilot Wave 3, Copilot Cowork and Edit with Copilot.",
+      "title": "Copilot starts doing the work",
+      "blurb": "Copilot Wave 3, Copilot Cowork and Edit with Copilot bring agentic work into Word, Excel and PowerPoint, with Work IQ tools for agents.",
       "color": "green"
     },
     {
@@ -82,7 +82,7 @@
       "year": 2026,
       "id": "agent-season",
       "title": "Agents get identities",
-      "blurb": "New in April: Entra Agent ID, the Agent Registry, multi-agent updates and more Copilot Cowork.",
+      "blurb": "Entra Agent ID, the Agent Registry and multi-agent updates, plus plugins for Copilot Cowork and Copilot Chat in Teams chats and channels.",
       "color": "orange"
     },
     {
@@ -90,39 +90,39 @@
       "year": 2026,
       "id": "build-season",
       "title": "Agent 365 goes live",
-      "blurb": "New in May: Agent 365 general availability, Computer Use and Copilot Cowork.",
+      "blurb": "Agent 365 reaches general availability alongside Computer Use, agent flows and the new Data Security Posture Management, with Copilot Cowork on mobile.",
       "color": "navy"
     },
     {
       "month": 6,
       "year": 2026,
       "id": "inbox-zero",
-      "title": "Cowork, Work IQ and Autopilot",
-      "blurb": "New in June: Autopilot, Work IQ, Microsoft IQ, Teams Phone Agent and Copilot Cowork.",
+      "title": "Context meets autonomy",
+      "blurb": "Autopilot, Work IQ and Microsoft IQ give agents context, while Copilot Cowork, Teams Phone Agent and the GitHub Copilot Harness put them to work.",
       "color": "red"
     },
     {
       "month": 7,
       "year": 2026,
       "id": "collaboration-summer",
-      "title": "Prompts, notebooks and Facilitator",
-      "blurb": "New in July: Copilot Notebooks, Prompt Gallery, Facilitator and Edit with Copilot.",
+      "title": "Share what works",
+      "blurb": "Company-wide Prompt Gallery, scheduled prompts for agents, Agent Store submissions and Copilot Notebooks that build Word, Excel and PowerPoint files.",
       "color": "pink"
     },
     {
       "month": 8,
       "year": 2026,
       "id": "back-to-learning",
-      "title": "Planner Agent and coaching",
-      "blurb": "New in August: Planner Agent, coaching in Outlook, Work IQ and Microsoft IQ updates.",
+      "title": "Coaching and smarter context",
+      "blurb": "Outlook coaching, Planner Agent and a Work IQ button in Chat, with Researcher model choice, Microsoft IQ and Agent 365 onboarding for agents.",
       "color": "yellow"
     },
     {
       "month": 9,
       "year": 2026,
       "id": "wave-riders",
-      "title": "Forms, Vision and Planner",
-      "blurb": "New in September: Copilot in Forms, Copilot Vision, Planner Agent and the GitHub Copilot Harness.",
+      "title": "New ways to ask",
+      "blurb": "A Copilot chat pane in Forms, Vision for your screen and camera and Planner Agent chat, plus new knowledge sources and workflow steps for agents.",
       "color": "blue"
     },
     {
@@ -130,23 +130,23 @@
       "year": 2026,
       "id": "secure-and-sound",
       "title": "Governance and reports",
-      "blurb": "New in October: SharePoint Advanced Management, Data Access Governance reports and Copilot Usage Reports.",
+      "blurb": "SharePoint Advanced Management and Data Access Governance reports, Copilot usage reports, custom MCP connectors and Work IQ in every new agent.",
       "color": "purple"
     },
     {
       "month": 11,
       "year": 2026,
       "id": "everyday-automation",
-      "title": "Ignite 2026",
-      "blurb": "New in November: news from Ignite including Autopilot, Agent 365, Entra Agent ID and Teams Phone Agent.",
+      "title": "Ignite announcements",
+      "blurb": "Home and Office in Copilot go live, Autopilot starts to roll out, Agent 365 expands and Teams Phone Agent works with voice agents.",
       "color": "orange"
     },
     {
       "month": 12,
       "year": 2026,
       "id": "greatest-hits",
-      "title": "December so far",
-      "blurb": "New in early December: Copilot Cowork, the GitHub Copilot Harness and Planner Agent.",
+      "title": "Agents join the workflow",
+      "blurb": "The agent node for workflows, connectors that write back, Planner Agent chat in basic plans and more for Copilot Cowork and Copilot in Teams.",
       "color": "green"
     }
   ],

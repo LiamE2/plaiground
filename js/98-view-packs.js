@@ -107,6 +107,11 @@
   /* the progress bar, how many are completed (played here, or done anywhere else), and what the pack is made of */
   const progressBar = (pk, pr) => html`<div class="pk-prog">${ui.bar(pr.pct, 'green', `${pk.name} progress`)}<div class="pk-meta"><span class="pk-n">${pr.count} of ${pr.total} completed</span><span class="pk-mixtext">${mixParts(pk).join(' + ')}</span></div></div>`;
 
+  /* does What's New list any Microsoft updates for this month ("2026-06")? Then its spotlight row gets a link to read them first. */
+  const monthKey = (pk) => `${pk.year}-${String(pk.month).padStart(2, '0')}`;
+  const hasNews = (m) => { const c = FD.changelog && FD.changelog.data; return !!c && (c.microsoft || []).concat(c.microsoftEarlier || []).some((it) => it.month === m); };
+  ui.actions['spot-news'] = (btn) => { ui.changelog({ month: btn.dataset.month, microsoftOnly: true }); };
+
   /* a monthly spotlight: one long row for the month */
   function spotRow(pk, thisMonth) {
     const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length;
@@ -115,6 +120,7 @@
       <div class="sp-body">
         <h3 id="pk-${pk.id}">${pk.name}${thisMonth ? html` <span class="chip chip-solid c-green">This month</span>` : ''}</h3>
         <p>${pk.blurb}</p>
+        ${hasNews(monthKey(pk)) ? html`<p class="sp-news"><button class="btn btn-link" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}Read the Microsoft updates for ${monthName(pk.month)}<span class="sr-only"> (opens What\u2019s New)</span></button></p>` : ''}
         ${empty ? '' : progressBar(pk, pr)}
       </div>
       <div class="sp-actions">${packButtons(pk, pr, empty)}</div>

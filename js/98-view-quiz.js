@@ -56,7 +56,7 @@
   };
   const optionBody = (kind, scn, oi, pos) => {
     const o = scn.options[oi];
-    if (kind === 'match') return html`<span class="pl-text"><span class="sr-only">Feature ${LETTERS[pos]}: </span>${featChip(FD.lib.byId[o.feature], o.feature)}</span>`;
+    if (kind === 'match') { const f = FD.lib.byId[o.feature]; return html`<span class="pl-text pl-text-feat"><span class="sr-only">Feature ${LETTERS[pos]}: </span>${f ? f.name : o.feature}</span>`; }
     return html`<span class="pl-text"><span class="sr-only">Prompt ${LETTERS[pos]}: </span>${o.text}</span>`;
   };
   const optionList = (kind, scn, order, action) => html`<ul class="pl-options" aria-label="${KIND[kind].optionsLabel}">${order.map((oi, pos) => html`<li class="pl-item" id="pl-item-${oi}">
@@ -207,9 +207,10 @@
     if (solved === true && !picks && tries === 1) picks = [scn.bestIndex];
     return { solved, tries: solved === true ? (picks ? picks.length : tries) : null, picks };
   }
+  const featPlain = (f, fallback) => html`<span class="ar-feat">${f ? f.name : fallback}</span>`;
   const reviewOption = (kind, scn, oi) => {
     const o = scn.options[oi];
-    return kind === 'match' ? html`<div class="ar-opt">${featChip(FD.lib.byId[o.feature], o.feature)}</div>` : html`<p class="ar-prompt">${o.text}</p>`;
+    return kind === 'match' ? html`<div class="ar-opt">${featPlain(FD.lib.byId[o.feature], o.feature)}</div>` : html`<p class="ar-prompt">${o.text}</p>`;
   };
   /* one round: the scenario, every pick in the order it was made (a weaker one is marked "Not the best"), then the best answer with a tick and why it works */
   function reviewRound(kind, scn, n, e) {

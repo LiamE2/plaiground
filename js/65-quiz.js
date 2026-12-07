@@ -24,14 +24,16 @@
   const ALL = Array.from({ length: OPTIONS }, (_, i) => i); /* [0, 1, 2, 3] */
   const perm = (a) => Array.isArray(a) && a.length === OPTIONS && ALL.every((i) => a.includes(i));
 
-  /* what a wrong feature is for, in one sentence, taken from its own description ("Copilot Pages is a shareable, editable canvas ...") */
+  /* what a wrong feature is for, in one sentence, taken from its own description. It never repeats the feature's name: the name is the answer it sits under. A sentence that starts with the name
+     ("Copilot Pages is a shareable, editable canvas ...") says "It" instead ("It is a shareable, editable canvas ..."). */
   function whatItIs(f) {
     const m = /^(.+?[.!?])(?:\s+[A-Z]|$)/.exec(f.description || '');
     const s = m ? m[1] : (f.description || '');
     if (!s) return f.name;
-    const named = new RegExp('^(?:(?:the|a|an)\\s+)?(?:microsoft\\s+)?' + f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
-    if (named.test(s)) return s; /* the sentence already starts with what it is called */
-    return /^(A|An|The)\s/.test(s) ? `${f.name} is ${s.charAt(0).toLowerCase()}${s.slice(1)}` : `${f.name}: ${s}`;
+    const named = new RegExp('^(?:(?:the|a|an)\\s+)?(?:microsoft\\s+)?' + f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b\\s*', 'i');
+    const hit = named.exec(s);
+    if (hit && hit[0].length < s.length) return 'It ' + s.slice(hit[0].length);
+    return s;
   }
 
   function makeQuiz(kind) {

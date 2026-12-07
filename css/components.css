@@ -422,6 +422,9 @@ dialog.dlg-tour::backdrop { background: transparent; }
 .cl-ms-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem .85rem; margin-left: auto; }
 .cl-ms a.cl-more { font: 700 .9rem var(--font-body); }
 .cl-history .cl-list { margin: .35rem 0 .5rem; }
+.cl-month { margin: .5rem 0 .8rem; max-width: 18rem; }
+.cl-month label { display: block; margin-bottom: .3rem; font: 700 .9rem var(--font-head); }
+.cl-month-out:empty { display: none; }
 .cl-ms a { justify-self: start; font-weight: 700; }
 .cl-history { margin-top: .9rem; padding-top: .1rem; border-top: 2px solid var(--line); }
 .cl-history summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 700 .95rem var(--font-head); color: var(--blue); }

@@ -14,7 +14,23 @@
 .wm-hero { font-size: clamp(2.1rem, .6rem + 7vw, 5.6rem); }
 @supports (width: 1cqw) { .wm-hero { font-size: min(5.6rem, 12.2cqw); } }
 .hero-lede { margin: 0 0 1.5rem; max-width: 46ch; font-size: clamp(1.05rem, .95rem + .5vw, 1.3rem); font-weight: 300; line-height: 1.5; color: #fff; }
-.hero-cta { display: flex; flex-wrap: wrap; gap: .8rem; }
+.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+/* the revolver of game modes: a quiet outlined pill beside Free Play, one mode showing at a time, sliding up to the next */
+.hero-reel { display: inline-flex; align-items: center; min-height: 58px; padding: 0 .35rem 0 1.2rem; border: 2px solid #fff; border-radius: var(--r-pill); color: #fff; }
+.reel-window { display: grid; overflow: hidden; }
+.reel-item { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: .55rem; padding: .3rem .4rem .3rem 0; color: #fff; font: 700 1.02rem var(--font-head); text-decoration: none; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(100%); transition: transform .5s ease, opacity .5s ease, visibility 0s .5s; }
+.reel-item.is-on { opacity: 1; visibility: visible; transform: none; transition: transform .5s ease, opacity .5s ease, visibility 0s; }
+.reel-item.is-out { opacity: 0; transform: translateY(-100%); }
+.reel-item:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.reel-next { display: grid; place-items: center; width: 40px; height: 40px; margin-left: .15rem; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; transition: background .15s, color .15s; }
+.reel-next:hover { background: #fff; color: var(--blue); }
+.hero-pill .reel-next:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .reel-item, .reel-item.is-on { transition: none; } }
+/* on a very narrow screen with large text the reel shrinks to the width it has, and its name is cut with an ellipsis, rather than pushing the page sideways */
+.hero-reel { max-width: 100%; box-sizing: border-box; }
+.reel-window { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.reel-item { min-width: 0; }
+.reel-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hero-art { position: absolute; right: 1.5%; top: 6%; bottom: 18px; width: min(36%, 390px); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 /* the hero holds still: the tiles, Pip and his speech bubble do not float. Only Pip's eyes (they blink) and his waving arm move. */
 .hero-pip { width: min(100%, 270px); height: auto; position: relative; z-index: 2; }
@@ -66,7 +82,8 @@
 /* On hover a tile lifts 4px, and that is all. Keep it that way so the text stays sharp: tilting or scaling the card (even half a degree) re-draws its
    text at an angle, and adding a shadow on hover makes the browser swap crisp ClearType text for softer grey smoothing on some tiles. */
 .mode-card:hover { transform: translateY(-4px); color: var(--c-ink); }
-.mode-card h3 { margin: .2rem 0 0; color: inherit; font-size: 1.25rem; }
+.mode-kick { position: relative; z-index: 1; margin-top: .15rem; font: 800 .78rem/1 var(--font-head); letter-spacing: .08em; text-transform: uppercase; }
+.mode-card h3 { margin: 0; color: inherit; font-size: 1.25rem; }
 .mode-card p { margin: 0; font-size: .92rem; line-height: 1.45; }
 .mode-card:focus-visible { outline-color: var(--navy); }
 .mode-ic { position: relative; z-index: 1; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); margin-bottom: .35rem; }

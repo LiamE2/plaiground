@@ -25,6 +25,32 @@
     return html`<p class="weekend-note">${FD.icon('shield', { size: 18 })}<span>${text}</span></p>`;
   }
 
+  /* The revolver in the hero: the four game modes take turns in one small pill, sliding up every few seconds, and each is a link to that mode. It stops while the pointer or focus is on it, and does
+     not turn by itself at all for anyone who prefers reduced motion (the little arrow still turns it by hand). Only the showing mode can be tabbed to. */
+  const REEL = [
+    { name: 'Feature Hunt', href: '#/hunt', icon: 'search' },
+    { name: 'Scenario Match', href: '#/match', icon: 'puzzle' },
+    { name: 'Prompt Pick', href: '#/prompts', icon: 'flask' },
+    { name: 'Packs', href: '#/packs', icon: 'package' }
+  ];
+  function startReel(main) {
+    const reel = main.querySelector('.hero-reel'); if (!reel) return undefined;
+    const items = Array.from(reel.querySelectorAll('.reel-item')), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, hold = false, timer = null;
+    const show = (n) => {
+      const next = (n + items.length) % items.length; if (next === i) return;
+      items[i].classList.remove('is-on'); items[i].classList.add('is-out');
+      const gone = items[i]; setTimeout(() => gone.classList.remove('is-out'), 700);
+      items[next].classList.add('is-on'); i = next;
+    };
+    const next = reel.querySelector('.reel-next');
+    if (next) next.addEventListener('click', () => show(i + 1));
+    reel.addEventListener('pointerenter', () => { hold = true; }); reel.addEventListener('pointerleave', () => { hold = false; });
+    reel.addEventListener('focusin', () => { hold = true; }); reel.addEventListener('focusout', () => { hold = false; });
+    if (!still) timer = setInterval(() => { if (!hold && !document.hidden) show(i + 1); }, 3800);
+    return () => { if (timer) clearInterval(timer); };
+  }
+
   /* ---------- HOME ---------- */
   FD.views.home = {
     title: '',
@@ -77,8 +103,11 @@
               <h1 id="home-h" class="hero-title">${FD.wordmark({ cls: 'wm-hero' })}</h1>
               <p class="hero-lede">Know it, Use it, Prompt it: learn Microsoft Copilot one friendly puzzle at a time. Solve puzzles, learn something new, and build your streak.</p>
               <div class="hero-cta">
-                <a class="btn btn-accent btn-lg" href="#/daily">${FD.icon('calendar', { size: 22 })}Today\u2019s challenge</a>
-                <a class="btn btn-outline-light btn-lg" href="#/free">${FD.icon('shuffle', { size: 22 })}Free Play</a>
+                <a class="btn btn-accent btn-lg" href="#/free">${FD.icon('shuffle', { size: 22 })}Free Play</a>
+                <div class="hero-reel" role="group" aria-label="Game modes">
+                  <div class="reel-window">${REEL.map((m, i) => html`<a class="reel-item ${i === 0 ? 'is-on' : ''}" href="${m.href}" data-reel="${i}">${FD.icon(m.icon, { size: 22 })}<span>${m.name}</span></a>`)}</div>
+                  <button class="reel-next" type="button" aria-label="Show the next game mode">${FD.icon('right', { size: 18 })}</button>
+                </div>
               </div>
             </div>
             <div class="hero-art">
@@ -105,9 +134,9 @@
           <section class="section" aria-labelledby="modes-h">
             <div class="section-head"><h2 id="modes-h">Ways to play</h2></div>
             <div class="mode-grid">
-              <a class="mode-card c-blue" href="#/hunt"><span class="mode-ic">${FD.icon('search', { size: 30 })}</span><h3>Feature Hunt</h3><p>${ui.MODE_TEXT.hunt}</p></a>
-              <a class="mode-card c-purple" href="#/match"><span class="mode-ic">${FD.icon('puzzle', { size: 30 })}</span><h3>Scenario Match</h3><p>${ui.MODE_TEXT.match}</p></a>
-              <a class="mode-card c-blue-50" href="#/prompts"><span class="mode-ic">${FD.icon('flask', { size: 30 })}</span><h3>Prompt Pick</h3><p>${ui.MODE_TEXT.prompts}</p></a>
+              <a class="mode-card c-blue" href="#/hunt"><span class="mode-ic">${FD.icon('search', { size: 30 })}</span><span class="mode-kick">Know it</span><h3>Feature Hunt</h3><p>${ui.MODE_TEXT.hunt}</p></a>
+              <a class="mode-card c-purple" href="#/match"><span class="mode-ic">${FD.icon('puzzle', { size: 30 })}</span><span class="mode-kick">Use it</span><h3>Scenario Match</h3><p>${ui.MODE_TEXT.match}</p></a>
+              <a class="mode-card c-blue-50" href="#/prompts"><span class="mode-ic">${FD.icon('flask', { size: 30 })}</span><span class="mode-kick">Prompt it</span><h3>Prompt Pick</h3><p>${ui.MODE_TEXT.prompts}</p></a>
             </div>
           </section>
 
@@ -121,6 +150,7 @@
             </div>
           </section>
         </div>`);
+      return startReel(main);
     }
   };
 
