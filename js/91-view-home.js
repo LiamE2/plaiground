@@ -47,8 +47,8 @@
     if (next) next.addEventListener('click', () => show(i + 1));
     reel.addEventListener('pointerenter', () => { hold = true; }); reel.addEventListener('pointerleave', () => { hold = false; });
     reel.addEventListener('focusin', () => { hold = true; }); reel.addEventListener('focusout', () => { hold = false; });
-    /* Feature Hunt (what is showing when Home opens) stays for a longer first stretch; after that every mode takes the same turn */
-    const TURN = 3800, FIRST = 8000, tick = () => { if (!hold && !document.hidden) show(i + 1); timer = setTimeout(tick, TURN); };
+    /* every mode, Feature Hunt (showing when Home opens) included, takes the same turn */
+    const TURN = 3800, FIRST = TURN, tick = () => { if (!hold && !document.hidden) show(i + 1); timer = setTimeout(tick, TURN); };
     if (!still) timer = setTimeout(tick, FIRST);
     return () => { if (timer) clearTimeout(timer); };
   }
@@ -79,7 +79,7 @@
           ? (res.kind === 'prompt'
             ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
             : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
-          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time \u2013 ${res.kind === 'prompt' && res.score ? `that order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points, ` : ''}but you\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
+          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time, but your streak carries on. ${res.kind === 'prompt' && res.score ? `That order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points. ` : ''}You\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
       } else if (inProgress) {
         chips = html`${kindChip}<span class="chip chip-solid c-blue">In progress</span>`;
@@ -164,8 +164,7 @@
   }
 
   /* a Scenario Match or Prompt Pick Daily Challenge: one question. Scenario Match is worth 50, 30 or 10 points by the pick it is found on, plus the Speed Bonus. Prompt Pick is one check of an order of
-     four prompts: its rank points (up to 80, see FD.prompts.score), plus the Speed Bonus when the puzzle is solved (the strongest prompt first, no more than 2 prompts out of place), which is also what counts as won (any other order is a missed day
-     that still earns its points). It is saved the moment it opens (and, for Prompt Pick, after every move), with its own real-time clock, so leaving never loses it and the day's end still ends it. */
+     four prompts: its rank points (up to 80, see FD.prompts.score), plus the Speed Bonus when the puzzle is solved (the strongest prompt first, no more than 2 prompts out of place), which is also what counts as won (any other order is a miss: it still earns its points and keeps the streak). It is saved the moment it opens (and, for Prompt Pick, after every move), with its own real-time clock, so leaving never loses it and the day's end still ends it. */
   function dailyQuestion(main, today, info) {
     const { kind, scenario: scn, feature: f } = info, Q = FD.quiz(kind), key = 'daily:' + today, maxTries = Q.maxTries();
     const res = FD.store.dailyResult(today);
@@ -204,8 +203,8 @@
       quiet: true, noFocus: !!res,
       onWrong: (oi, s) => FD.store.setActive(key, { kind, id: scn.id, order: s.order, wrong: s.wrong, startedAt: st.startedAt }),
       onMove: (s) => FD.store.setActive(key, { kind, id: scn.id, order: s.order, wrong: [], live: s.live.slice(), startedAt: st.startedAt }),
-      /* Scenario Match: the right pick scores the pick it was found on plus the Speed Bonus; every pick missed (three) is a lost day that ends the streak.
-         Prompt Pick: the one check scores its rank points, plus the Speed Bonus when it is solved (won); otherwise it is a lost day that still keeps its points */
+      /* Scenario Match: the right pick scores the pick it was found on plus the Speed Bonus; every pick missed (three) reveals the answer and earns nothing, but the streak carries on.
+         Prompt Pick: the one check scores its rank points, plus the Speed Bonus when it is solved (won); otherwise it is a miss that still keeps its points and the streak */
       record: (r) => { finished = true; return FD.store.recordDailyQuiz(kind, { scn, feature: f, tries: r.tries, timeMs: Date.now() - st.startedAt, dateKey: today, won: r.solved !== false, points: r.points, exact: r.exact, order: r.order }); },
       finish: (r, out) => {
         if (res) showResult(stored(res), false);
@@ -213,7 +212,7 @@
         return { panel: html`<p class="sr-only">Answered. Your result is below.</p>` };
       }
     });
-    /* the day ended before it was answered: it counts as missed, and the answer is shown so the day still teaches something */
+    /* the day ended before it was answered: it is expired (the streak ends), and the answer is shown so the day still teaches something */
     const expire = () => {
       if (finished || FD.u.dateKey() === today) return;
       finished = true;
@@ -238,7 +237,7 @@
         <p class="lede">Today it\u2019s a <strong>${M.name}</strong> puzzle.</p></div></div>
       <ul class="plain dr-facts">
         <li>${FD.icon('timer', { size: 18 })}<span>Answer quickly for up to <strong>+${cfg.speedBonus.max} bonus points</strong>. The bonus runs out after ${mins} minutes.</span></li>
-        <li>${FD.icon('flame', { size: 18 })}<span>Finish it to keep building your daily streak. The challenge closes at midnight.</span></li>
+        <li>${FD.icon('flame', { size: 18 })}<span>Have a go to keep your daily streak going, solved or not. If the day ends before you finish, the streak ends.</span></li>
       </ul>
       ${FD.howto && FD.howto.has(kind === 'prompt' ? 'prompts' : kind) ? FD.howto.card(kind === 'prompt' ? 'prompts' : kind) : ''}
       <div class="btn-row"><button class="btn btn-primary btn-lg" type="button" data-action="daily-start">${FD.icon('play', { size: 22 })}Start today\u2019s challenge</button><a class="btn btn-ghost" href="#/">Not yet</a></div>

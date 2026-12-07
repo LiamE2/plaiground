@@ -20,13 +20,14 @@
     const m = view.month && view.month >= first && view.month <= cur ? view.month : cur;
     return { p, today, cur, first, m };
   };
-  /* green = solved, light red = not solved (a miss always ends the streak), light grey = not played or still to come, dashed = weekend.
+  /* green = solved, light blue = tried but not solved (it still keeps the streak), light grey = not played (or started and never finished) or still to come, dashed = weekend.
      A day that has gone by also gets a diagonal line in the same style. The words are there for screen readers, and as a tooltip. */
   const dayLabel = (k, st, r, today) => {
     const d = FD.u.fmtDateLong(k);
     if (st === 'off') return `${d}: weekend, no challenge`;
     if (st === 'won') return r.kind === 'prompt' ? `${d}: solved, the strongest prompt first` : `${d}: solved in ${FD.u.plural(r.hints, r.kind && r.kind !== 'hunt' ? 'pick' : 'hint')}`;
-    if (st === 'lost') return `${d}: not solved, which ended your streak`;
+    if (st === 'tried') return `${d}: tried, not solved. Your streak carried on`;
+    if (r && r.expired) return `${d}: started but not finished`;
     return k === today ? `${d}: today, not played yet` : k > today ? `${d}: still to come` : `${d}: not played`;
   };
   const calCells = (p, today, m) => {
@@ -36,7 +37,7 @@
     for (let n = 1; n <= count; n++) {
       const k = `${m}-${FD.u.pad2(n)}`, r = p.daily.results[k];
       if (!r && k < FD.config.dailyEpoch) { out.push(html`<li class="blank" aria-hidden="true"></li>`); continue; } /* before the first challenge there is nothing to show */
-      const st = FD.u.isWeekend(k) ? 'off' : r ? (r.won ? 'won' : 'lost') : 'none', past = k < today, label = dayLabel(k, st, r, today);
+      const st = FD.u.isWeekend(k) ? 'off' : r ? (r.won ? 'won' : r.expired ? 'none' : 'tried') : 'none', past = k < today, label = dayLabel(k, st, r, today);
       out.push(html`<li class="day ${st}${k === today ? ' today' : ''}${past ? ' past' : ''}" title="${label}"><span class="sr-only">${label}</span><span class="day-n" aria-hidden="true">${n}</span>${past ? html`<svg class="day-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line x1="5" y1="90" x2="95" y2="10"></line></svg>` : ''}</li>`);
     }
     return out;

@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.10',
+    version: '1.8.11',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -21,6 +21,7 @@
     /* the Perfect Score badge: a Daily Feature Hunt solved on hint 1 in under this many milliseconds. It is the full score: the Speed Bonus only stays at its maximum (speedBonus.max) for the first
        secondsPerPoint seconds, so anything slower than that earns less than the most points a feature can. */
     perfectScoreMs: 3000,
+    quickDrawMs: 10000,
     /* XP (drives ranks). Points are never multiplied, so scores stay fair for everyone. */
     dailyBonusXp: 25,
     newFeatureXp: 15,
@@ -65,7 +66,7 @@
        Every place is worth the same: rankPoints [20, 20, 20, 20] (one number per TRUE rank, data/prompts.json: rank 1 is the strongest). A prompt earns its full points when the
        player put it in exactly its true position, halfCredit (half) of them when it is one position away, and nothing otherwise. A round is the rounded sum, so at most 80 points
        (more than a Scenario Match round, less than a Feature Hunt puzzle's 100). A round is solved when the strongest prompt is first AND no more than maxWrong (2) prompts are out
-       of their exact place; otherwise it is a miss: it still earns its points, but it is not collected, it goes to Brush Up and a Daily Challenge on it is a lost day.
+       of their exact place; otherwise it is a miss: it still earns its points, but it is not collected, it goes to Brush Up and a Daily Challenge on it is a miss that still keeps the streak.
        FD.prompts.score() does the sum and the solved rule, and FD.prompts.maxPoints(rounds) is the most a game of that many rounds can earn. A game of perfectMinRounds
        or more rounds where every round's order is exactly right earns perfectBonusPerRound XP a round (perfectBadgeRounds: the Prompt Pro badge).
        rounds: how many rounds a game has (the player chooses on the setup screen). Every point is XP, one for one, like every other mode. */
@@ -78,64 +79,103 @@
     /* The Knowledge Check-in (the engine is js/67-assess.js, the screens js/98-view-assess.js and the questions js/67-assess-bank.js). It places the player on the Learning Pathway: a stage from 0 to 4,
        which are the five learning pathways in order (FD.lib.stages; nothing here names them). Nothing is typed, and nothing says whether an answer was right. It is worth `xp` XP, once a month, and the
        game offers it again on the first weekday of each month (a popup the player can put off without any penalty).
-       The questions about the player come first: the Copilot experiences they have used (a short list of the biggest ones; a later check-in asks about the new ones, and lets them tick one they have used before to
-       ask for another look at it, or nothing at all), how they use Copilot at the moment and what they want most from it (every check-in asks that, with nothing ticked: earlier goals never carry over, and
-       never more than `maxOffered` goals are shown). Their work is never asked: it is the types of work on their profile.
-       Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in the Microsoft 365 apps and meetings, 2 for
-       research, analysis or using agents, 3 for building agents), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
-       Each `self` answer has a `cap` of its own, and the lower of the two applies. Correct answers can never lift a player above the cap.
+       The questions about the player come first, and only the ones that tell something new are asked (see the flow in js/67-assess.js):
+       - the FIRST check-in asks which Copilot experiences they have used (seven groups, like "Word, PowerPoint or Excel", that between them cover the five learning pathways, plus "I haven't used Copilot yet"),
+         and only a player who ticks "I haven't used Copilot yet" is then asked how they use Copilot at the moment (`self`), because the experiences already say it for everyone else; then what they want most from
+         Copilot (goals: never more than `maxOffered` are shown, and ONLY the first check-in asks it: the goals chosen then are kept for every later one).
+       - a LATER check-in of a player still at the first pathway asks only how they use Copilot at the moment (the answer last time is already chosen); a later check-in of anyone further on asks only which new
+         experiences they have tried (everything ticked before stays ticked, in grey and locked, and "Nothing new for now" is a valid answer; a group ticked before can be picked for another look through the box
+         under the list), or, when every group was ticked before, "Do you want to relook at any specific Copilot experiences again?"; a player who has finished every learning pathway is asked instead
+         "Do you want to look back at any Copilot learning pathways?" (each pathway is a choice) and gets the harder questions of the bank.
+       Their work is never asked: it is the types of work on their profile.
+       Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in Outlook, Teams and the apps, 2 for research, analysis and
+       ready-made agents, 3 for building agents, 4 for connecting and extending them), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
+       Each `self` answer has a `cap` of its own; when it is asked it replaces the experiences' cap. Correct answers can never lift a player above the cap.
        Whoever cannot move (the cap is where they already are) is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with a few questions from the bank that are about
        that stage, and passed or failed, and the player is placed one stage past the highest stage they pass, never past the cap. The first check-in starts a stage below the cap and moves up or down; a later
-       one starts at the player's own stage (to confirm they still know it) and then moves up. Whoever's work switches on the IT, admin and security pathway is also asked a few scenarios about it (whatever
-       the cap), which never changes the stage. Everything is worked out again from the list of answers, so a half-finished check-in can resume.
-       What comes out is the stage, the "why" (only from what was asked), and the packs under "Made for you" (one to four, made from the gaps the answers showed). */
+       one starts a stage below the player's own (so that a pathway they have already passed that now goes wrong gets a "Touch up" pack) and moves up. THE STAGE NEVER GOES DOWN: what is saved is the better of
+       the player's earlier stage and the result. Whoever's work switches on the IT, admin and security pathway is also asked a few scenarios about it (whatever the cap), which never changes the stage, and
+       its level never goes down either. Everything is worked out again from the list of answers, so a half-finished check-in can resume.
+       What comes out is the stage, the "why" (only from what was asked), and the packs under "Made for you" (one to four, made from the gaps the answers showed; a "Touch up" pack for a pathway already passed
+       whose questions went wrong, or a "Look back" pack for the pathways chosen, counts as one of the four). */
     assessment: {
       xp: 300,
       maxGoals: 3,
       /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
       maxOffered: 8,
       /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`).
-         `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone whose work switches it on) */
-      ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3 },
-      /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and an experience ticked in an earlier check-in can be ticked again to ask for another
-         look at it; `hintFresh` is its hint when there was nothing to tick last time. `expAgain` is asked instead once every experience has been ticked in earlier check-ins, so nothing new is left to tick.
-         `goals` is asked in every check-in, with nothing ticked, and earlier goals never carry over) */
+         `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone whose work switches it on). `back` is how many questions a pathway chosen
+         to look back at gets (asked after the rest, never changes the stage) */
+      ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3, back: 2 },
+      /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and a group ticked in an earlier check-in can be picked again to ask for another
+         look at it; `hintFresh` is its hint when there was nothing to tick last time. `expAgain` is asked instead once every group has been ticked in earlier check-ins, so nothing new is left to tick.
+         `expPaths` is asked of a player who has finished every learning pathway: the options are the pathways themselves. `selfFirst` is the hint of `self` in a first check-in, where it is only asked of someone
+         who has not used Copilot yet. `goals` is asked in the FIRST check-in only, with nothing ticked) */
       ask: {
-        exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once.' },
+        exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once. Each choice covers a few things that go together.' },
+        expPaths: { q: 'Do you want to look back at any Copilot learning pathways?', hint: 'Tick any pathway you would like another look at, or choose none.' },
         expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. What you ticked before stays ticked, in grey. Or choose nothing new. To ask for another look at something you\u2019ve tried before, use the box under the list.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
         expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
         expLook: { box: 'I\u2019d like another look at something I\u2019ve already tried', which: 'Which ones would you like another look at?', none: 'Choose which ones you\u2019d like another look at, or untick the box.' },
-        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
+        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best.', hintFirst: 'Choose the one that fits best. It is fine to say you are just getting started.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
-      /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the one that has nothing new left to tick */
-      none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new for now', again: 'No, nothing for now' },
-      /* the small labels in a later check-in: `done` on an experience ticked in an earlier check-in (it stays ticked, in grey, and cannot be changed; `doneSr` completes it for a screen reader), and, when nothing new is left to
-         tick, `before` on each experience and `again` once it is ticked (an extra look at it). A new tick has no label. `last` marks the answer given last time to how the player uses Copilot */
-      tags: { done: 'Already ticked', doneSr: ' in an earlier check-in', before: 'Tried before', again: 'Look at this again', last: 'Your answer last time' },
-      /* The Copilot experiences: just the biggest ones, in one plain list in this order. There are at most 7, so that with the choice above the question never has more than 8 options.
-         `gate` is what the experience is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
+      /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the ones that have nothing new left to tick (`again`) or look back at pathways (`paths`) */
+      none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new for now', again: 'No, nothing for now', paths: 'No, nothing for now' },
+      /* the small labels in a later check-in: `done` on a group ticked in an earlier check-in (it stays ticked, in grey, and cannot be changed; `doneSr` completes it for a screen reader), and `again` on a group
+         ticked for another look (the only label there is when nothing new is left to tick: it appears once ticked, in the same place and size on every group, so the box does not change). A new tick has no label.
+         `last` marks the answer given last time to how the player uses Copilot */
+      tags: { done: 'Already ticked', doneSr: ' in an earlier check-in', again: 'Look at this again', last: 'Your answer last time' },
+      /* The Copilot experiences, in GROUPS of things that go together, in this order: seven groups, so that with the choice above the question never has more than 8 options, and between them they cover all five
+         learning pathways (Copilot Chat; Outlook or Teams, and Word, PowerPoint or Excel; Researcher or Analyst; Cowork; building agents; connecting and extending them), instead of leaning on the first two.
+         `gate` is what the group is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
          (the packs count those as half met: still worth a look, but after the ones with nothing ticked near them), which is how the packs tell what the player has not met. `say` is a short phrase for the name,
          for when the name itself does not read in the middle of a sentence (the "why" lists them, like "You've tried Copilot Chat, Researcher or Analyst and building agents").
+         The saved check-in keeps the ID of every group ticked (ids are never reused), and so a group counts as ticked in an earlier check-in when its id was saved.
+         Two kinds of entry are never offered as a choice:
+         - `legacy` ones, the experiences of the earlier list (1.8.10 and before): a saved check-in that ticked one keeps its tick, its gate and its features, and a group counts as ticked when a legacy entry
+           that goes `into` it was ticked (Word counts for both Word, PowerPoint or Excel and Outlook or Teams; every other legacy entry for the one group it belonged to);
+         - `look` ones, one for each learning pathway (and the IT, admin and security one), which are the choices of "Do you want to look back at any Copilot learning pathways?", the question of a player who has
+           finished every pathway. Choosing one saves its id among the experiences (and in `again`) and asks for another look at that pathway's features and questions.
          The IT, admin and security pathway has no experiences here: it is measured by its own scenario questions. */
       exp: [
-        { id: 'chat', name: 'Copilot Chat', blurb: 'On the web, in the Copilot app, on Windows or on your phone', gate: 0,
+        { id: 'chat', name: 'Copilot Chat', blurb: 'Ask, draft and think things through, on the web, in the app or on your phone', gate: 0,
           feats: ['copilot-chat', 'copilot-app', 'copilot-app-windows', 'copilot-key', 'copilot-in-edge', 'copilot-mobile-app', 'copilot-prompt-gallery'],
           also: ['copilot-pages', 'copilot-create', 'copilot-search', 'copilot-memory', 'copilot-voice', 'copilot-vision', 'hey-copilot', 'copilot-plus-pc', 'click-to-do', 'windows-recall'] },
-        { id: 'word', name: 'Copilot in Word or Outlook', blurb: 'Drafting, rewriting and summarising documents and emails', gate: 1,
+        { id: 'comms', name: 'Outlook or Teams', say: 'Copilot in Outlook or Teams', blurb: 'Email, chats and meetings: catch up, draft and reply', gate: 1,
+          feats: ['copilot-in-outlook', 'outlook-summary-by-copilot', 'outlook-coaching-by-copilot', 'outlook-prioritize-my-inbox', 'copilot-in-teams-meetings', 'teams-meeting-recap'],
+          also: ['copilot-in-teams-chats-channels', 'copilot-in-teams-phone', 'teams-rooms-intelligent-speaker', 'interpreter', 'intelligent-recap', 'copilot-without-transcript', 'intelligent-call-delegation'] },
+        { id: 'docs', name: 'Word, PowerPoint or Excel', say: 'Copilot in Word, PowerPoint or Excel', blurb: 'Create, summarise and make sense of information', gate: 1,
+          feats: ['copilot-in-word', 'copilot-in-powerpoint', 'copilot-in-excel'],
+          also: ['copilot-in-onenote', 'copilot-in-loop', 'copilot-in-onedrive', 'copilot-in-sharepoint', 'copilot-in-forms', 'copilot-in-whiteboard'] },
+        { id: 'researcher', name: 'Researcher or Analyst', blurb: 'Microsoft\u2019s ready-made agents for deep research and data analysis', gate: 2,
+          feats: ['researcher', 'analyst'],
+          also: ['copilot-notebooks', 'think-deeper', 'agent-mode-office-agent', 'powerpoint-narrative-builder'] },
+        { id: 'cowork', name: 'Cowork or ready-made agents', say: 'Cowork and ready-made agents', blurb: 'Hand multi-step workflows to Copilot, across your apps', gate: 2,
+          feats: ['copilot-cowork'],
+          also: ['agent-store', 'facilitator', 'planner-agent', 'channel-agent-teams', 'teams-phone-agent', 'employee-self-service-agent', 'copilot-actions', 'autopilot-scout', 'computer-use'] },
+        { id: 'agent-builder', name: 'Agent Builder or Copilot Studio', say: 'building agents', blurb: 'Build your own agents: describe them, add knowledge, test and share', gate: 3,
+          feats: ['agent-builder', 'declarative-agents', 'copilot-studio-knowledge-sources', 'copilot-studio'],
+          also: ['custom-engine-agents', 'multi-agent-orchestration', 'copilot-tuning', 'copilot-studio-github-copilot-harness', 'agent-flows', 'autonomous-agents-triggers'] },
+        { id: 'extend', name: 'Connectors, MCP or agent flows', say: 'connecting Copilot to your tools', blurb: 'Connect Copilot to your data and tools, or automate with flows', gate: 4,
+          feats: ['copilot-connectors', 'mcp-support', 'agent-flows', 'autonomous-agents-triggers', 'm365-copilot-apis', 'm365-agents-toolkit', 'm365-agents-sdk'],
+          also: ['custom-engine-agents', 'multi-agent-orchestration', 'copilot-tuning', 'copilot-studio-github-copilot-harness', 'work-iq', 'microsoft-iq'] },
+        /* legacy (never offered): the earlier list, see above */
+        { id: 'word', legacy: true, into: ['docs', 'comms'], name: 'Copilot in Word or Outlook', blurb: '', gate: 1,
           feats: ['copilot-in-word', 'copilot-in-outlook', 'outlook-summary-by-copilot', 'outlook-coaching-by-copilot', 'outlook-prioritize-my-inbox'],
           also: ['copilot-in-onenote', 'copilot-in-loop', 'copilot-in-onedrive', 'copilot-in-sharepoint', 'copilot-in-forms', 'copilot-in-whiteboard'] },
-        { id: 'excel', name: 'Copilot in Excel', blurb: 'Making sense of your data, with formulas and charts', gate: 1, feats: ['copilot-in-excel'], also: [] },
-        { id: 'powerpoint', name: 'Copilot in PowerPoint', blurb: 'Creating and polishing slides', gate: 1, feats: ['copilot-in-powerpoint'], also: [] },
-        { id: 'teams-meet', name: 'Copilot in Teams meetings and recaps', say: 'Copilot in Teams meetings', blurb: 'Live in a meeting, or in the recap afterwards', gate: 1,
+        { id: 'excel', legacy: true, into: ['docs'], name: 'Copilot in Excel', blurb: '', gate: 1, feats: ['copilot-in-excel'], also: [] },
+        { id: 'powerpoint', legacy: true, into: ['docs'], name: 'Copilot in PowerPoint', blurb: '', gate: 1, feats: ['copilot-in-powerpoint'], also: [] },
+        { id: 'teams-meet', legacy: true, into: ['comms'], name: 'Copilot in Teams meetings and recaps', blurb: '', gate: 1,
           feats: ['copilot-in-teams-meetings', 'teams-meeting-recap'],
           also: ['copilot-in-teams-chats-channels', 'copilot-in-teams-phone', 'teams-rooms-intelligent-speaker', 'interpreter', 'intelligent-recap', 'copilot-without-transcript', 'intelligent-call-delegation'] },
-        { id: 'researcher', name: 'Researcher or Analyst', blurb: 'Deep research, data analysis or other ready-made agents', gate: 2,
-          feats: ['researcher', 'analyst'],
-          also: ['copilot-notebooks', 'think-deeper', 'agent-mode-office-agent', 'powerpoint-narrative-builder', 'agent-store', 'facilitator', 'planner-agent', 'channel-agent-teams', 'teams-phone-agent', 'employee-self-service-agent', 'copilot-cowork', 'copilot-actions', 'autopilot-scout', 'computer-use'] },
-        { id: 'agent-builder', name: 'Building an agent in Agent Builder or Copilot Studio', say: 'building agents', blurb: 'Describe it, add knowledge, test it and share it', gate: 3,
-          feats: ['agent-builder', 'declarative-agents', 'copilot-studio-knowledge-sources', 'copilot-studio'],
-          also: ['agent-flows', 'autonomous-agents-triggers', 'copilot-connectors', 'mcp-support', 'm365-agents-toolkit', 'm365-agents-sdk', 'm365-copilot-apis', 'custom-engine-agents', 'multi-agent-orchestration', 'copilot-tuning', 'copilot-studio-github-copilot-harness'] }
+        /* look back (never offered as a group): the learning pathways, named by the pathway itself */
+        { id: 'look-foundations', look: 'foundations', name: '', blurb: '', gate: null, feats: [], also: [] },
+        { id: 'look-everyday', look: 'everyday', name: '', blurb: '', gate: null, feats: [], also: [] },
+        { id: 'look-power', look: 'power', name: '', blurb: '', gate: null, feats: [], also: [] },
+        { id: 'look-agents', look: 'agents', name: '', blurb: '', gate: null, feats: [], also: [] },
+        { id: 'look-studio', look: 'studio', name: '', blurb: '', gate: null, feats: [], also: [] },
+        { id: 'look-it', look: 'it', name: '', blurb: '', gate: null, feats: [], also: [] }
       ],
       /* where an experience that an earlier version of the check-in listed went: a saved check-in that ticked one of these keeps the tick, on the experience that replaced it (the nearest gate, so the stage still counts).
          An experience that is not here and not above (the IT ones, which are no longer asked) is let go. */
@@ -143,10 +183,12 @@
         'chat-web': 'chat', 'chat-app': 'chat', windows: 'chat', edge: 'chat', mobile: 'chat', gallery: 'chat', pages: 'chat', create: 'chat', search: 'chat', memory: 'chat', voice: 'chat', pc: 'chat',
         outlook: 'word', onenote: 'word', loop: 'word', files: 'word', forms: 'word',
         'teams-chat': 'teams-meet', recap: 'teams-meet', calls: 'teams-meet', 'meet-adv': 'teams-meet',
-        analyst: 'researcher', notebooks: 'researcher', think: 'researcher', edit: 'researcher', 'agent-store': 'researcher', 'agents-in': 'researcher', cowork: 'researcher', autopilot: 'researcher',
-        studio: 'agent-builder', flows: 'agent-builder', connect: 'agent-builder', procode: 'agent-builder', multi: 'agent-builder'
+        analyst: 'researcher', notebooks: 'researcher', think: 'researcher', edit: 'researcher', 'agent-store': 'cowork', 'agents-in': 'cowork', autopilot: 'cowork',
+        studio: 'agent-builder', flows: 'extend', connect: 'extend', procode: 'extend', multi: 'agent-builder'
       },
-      /* how they use Copilot at the moment, worded as the player would say it ("I use ..."): the "why" turns it round ("You said you use ..."). `cap` is the highest stage the answer allows; the first one skips every scenario about the stages (they would not know how to answer them) */
+      /* selfStart: how many of the answers below are offered when the question is asked of a player who is at the start (one who has not used Copilot yet, or is still on the first stage): the first three, so a to c
+         How they use Copilot at the moment, worded as the player would say it ("I use ..."): the "why" turns it round ("You said you use ..."). `cap` is the highest stage the answer allows; the first one skips every scenario about the stages (they would not know how to answer them) */
+      selfStart: 3,
       self: [
         { id: 'a', name: 'I\u2019m just getting started', cap: 0 },
         { id: 'b', name: 'I mostly use Copilot Chat for questions and quick drafts', cap: 1 },
@@ -193,8 +235,8 @@
       /* what is missing when the experiences are what holds the player back (the cap is the stage on the same line as the sentence), for the "why" */
       capNote: [
         'You haven\u2019t used Copilot Chat yet',
-        'You haven\u2019t used Copilot in your Microsoft 365 apps or meetings yet',
-        'You haven\u2019t tried Researcher or Analyst yet',
+        'You haven\u2019t used Copilot in Outlook, Teams or the Microsoft 365 apps yet',
+        'You haven\u2019t tried Researcher, Analyst or Cowork yet',
         'You haven\u2019t built an agent yet'
       ],
       /* the topics (the tags on features) that suit the apps the player's work lives in and how technical it is, for the pack made for their work */

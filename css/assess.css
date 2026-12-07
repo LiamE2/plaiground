@@ -47,10 +47,11 @@
 .lp-cta { margin-bottom: 1.5rem; }
 /* a later check-in's experiences: one ticked in an earlier check-in stays ticked, in grey (.is-locked, a disabled and checked box that says "Already ticked": the words as well as the grey, so colour is never the
    only cue); a new one is ticked in the normal way, with no label. A box under the list ("I'd like another look at something I've already tried", .kt-look) opens a list of the earlier ones to choose from.
-   When nothing new is left to tick, each experience says "Tried before" and, once ticked, "Look at this again" (a filled label with an arrow icon, hidden until it is ticked). */
+   When nothing new is left to tick, an experience that is ticked says "Look at this again" (a filled label: the base .kt-tag box of css/pages.css, the same size and place as every other label, so it sits exactly
+   where "Tried before" used to; it is there, invisible, before the tick, so it takes the same room and the option never changes height or moves when it is ticked). */
 .kt-opt .kt-tag { margin-top: .1rem; }
-.kt-opt .kt-tag-again { display: none; align-items: center; gap: .3rem; border-color: var(--blue); background: var(--blue); color: #fff; }
-.kt-opt.is-on .kt-tag-again { display: inline-flex; }
+.kt-opt .kt-tag-again { visibility: hidden; border-color: var(--blue); background: var(--blue); color: #fff; }
+.kt-opt.is-on .kt-tag-again { visibility: visible; }
 .kt-opt .kt-tag svg { flex: none; }
 .kt-opt.is-locked { opacity: 1; }
 .kt-opt.is-locked input { accent-color: var(--grey); }

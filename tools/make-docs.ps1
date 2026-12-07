@@ -111,7 +111,7 @@ $jobs = @(
   @{ n = 'rank-up';                q = 'do=rankup&rank=7';                                     w = 900;  h = 620;  crop = '150,70,600,480' },
   # Knowledge Check-in
   @{ n = 'knowledge-intro';        q = 'do=kt&step=intro';                                     w = 1136; h = 1000; fit = 36 },
-  @{ n = 'knowledge-tried';        q = 'do=kt&step=exp&tick=chat,word,teams-meet'; w = 1136; h = 1320; crop = '0,0,1136,1278' },
+  @{ n = 'knowledge-tried';        q = 'do=kt&step=exp&tick=chat,comms,docs'; w = 1136; h = 1320; crop = '0,0,1136,1278' },
   @{ n = 'knowledge-scenario-new'; q = 'do=kt&step=scenario';                                  w = 1136; h = 1100; fit = 36; b = 90000 },
   @{ n = 'knowledge-feature';      q = 'do=kt&step=feature';                                   w = 1136; h = 1000; fit = 36; b = 120000 },
   @{ n = 'knowledge-profile';      q = 'do=kt&step=done&second=1&work=it,lead';                w = 1136; h = 2400; rect = '.kt'; pad = 12; padT = 0; b = 120000 },

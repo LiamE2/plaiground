@@ -1,5 +1,5 @@
 /* PLAIGROUND · Knowledge Check-in: the screens (the engine is js/67-assess.js, the questions are in js/67-assess-bank.js, the setup is `assessment` in js/05-config.js).
-   An intro, then the questions one at a time: the ones about the player (the Copilot experiences they have used, how they use Copilot at the moment, what they want from it: at most 8 goals) and scenarios that
+   An intro, then the questions one at a time: the ones about the player (the Copilot experiences they have used, in groups; how they use Copilot at the moment, only when the experiences do not already say it; what they want from it, in the first check-in only: at most 8 goals; for a player who has finished every learning pathway, which pathways to look back at) and scenarios that
    follow their answers. How many there are depends on the answers, so the bar is an estimate and the number only counts up. Nothing is said about right or wrong while they answer, and every
    question waits for its Next button: the only answer that moves on by itself is "I'm not sure". A check-in that is left part-way is saved (profile.active.assess), and waits to be picked up.
    It ends on its own result screen: the Learning Pathway they are on and why, a row of tiles for the stages (with Governance & Security as a sixth tile beside them, only for whoever's work switches that
@@ -120,23 +120,31 @@
 
       /* ---------- the intro, and picking up where you left off ---------- */
       function intro() {
-        const a = profile().assessment, first = !a, now = a ? stageOf(a.stage) : null, xpDue = S().checkinXpDue(), everyTried = !!a && A().exp.every((e) => a.exp.includes(e.id));
+        const a = profile().assessment, first = !a, now = a ? stageOf(a.stage) : null, xpDue = S().checkinXpDue(), fl = E2.flow(a);
         const back = lockOf('/library') ? ['#/', 'Back home'] : ['#/library', 'Back to the Feature Library'];
         const gov = FD.pathway && FD.pathway.itOn && FD.pathway.itOn() ? ` Your work includes managing and securing technology, so you\u2019ll also get a few scenarios on ${(FD.lib.pathById.it || {}).name || 'Governance & Security'}.` : '';
+        /* the first bullet follows what this player is asked (see `flow` in js/67-assess.js): one question about them, never two that say the same thing */
+        const about = first
+          ? li('user', 'About your Copilot use.', 'Which Copilot experiences you\u2019ve tried (they come in groups, like Word, PowerPoint or Excel), and what you want most from Copilot. If you haven\u2019t used Copilot yet, I\u2019ll also ask how you use it. Just pick your answers, there\u2019s nothing to type.')
+          : fl.done
+            ? li('refresh', 'Look back, if you like.', 'You\u2019ve finished every learning pathway. Pick any pathway you\u2019d like to look back at, or choose none. The questions are a step harder now.')
+            : fl.beginner
+              ? li('user', 'How you use Copilot now.', 'Say how you use Copilot at the moment. Your answer from last time is already chosen: keep it, or choose another.')
+              : fl.all
+                ? li('refresh', 'Anything to relook at?', 'You\u2019ve ticked every group of Copilot experiences already, so tick any you\u2019d like another look at, or choose none.')
+                : li('refresh', 'What\u2019s new since last time.', 'Tick any new Copilot experiences you\u2019ve tried, or choose nothing new. What you ticked before stays ticked, and you can ask for another look at any of it.');
         put(html`${head('Knowledge Check-in', first
             ? 'Let\u2019s find your place on the Copilot Learning Pathway, so your puzzles and packs fit you.'
             : `You\u2019re on ${now.name}. I\u2019ll check you still know it, then see how far past it you\u2019ve come.`, first ? 'Your Learning Pathway' : 'Check in again')}
           <section class="card kt-card" aria-labelledby="kt-how">
             <h2 id="kt-how">How it works</h2>
             <ul class="kt-list">
-              ${first
-                ? li('user', 'About your Copilot use.', 'Which Copilot experiences you\u2019ve tried, how you use Copilot at the moment, and what you want most from it. Just pick your answers, there\u2019s nothing to type.')
-                : everyTried
-                  ? li('refresh', 'Anything to relook at?', 'You\u2019ve ticked every Copilot experience already, so tick any you\u2019d like another look at, or choose none. Then say what you want most from Copilot now.')
-                  : li('refresh', 'What\u2019s new since last time.', 'Tick any new Copilot experiences you\u2019ve tried, or choose nothing new. What you ticked before stays ticked, and you can ask for another look at any of it. Then say what you want most from Copilot now.')}
+              ${about}
               ${li('target', 'It follows your answers.', first
                 ? `Just getting started? There are no scenarios to answer. Further along? You\u2019ll get a few scenarios on each pathway, until I can see where you are.${gov}`
-                : `I\u2019ll start with ${now.name} to see you still know it, then try the pathways above it to find where you are now. The more you\u2019ve moved on, the more questions there are.${gov}`)}
+                : fl.done
+                  ? `You\u2019ve finished every pathway, so the questions are a step harder, with a few more on any pathway you choose to look back at. You stay where you are, and if something has slipped I\u2019ll make a pack to touch it up.${gov}`
+                  : `I\u2019ll start with ${now.name} to see you still know it, then try the pathways above it to find where you are now. You never move down: if something has slipped, I\u2019ll make a pack to touch it up.${gov}`)}
               ${li('book', 'Which feature fits the job?', 'Some questions ask which Copilot feature you\u2019d use for a task. They\u2019re the same features you\u2019ll meet in the games, so the ones you miss lead your packs.')}
               ${li('check', 'No score and no pressure.', 'Not sure? Choose \u201CI\u2019m not sure\u201D. You won\u2019t be told what was right or wrong along the way, but you can review your answers at the end.')}
               ${li('package', 'Your Learning Pathway and packs.', html`You\u2019ll see where you are, why, and one or more packs made for you under Packs. Nothing is added to your stats or Feature Library cards. ${xpDue ? html`Finish it for <strong>${A().xp} XP</strong>. It\u2019s worth that once a month.` : 'You\u2019ve had this month\u2019s XP already, so another check-in earns no more until next month.'}`)}
@@ -154,7 +162,7 @@
       function ask() {
         const d = E2.question(run);
         if (!d) { finish(); return; }
-        const multi = d.type === 'multi', pre = d.pick || [], scenario = d.kind === 'scenario', plain = d.sentences, later = d.id === 'exp' && !d.first, T = A().tags;
+        const multi = d.type === 'multi', pre = d.pick || [], scenario = d.kind === 'scenario', plain = d.sentences, later = d.id === 'exp' && !d.first && !d.paths, T = A().tags;
         const none = d.opts.find((o) => o.exclusive);
         /* a later check-in's experiences: what an earlier check-in had ticked stays ticked, in grey, and cannot be changed (it records what the player has tried); a separate box under the list, "I'd like another look at
            something I've already tried", opens that same set to choose from, one by one, for another look. When nothing new is left to tick (`d.again`) there is nothing to lock: every experience is offered for another look. */
@@ -163,9 +171,9 @@
         const pct = Math.round(shown * 100);
         const option = (o, name, locked) => {
           const on = locked || pre.includes(o.id);
-          /* colour is never the only cue: a locked one says "Already ticked" (and for a screen reader "in an earlier check-in"); when everything was ticked before, each says "Tried before" and, once ticked, "Look at this again" */
+          /* colour is never the only cue: a locked one says "Already ticked" (and for a screen reader "in an earlier check-in"); when everything was ticked before, a ticked one says "Look at this again" (it keeps its room whether ticked or not, so nothing moves when it is ticked) */
           const label = o.last ? html` <span class="kt-tag kt-tag-last">${T.last}</span>` : locked ? html` <span class="kt-tag kt-tag-done">${T.done}<span class="sr-only">${T.doneSr}</span></span>` : !later || o.exclusive || !o.prev ? ''
-            : html` <span class="kt-tag kt-tag-before">${T.before}</span><span class="kt-tag kt-tag-again">${FD.icon('refresh', { size: 13 })}${T.again}</span>`;
+            : html` <span class="kt-tag kt-tag-again">${T.again}</span>`;
           return html`<label class="kt-opt${on && !locked ? ' is-on' : ''}${o.prev ? ' is-prev' : ''}${locked ? ' is-locked' : ''}${o.exclusive ? ' is-none' : ''}"><input type="${multi ? 'checkbox' : 'radio'}" name="${name || 'kt-v'}" value="${o.id}"${attrs({ checked: on, disabled: locked, 'data-locked': locked ? '1' : false, 'data-prev': o.prev ? '1' : false, 'data-exclusive': o.exclusive ? '1' : false })} aria-describedby="kt-hint"><span class="kt-opt-t">${plain ? html`<span class="kt-opt-line">${o.name}${label}</span>` : html`<strong>${o.name}${label}</strong>${o.text ? html`<span>${o.text}</span>` : ''}`}</span></label>`;
         };
         const list = html`<div class="kt-opts${plain ? ' is-sentences' : d.id === 'exp' ? ' is-compact' : ''}${d.id === 'goals' ? ' is-goals' : ''}">${d.opts.map((o) => option(o, 'kt-v', locks && o.prev))}</div>`;
@@ -213,7 +221,7 @@
           if (lookToggle && lookToggle.checked && !more.length) { msg.textContent = L.none; return; }
           const r = E2.answer(run, ids.concat(more), false);
           if (r.error) {
-            msg.textContent = r.error === 'many' && d.max ? `Choose up to ${d.max}.` : d.id === 'exp' && none ? (later ? `Tick something, or choose \u201C${none.name}\u201D, to carry on.` : `Tick at least one, or choose \u201C${none.name}\u201D, to carry on.`) : multi ? 'Choose at least one to carry on.' : 'Choose the one that fits best to carry on.';
+            msg.textContent = r.error === 'many' && d.max ? `Choose up to ${d.max}.` : d.id === 'exp' && none ? (!d.first ? `Tick something, or choose \u201C${none.name}\u201D, to carry on.` : `Tick at least one, or choose \u201C${none.name}\u201D, to carry on.`) : multi ? 'Choose at least one to carry on.' : 'Choose the one that fits best to carry on.';
             return;
           }
           sent = true; next();
@@ -240,7 +248,7 @@
         const a = profile().assessment, now = stageOf(a.stage), prev = a.prev ? stageOf(a.prev.stage) : null, made = E2.packs(a), why = whyList(a);
         const itPath = a.it && FD.lib.pathById ? FD.lib.pathById.it || null : null, itLv = itPath ? itLevel(a.it) : 0, itWord = itLv ? FD.pathway.itLevels[itLv - 1] : '';
         const libLock = lockOf('/library'), packLock = lockOf('/packs'), badges = (out.newBadges || []).map((b) => b.name);
-        const move = !prev ? 'Your first Knowledge Check-in' : a.stage > a.prev.stage ? `Up from ${prev.name}` : a.stage < a.prev.stage ? `You were on ${prev.name} last time` : 'Staying on this pathway';
+        const move = !prev ? 'Your first Knowledge Check-in' : a.stage > a.prev.stage ? `Up from ${prev.name}` : 'Staying on this pathway';
         /* the five stages: a tick on the ones passed, "You are here" on the current one, and words only for screen readers on the rest */
         const steps = stages().map((pw, i) => {
           const state = i < a.stage ? 'done' : i === a.stage ? 'now' : 'todo';

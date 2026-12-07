@@ -177,7 +177,7 @@ html[data-theme="dark"] {
 /* the Daily calendar: solved = green, missed = deep red, with a light slash across the days that have passed */
 :where(html[data-theme="dark"]) .day { --slash: rgba(255, 255, 255, .4); }
 :where(html[data-theme="dark"]) .day.won { --slash: rgba(18, 19, 75, .4); }
-:where(html[data-theme="dark"]) .day.lost { background: rgba(221, 46, 39, .45); --slash: rgba(255, 255, 255, .55); }
+:where(html[data-theme="dark"]) .day.tried { background: rgba(22, 90, 241, .4); box-shadow: inset 0 0 0 2px var(--blue-50); --slash: rgba(255, 255, 255, .55); }
 /* the road to Copilot Champion: the shifting pills become translucent colour on dark */
 :where(html[data-theme="dark"]) .ladder li[data-rank="coach"] { background: linear-gradient(100deg, rgba(80, 131, 245, .32), rgba(181, 110, 198, .32), rgba(139, 173, 248, .26), rgba(190, 120, 205, .32), rgba(80, 131, 245, .32)) 0 0 / 300% 100%; }
 :where(html[data-theme="dark"]) .ladder li[data-rank="champion"] { background: linear-gradient(100deg, rgba(80, 131, 245, .32), rgba(181, 110, 198, .32), rgba(250, 20, 110, .3), rgba(231, 102, 46, .3), rgba(243, 176, 41, .26), rgba(33, 199, 149, .28), rgba(80, 131, 245, .32)) 0 0 / 300% 100%; }

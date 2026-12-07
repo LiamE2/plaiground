@@ -245,7 +245,7 @@
   function setActive(key, data) { profile().active[key] = data; save(); }
   function clearActive(key) { delete profile().active[key]; save(); }
 
-  /* ---------- streaks: Saturdays and Sundays have no challenge, so they neither extend nor break a streak ---------- */
+  /* ---------- streaks: trying a Daily Challenge keeps the streak (solved or not). A weekday with no Daily, or a Daily that ran out of time (expired), ends it. Saturdays and Sundays have no challenge, so they neither extend nor break a streak ---------- */
   function dailyStreak(p = profile(), today = dateKey()) {
     const d = p.daily;
     if (!d.last) return 0;
@@ -266,6 +266,7 @@
     if (r.mode) p.counters['played_' + r.mode] = (p.counters['played_' + r.mode] || 0) + 1; /* how many games in each way to play (daily, free, hunt, pack) */
 
     if (r.won) {
+      if (isWeekend(dateKey())) tallyDay(p, 'weekendDays');
       const b = FD.scoring.compute({ hints: r.hintsUsed, ms: r.timeMs, mode: r.mode });
       out.breakdown = b;
       s.won++;
@@ -290,7 +291,7 @@
       const d = p.daily;
       const continues = !!d.last && lastWeekday(d.last) === prevWeekday(r.dateKey);
       d.results[r.dateKey] = { id: f.id, won: !!r.won, hints: r.hintsUsed, score: out.breakdown ? out.breakdown.total : 0, timeMs: r.timeMs, expired: !!r.expired };
-      if (r.won) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); }
+      if (!r.expired) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); }
       else d.streak = 0;
       d.last = r.dateKey;
       out.dailyStreak = d.streak;
@@ -322,7 +323,7 @@
     return out;
   }
 
-  /* a Daily Challenge that was started but not finished when its day ended is over: it counts as missed.
+  /* a Daily Challenge that was started but not finished when its day ended is over: it is recorded as expired (no points, and the streak starts again).
      (Weekend keys can only come from older versions: they never touch a streak, so they are just cleared.) */
   function expireDailies(today = dateKey()) {
     const p = profile(), done = [];
@@ -345,10 +346,19 @@
     return done;
   }
 
+  /* counts a different calendar day for a badge (Pip's Friend, Weekend Wanderer): the counter goes up once for each day, however many times it happens that day */
+  function tallyDay(p, name) {
+    const day = FD.u.keyToDay(dateKey());
+    if (p.counters[name + 'Last'] === day) return;
+    p.counters[name + 'Last'] = day;
+    p.counters[name] = (p.counters[name] || 0) + 1;
+  }
+
   /* counters for engagement badges (prompt copies, doc opens...) */
   function bump(name, n = 1, max) {
     const p = profile();
     p.counters[name] = max ? Math.max(p.counters[name] || 0, n) : (p.counters[name] || 0) + n;
+    if (name === 'pipHellos') tallyDay(p, 'pipDays');
     const earned = FD.badges.evaluate(p, { event: name }, FD.lib);
     changed();
     return earned;
@@ -428,6 +438,7 @@
     const pk = kind === 'prompt', solved = it.solved !== false, pts = solved || pk ? Math.max(0, it.points || 0) : 0, first = pk ? solved && !!it.exact : solved && it.tries === 1, way = ctx.mode || kind;
     const out = { kind, solved, points: pts, xp: pts, firstTry: first, review: null, levelUp: null, newBadges: [] };
     s.questions++; s.points += pts; if (solved) s.correct++; if (first) s.firstTry++;
+    if (solved && isWeekend(dateKey())) tallyDay(p, 'weekendDays');
     out.review = markSeen(p, s, it.id, solved, first);
     p.xp += out.xp;
     if (first) { const c = kind === 'match' ? 'matchFirstTry' : 'promptFirstTry'; p.counters[c] = (p.counters[c] || 0) + 1; }
@@ -475,9 +486,9 @@
   }
 
   /* The Daily Challenge can be a Scenario Match or Prompt Pick question. A Scenario Match scores the points for the pick it was found on (50, 30 or 10) plus the Speed Bonus, keeps the Daily
-     streak, and adds the same Daily bonuses. Miss all the picks (or let the day end) and it is a missed day that ends the streak, and goes to Brush Up.
+     streak, and adds the same Daily bonuses. Miss all the picks and the answer is revealed: no points, no Daily bonus, it goes to Brush Up, but the streak still carries on. Let the day end before it is finished and it is expired, which ends the streak.
      A Prompt Pick scores its rank points (r.points, up to 80) for the order it was checked with, and the Speed Bonus on top only when it is won (solved: the strongest prompt first and no more than 2 prompts out of place); any other order is a
-     missed day (no streak, no Daily bonus, Brush Up) that still earns its points as XP, and a day that ran out of time earns nothing.
+     miss (no Speed Bonus, no Daily bonus, Brush Up, but the streak carries on) that still earns its points as XP, and a day that ran out of time earns nothing and ends the streak.
      r = { scn, feature, tries (always 1 for Prompt Pick), timeMs, dateKey, won, expired, points, exact, order (Prompt Pick: the points, whether it was exact and the order it was checked with) } */
   function recordDailyQuiz(kind, r) {
     const p = profile(), f = r.feature, s = statsFor(p, kind), d = p.daily;
@@ -500,7 +511,7 @@
     const continues = !!d.last && lastWeekday(d.last) === prevWeekday(r.dateKey);
     d.results[r.dateKey] = { id: f.id, kind, sid: r.scn.id, won, hints: r.tries, score: out.breakdown ? out.breakdown.total : 0, timeMs: r.timeMs, grid: [], expired: !!r.expired };
     if (pk) Object.assign(d.results[r.dateKey], { points: base, exact, order: Array.isArray(r.order) ? r.order.slice(0, 4).map((x) => Math.max(0, Math.min(3, Math.round(+x) || 0))) : null });
-    if (won) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); } else d.streak = 0;
+    if (!r.expired) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); } else d.streak = 0;
     d.last = r.dateKey; out.dailyStreak = d.streak;
     delete p.active['daily:' + r.dateKey];
     let xp = won ? out.breakdown.total : (out.breakdown ? out.breakdown.total : cfg.lossXp);

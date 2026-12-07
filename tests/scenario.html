@@ -172,23 +172,32 @@
       q('.pl-opt[data-oi="' + weak + '"]').click(); await sleep(600);
     }
   }
-  /* Knowledge Check-in: &step=intro | exp | self | goals | scenario | multi | feature | resume | done  (the screen to stop on: the intro, the experiences question, "How do you use Copilot at the moment?", what you want most
-     (a later check-in asks about anything new instead), the first knowledge question of that kind (scenario, multi = choose all that apply, feature = which feature; for the last two a check-in that asks one is picked), "Pick up where you left off?" after &n=2 answers,
-     and the result; &packs=1 goes on from the result to Packs).
-     &stage=0..4 picks the player: the Copilot experiences they have used and how they use it at the moment (0 has never used Copilot, so there are no scenarios; 4 builds agents; the default is 2), or choose the answers yourself with
-     &tried=chat,word &self=c &goals=meetings,time (&never=1: "I haven't used Copilot yet", and just getting started unless &self= says otherwise). &how=best|worst|mixed is how the knowledge questions are answered (the default is best; mixed gets every other one wrong).
-     &work=it,lead (a comma list of kinds of work: write, present, data, research, lead, support, field, build, it, champion) sets the player's work first (it switches the Governance & Security pathway on; the default is lead). &second=1 records an earlier check-in first that put the player on stage 1 (&second=3: stage 3), so this is a later
-     one: its experiences question shows the earlier ones already ticked, in grey and locked (tagged "Already ticked"), with a box under the list, "I'd like another look at something I've already tried" (see &look=); unless &tried= says otherwise the scene ticks only new ones. Its how-do-you-use-Copilot question opens with the earlier answer already chosen (and tagged 'Your answer last time'); the scene still answers it explicitly.
-     &tick=word,teams-meet ticks those choices (a locked one is skipped), &look=1 ticks the "another look" box of a later check-in's experiences question to show its list (&look=word,chat also picks those from the list), &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
+  /* Knowledge Check-in: &step=intro | exp | paths | self | goals | scenario | multi | feature | resume | done  (the screen to stop on: the intro; the experiences question (7 groups and "I haven't used Copilot yet"; for a player who has finished every pathway
+     it is the look-back question, "Do you want to look back at any Copilot learning pathways?", and &step=paths stops on it too); "How do you use Copilot at the moment?" (asked only of a FIRST check-in whose experiences are just "I haven't used Copilot yet", and of
+     a later check-in of a player still on the first pathway: use &beginner=1); what you want most (a FIRST check-in only: later ones keep those goals); the first knowledge question of that kind (scenario, multi = choose all that apply, feature = which feature;
+     for the last two a check-in that asks one is picked); "Pick up where you left off?" after &n=2 answers; and the result; &packs=1 goes on from the result to Packs).
+     NOTE: a later check-in of a player above the first pathway asks no self question, so &step=self with &second=2 (or any later check-in above stage 0) just runs on to the result page; use &beginner=1 for that screen.
+     &stage=0..4 picks the player: the Copilot experiences they tick (0 has never used Copilot, so there are no scenarios; 4 builds agents; the default is 2, and 0 with &beginner=1), or choose the answers yourself with
+     &tried=chat,comms (the group ids to tick NOW: chat, comms, docs, researcher, cowork, agent-builder, extend, none) &self=b (a, b or c) &goals=meetings,time (&never=1: "I haven't used Copilot yet", and just getting started unless &self= says otherwise).
+     &how=best|worst|mixed is how the knowledge questions are answered (the default is best; mixed gets every other one wrong).
+     &work=it,lead (a comma list of kinds of work: write, present, data, research, lead, support, field, build, it, champion) sets the player's work first (it switches the Governance & Security pathway on; the default is lead).
+     The EARLIER check-in of a later one: &second=1 records one first that put the player on stage 1 (&second=3: stage 3), so this is a later one: its experiences question shows the earlier groups already ticked, in grey and locked (tagged "Already ticked"), with
+     "Nothing new for now" and a box under the list, "I'd like another look at something I've already tried" (see &look=). &groups=chat,comms says which groups that earlier check-in ticked (the default is what a player of that stage ticks);
+     &allcov=1 is an earlier check-in that ticked EVERY group (so this one asks "Do you want to relook at any specific Copilot experiences again?", with every group offered for another look);
+     &beginner=1 is an earlier check-in that left the player just getting started (&prevself=b is the answer they gave to "how do you use Copilot"; this one opens with it already chosen, tagged "Your answer last time");
+     &done=1 is two earlier check-ins that put the player on the last pathway with the answers of that pathway right (and, with an IT kind of work, Confident on Governance & Security): they have finished every pathway, so this check-in asks the look-back question
+     (&look=foundations,power ticks those pathways in it: foundations, everyday, power, agents, studio, it; the default is "No, nothing for now"), then the harder questions;
+     &slip=1 is an earlier check-in at stage 3 and then every knowledge question answered wrongly (so the result never drops the player and says "Here is a pack to touch it up", with a "Touch up: ..." pack first).
+     &tick=chat,docs ticks those choices (a locked one is skipped), &look=1 ticks the "another look" box of a later check-in's experiences question to show its list (&look=docs,chat also picks those from the list), &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
   const ktBank = {}; FD.assessBank.forEach((x) => { ktBank[x.id] = x; });
   const KT_LETTERS = 'abcdefghijkl';
   /* what a believable player at each stage says: the experiences they have used (the highest one is what lets them reach the stage), how they use Copilot at the moment, and what they want most */
   const KT_AT = [
     { exp: ['none'], self: 'a', goals: ['basics', 'time'] },
     { exp: ['chat'], self: 'b', goals: ['basics', 'time'] },
-    { exp: ['chat', 'word', 'teams-meet'], self: 'c', goals: ['time', 'meetings'] },
-    { exp: ['chat', 'word', 'teams-meet', 'researcher'], self: 'd', goals: ['data', 'workflows'] },
-    { exp: ['chat', 'word', 'researcher', 'agent-builder'], self: 'e', goals: ['agents', 'workflows'] }
+    { exp: ['chat', 'comms', 'docs'], self: 'c', goals: ['time', 'meetings'] },
+    { exp: ['chat', 'comms', 'docs', 'researcher', 'cowork'], self: 'c', goals: ['data', 'workflows'] },
+    { exp: ['chat', 'comms', 'docs', 'researcher', 'cowork', 'agent-builder'], self: 'c', goals: ['agents', 'workflows'] }
   ];
   const ktWorst = (id) => {
     const x = ktBank[id]; if (!x) return [];
@@ -199,7 +208,7 @@
   /* the answer to a question the engine has asked (d is FD.assess.question): what the player at stage `at` would choose (o overrides it), the knowledge questions the best way, the worst, or every other one wrong (nth) */
   const ktAnswer = (d, how, nth, at, o) => {
     const mine = (list, fresh) => list.filter((id) => d.opts.some((x) => x.id === id && !(fresh && x.prev)));
-    if (d.id === 'exp') { const ids = mine(o.tried || KT_AT[at].exp, !o.tried); return ids.length ? ids : ['none']; }
+    if (d.id === 'exp') { if (d.paths) { const pids = (o.look || []).map((x) => 'look-' + String(x).replace(/^look-/, '')).filter((id) => d.opts.some((x) => x.id === id)); return pids.length ? pids : ['none']; } const ids = mine(o.tried || KT_AT[at].exp, !o.tried); return ids.length ? ids : ['none']; }
     if (d.id === 'self') return [o.self || (o.tried && o.tried[0] === 'none' ? 'a' : KT_AT[at].self)];
     if (d.id === 'goals') return mine(o.goals || KT_AT[at].goals).slice(0, FD.config.assessment.maxGoals);
     return how === 'worst' || (how === 'mixed' && nth % 2 === 0) ? ktWorst(d.id) : FD.assess.best(d.id);
@@ -214,15 +223,18 @@
   const ktEarlier = (at) => ktRecord('best', '2026-10-05', at == null ? 1 : at);
   if (what === 'kt') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam', work: (p.get('work') != null ? p.get('work') : 'lead').split(',').filter(Boolean) });
-    const E = FD.assess, step = p.get('step') || 'intro', how = p.get('how') || 'best', at = Math.max(0, Math.min(4, +(p.get('stage') || 2))), list = (k, d) => (p.get(k) || d).split(',').filter(Boolean);
-    const opts = { tried: p.get('never') ? ['none'] : p.get('tried') ? list('tried', '') : null, self: p.get('self') || '', goals: p.get('goals') != null ? list('goals', '') : null };
+    const E = FD.assess, step = p.get('step') || 'intro', how = p.get('how') || (p.get('slip') ? 'worst' : 'best'), at = Math.max(0, Math.min(4, +(p.get('stage') || (p.get('beginner') ? 0 : 2)))), list = (k, d) => (p.get(k) || d).split(',').filter(Boolean);
+    const opts = { tried: p.get('never') ? ['none'] : p.get('tried') ? list('tried', '') : null, self: p.get('self') || '', goals: p.get('goals') != null ? list('goals', '') : null, look: list('look', '').filter((x) => x !== '1') };
     const click = async (s) => { q(s).click(); await sleep(250); }, val = async (v) => { const b = q('input[name="kt-v"][value="' + v + '"]'); if (b && !b.disabled) b.click(); await sleep(80); };
     const run = () => E.readRun(FD.store.profile()), cur = () => { const r = run(); return r && r.cur ? r.cur.id : ''; };
-    if (p.get('second')) ktEarlier(+p.get('second'));
+    const ALL7 = ['chat', 'comms', 'docs', 'researcher', 'cowork', 'agent-builder', 'extend'];
+    if (p.get('done')) { ktRecord('best', '2026-09-05', 4, { tried: ALL7 }); ktRecord('best', '2026-10-05', 4, { tried: ['none'] }); }
+    else if (p.get('beginner')) ktRecord('best', '2026-10-05', 0, { self: p.get('prevself') || 'a' });
+    else if (p.get('second') || p.get('groups') || p.get('allcov') || p.get('slip')) ktRecord('best', '2026-10-05', p.get('allcov') ? 4 : +(p.get('second') || (p.get('slip') ? 3 : 1)), p.get('allcov') ? { tried: ALL7 } : p.get('groups') ? { tried: list('groups', '') } : {});
     let nth = 0;
     const answer = async () => { for (const v of ktAnswer(E.question(run()), how, nth++, at, opts)) await val(v); await click('#kt-next'); };
     const kind = () => { const x = ktBank[cur()]; return !x ? '' : x.feat ? 'feature' : x.kind === 'multi' ? 'multi' : 'scenario'; };
-    const reached = { exp: () => cur() === 'exp', self: () => cur() === 'self', goals: () => cur() === 'goals' || cur() === 'focus', scenario: () => kind() === 'scenario', multi: () => kind() === 'multi', feature: () => kind() === 'feature' }[step];
+    const reached = { exp: () => cur() === 'exp', paths: () => cur() === 'exp', self: () => cur() === 'self', goals: () => cur() === 'goals' || cur() === 'focus', scenario: () => kind() === 'scenario', multi: () => kind() === 'multi', feature: () => kind() === 'feature' }[step];
     /* a multiple-choice or "which feature" question only comes up now and then (it depends on the check-in's own seed), so for those the answers so far are given to a seed that leads to one, and kept as a half-done check-in, which the next screen carries on */
     if (step === 'multi' || step === 'feature') {
       /* the player's own goals first; if no seed asks that kind, goals that lean towards it (the skill of a "which feature" question is picking the right experience, the one the "on the go" goal asks for) */

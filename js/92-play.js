@@ -234,8 +234,7 @@
         persist(); say('Here\u2019s the next hint. That nudge used one of your guesses.', 'warn');
         if (game.over) finish(); else afterStep();
       } else if (b.dataset.act === 'giveup') {
-        const ok = await ui.confirm('Give up on this one?', 'No worries! We\u2019ll reveal the answer so you can learn it. It counts as a miss.', 'Show me the answer');
-        if (ok) { game.giveUp(); persist(); finish(); }
+        game.giveUp(); persist(); finish();
       }
     });
 

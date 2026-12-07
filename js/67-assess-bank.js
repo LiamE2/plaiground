@@ -8,7 +8,8 @@
    `f` the features of the library it is about, which the packs made for the player use when it is missed.
    The options are in the order written here and are shuffled on screen (seeded by the check-in). Each is worth `s`: 1 is the best answer, 0.5 is a fair answer that is not the best, 0 is a miss.
    A question that asks "which Copilot experience fits" lists library features; the option text is the feature's own name (see the engine), so it can never drift from the Feature Library.
-   A "choose all that apply" question marks the options that are right with `ok`. */
+   A "choose all that apply" question marks the options that are right with `ok`.
+   The last questions are a harder tier (`hard: true`, built with H(...)): the same stages, but two or three of the choices seem to fit and one is clearly better, never more technical. They are asked only of a player who has finished every learning pathway (the engine leaves them out for everyone else), and each pathway has at least two (Foundations 3, Everyday 3, Power User 4, Agents 4, Studio 3, Governance & Security 3). */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -19,6 +20,8 @@
   const M = (id, st, sk, q, o, f) => ({ id, st, sk, q, kind: 'multi', o: o.map((x) => ({ t: x[0], ok: !!x[1] })), f: f || [] });
   /* W(id, stage, skill, the job, the feature that fits best, [[another feature, mark], ...]): which Copilot experience fits */
   const W = (id, st, sk, q, best, others) => ({ id, st, sk, q, kind: 'single', feat: best, o: [{ f: best, s: 1 }].concat(others.map((x) => ({ f: x[0], s: x[1] }))), f: [best] });
+  /* H(question): the harder tier (`hard: true`), asked only of a player who has finished every learning pathway (see js/67-assess.js). The same three builders make them. */
+  const H = (q) => Object.assign(q, { hard: true });
 
   FD.assessBank = [
     /* ------------------------------ stage 0 · Copilot Foundations ------------------------------ */
@@ -402,6 +405,64 @@
       ['It builds a separate copy of your content that Copilot can read freely, whatever each person\u2019s permissions are.', 0],
       ['It only matches exact keywords, so it can\u2019t find documents by meaning, and nobody has to review it.', 0]
     ], ['semantic-index']),
-    W('i-agent-id', 'it', 'gov', 'Each agent in your organisation should have its own governed identity, built from reusable blueprints, instead of borrowing a person\u2019s account.', 'entra-agent-id', [['agent-registry', 0.5], ['agent-365', 0.5], ['purview-for-copilot', 0]])
+    W('i-agent-id', 'it', 'gov', 'Each agent in your organisation should have its own governed identity, built from reusable blueprints, instead of borrowing a person\u2019s account.', 'entra-agent-id', [['agent-registry', 0.5], ['agent-365', 0.5], ['purview-for-copilot', 0]]),
+
+    /* ------------------------------ the harder tier: for a player who has finished every learning pathway. The same stages, but the choices are closer: two or three things seem to fit, and one is clearly better ------------------------------ */
+    H(Q('h-f-prompt', 0, 'prompt', 'You want Copilot Chat to help you prepare for a customer renewal call, using the account notes you have attached. Which request is most likely to give you something you can use on the call?', [
+      ['Using the attached notes, list the three biggest renewal risks, add one question to ask about each, and keep it to one page.', 1],
+      ['Using the attached notes, tell me everything I should know before the renewal call, and make it thorough and well organised.', 0.5],
+      ['Prepare me for my renewal call, using whatever you can find about this customer in my files and on the web, and be as helpful as you can.', 0],
+      ['Act as the customer and tell me how the renewal call will go, and then explain what I ought to do about it.', 0]
+    ], ['copilot-chat', 'copilot-prompt-gallery'])),
+    H(W('h-f-academy', 0, 'choose', 'A team lead wants their people to follow structured Copilot learning paths from inside Viva Learning, and to keep them to people who have a Copilot licence.', 'copilot-academy', [['copilot-success-kit', 0.5], ['scenario-library', 0], ['copilot-prompt-gallery', 0]])),
+    H(W('h-f-scenarios', 0, 'choose', 'A finance manager with no Copilot licence yet wants ideas for how finance teams use Copilot, with a downloadable kit and a day-in-the-life guide.', 'scenario-library', [['copilot-success-kit', 0.5], ['copilot-academy', 0], ['frontier-program', 0]])),
+    H(Q('h-e-excel', 1, 'apps', 'You want Copilot in Excel to explain the trend in a sheet, but you don\u2019t want it to change anything in the workbook. Which mode fits best?', [
+      ['Chat mode, which only analyses the data and leaves the workbook as it is.', 1],
+      ['Plan mode, which shows you a plan before it does anything to the workbook.', 0.5],
+      ['Edit mode, which works on the sheet while you watch it happen in front of you.', 0],
+      ['Any mode, because Copilot in Excel never changes a sheet unless you save the file.', 0]
+    ], ['copilot-in-excel'])),
+    H(W('h-e-recap', 1, 'meet', 'You missed a Teams meeting that was recorded and transcribed. You want the recording, transcript, shared files, notes and follow-up tasks together in one place.', 'teams-meeting-recap', [['copilot-in-teams-meetings', 0.5], ['copilot-in-teams-chats-channels', 0], ['copilot-in-teams-phone', 0]])),
+    H(W('h-e-whiteboard', 1, 'create', 'Your team has filled a Whiteboard with sticky notes, and you want them grouped into coloured clusters with a heading on each.', 'copilot-in-whiteboard', [['copilot-in-loop', 0.5], ['copilot-pages', 0.5], ['copilot-in-onenote', 0]])),
+    H(W('h-p-research', 2, 'research', 'You need an organised, source-cited report on a market you don\u2019t know well, drawing on your files, emails and meetings as well as the web.', 'researcher', [['think-deeper', 0.5], ['copilot-notebooks', 0.5], ['analyst', 0]])),
+    H(W('h-p-analyst', 2, 'research', 'A finance analyst has two CSV files and wants Copilot to run Python they can watch, then return charts and tables that answer a question.', 'analyst', [['researcher', 0.5], ['copilot-in-excel', 0.5], ['think-deeper', 0]])),
+    H(W('h-p-notebook', 2, 'research', 'For one project, you want Copilot to work only from the chats, files and meetings you have chosen, and to make an audio overview of them.', 'copilot-notebooks', [['researcher', 0.5], ['copilot-search', 0.5], ['copilot-memory', 0]])),
+    H(W('h-p-recall', 2, 'choose', 'On a Copilot+ PC, you want to find something you saw on your screen last week by describing what you remember about it.', 'windows-recall', [['click-to-do', 0.5], ['copilot-vision', 0], ['copilot-search', 0]])),
+    H(Q('h-p-memory', 2, 'limits', 'You want to ask Copilot about something personal, and you don\u2019t want it to use what it has remembered about you. What\u2019s the best way?', [
+      ['Start a temporary chat, which skips Copilot Memory for that conversation.', 1],
+      ['Open Settings and delete what it remembered, and then carry on in your usual chat.', 0.5],
+      ['Tell Copilot in the chat to forget what it knows, which clears its memory for good.', 0],
+      ['Switch to Copilot Search, which never uses anything that it remembered about you.', 0]
+    ], ['copilot-memory'])),
+    H(W('h-a-channel', 3, 'agents', 'A support team wants their Teams channel to have its own AI expert, drawing on the channel\u2019s messages, files and approved meeting summaries to flag deadlines and draft status reports.', 'channel-agent-teams', [['copilot-in-teams-chats-channels', 0.5], ['facilitator', 0], ['planner-agent', 0]])),
+    H(W('h-a-phone', 3, 'agents', 'A company wants a main support number answered by an agent that screens callers, answers from approved sources, books appointments and routes calls, without fixed menus.', 'teams-phone-agent', [['intelligent-call-delegation', 0.5], ['copilot-in-teams-phone', 0], ['employee-self-service-agent', 0]])),
+    H(W('h-a-selfservice', 3, 'agents', 'An organisation wants staff to ask about policies, benefits and IT problems in Copilot, and to take actions in systems such as Workday and ServiceNow, from ready-made starters it sets up in Copilot Studio.', 'employee-self-service-agent', [['copilot-studio', 0.5], ['agent-store', 0.5], ['agent-builder', 0]])),
+    H(Q('h-a-autopilot', 3, 'agents', 'How is Autopilot different from asking Copilot Cowork to do a one-off job?', [
+      ['Autopilot is an always-on teammate with a name, a role and a goal that works in the background, while Cowork carries out an outcome you describe.', 1],
+      ['Cowork pauses for your approval before sensitive actions, and Autopilot is still in preview.', 0.5],
+      ['They are the same agent, and Autopilot is just the name Cowork goes by when it runs inside Teams.', 0],
+      ['Autopilot is the tool you use to build Cowork agents, and it can only be used by developers.', 0]
+    ], ['autopilot-scout', 'copilot-cowork'])),
+    H(W('h-s-harness', 4, 'build', 'A team wants an agent for reasoning-heavy work: it takes a goal, plans the steps, calls tools across connectors, knowledge and MCP servers, and creates Word, Excel and PDF files, with each task running in a secure sandbox.', 'copilot-studio-github-copilot-harness', [['multi-agent-orchestration', 0.5], ['copilot-studio', 0.5], ['agent-flows', 0]])),
+    H(Q('h-s-orchestration', 4, 'agents', 'A main Copilot Studio agent needs to hand some of its work to an agent that another team built on Azure AI Foundry. What fits best?', [
+      ['Multi-agent orchestration, where the main agent delegates to other agents, including external ones over A2A or from Foundry.', 1],
+      ['MCP support, so the main agent can call the tools and resources that the other team\u2019s agent exposes.', 0.5],
+      ['Copilot Tuning, so that the main agent learns what the other team\u2019s agent knows and answers for it.', 0],
+      ['An event trigger, so that the other agent starts each time the main agent sends a reply.', 0]
+    ], ['multi-agent-orchestration', 'mcp-support'])),
+    H(Q('h-s-tuning', 4, 'build', 'Your policies change every week, and an agent\u2019s answers must always follow the latest version. What\u2019s the better approach?', [
+      ['Ground the agent in the current policy documents as a knowledge source, so its answers follow the latest files.', 1],
+      ['Tune the model again each week on the newest documents, which takes time but can teach it the policies.', 0.5],
+      ['Tune the model once with Copilot Tuning, which then keeps itself up to date as each policy changes.', 0],
+      ['Write each policy into the agent\u2019s instructions by hand, and rewrite the whole text every week.', 0]
+    ], ['copilot-studio-knowledge-sources', 'copilot-tuning'])),
+    H(W('h-i-dspm', 'it', 'gov', 'Security wants one view of where sensitive data lives, who can access it and how well it is protected, including the data that Copilot and agents use.', 'dspm-for-ai', [['purview-for-copilot', 0.5], ['data-access-governance-reports', 0.5], ['enterprise-data-protection', 0]])),
+    H(Q('h-i-rss', 'it', 'gov', 'A colleague suggests Restricted SharePoint Search to limit Copilot to an approved list of sites. What do you tell them?', [
+      ['It is being retired and can\u2019t be newly turned on, so use Restricted Content Discovery to keep sensitive sites out of Copilot.', 1],
+      ['Plan for its retirement: it only ever covered an allow list of up to 100 sites, so look for what will replace it.', 0.5],
+      ['It is the recommended way now, because Restricted Content Discovery has been retired in its place.', 0],
+      ['It fixes oversharing for good, so no other SharePoint controls are needed once it is on.', 0]
+    ], ['restricted-sharepoint-search', 'restricted-content-discovery'])),
+    H(W('h-i-agent365', 'it', 'gov', 'An admin wants identity, observability, security and compliance controls for every agent in the organisation, however it was built, from one control plane.', 'agent-365', [['agent-registry', 0.5], ['entra-agent-id', 0.5], ['purview-for-copilot', 0]]))
   ];
 })();

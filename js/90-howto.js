@@ -34,7 +34,7 @@
       const mw = (FD.config.promptPick || {}).maxWrong, wrongMax = typeof mw === 'number' ? mw : 2;
       return { recipe: 1, name: 'Prompt Pick', icon: 'flask', color: 'blue-50', lede: 'Put four prompts in order, from the strongest to the weakest.', steps: [
         ['Read the scenario', 'You get a work situation and four prompts that could be used for it.'],
-        ['Drag them into order', 'Put the strongest prompt on top and the weakest at the bottom. Drag them, or use the <strong>Move up</strong> and <strong>Move down</strong> buttons. A great prompt has a goal, context, source and expectations.'],
+        ['Drag them into order', 'Put the strongest prompt on top and the weakest at the bottom. A great prompt has a goal, context, source and expectations.'],
         ['Check your order', 'Press <strong>Check my order</strong> when you are ready. The prompts then slide into the right order, so you can see what moved.'],
         ['Learn why', `You see why each prompt ranks where it does. Every place is worth <strong>${each} points</strong>: a prompt in exactly the right place earns ${each} and one place away earns ${half}, so a puzzle is worth up to <strong>${max}</strong>. It counts as solved when the strongest prompt is first and no more than ${wrongMax} prompts are out of place. Otherwise it goes to Brush Up to try again later.`]
       ] };

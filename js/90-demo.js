@@ -241,9 +241,9 @@
   };
 
   /* ---------- Prompt Pick ----------
-     The real game gives four prompts to put in order, from strongest to weakest, by dragging them (or with Move up and Move down), checks the order, slides the cards into the true order and then shows why.
+     The real game gives four prompts to put in order, from strongest to weakest, by dragging them, checks the order, slides the cards into the true order and then adds the answer to the same cards: the points at the top, "You put this 3rd" in each card and a drop-down arrow that opens why.
      Every place is worth the same (FD.config.promptPick.rankPoints, 20): the right place earns it all, one place away half. It is solved when the strongest is first and no more than maxWrong are out of place. The pretend player drags the cards, presses Check my order and
-     Pip shows the true order. The mock-up is built from the demo's own classes (demo-rk-*), so it never depends on the real ordering screen. */
+     Pip shows the answer. The mock-up is built from the demo's own classes (demo-rk-*), so it never depends on the real ordering screen. */
   SPEC.prompts = () => {
     const M = meta('prompts'), G = ings(), RP = rankPoints(), MAX = RP.reduce((a, b) => a + b, 0);
     const using = feat('copilot-in-outlook', 'Copilot in Outlook', 'everyday');
@@ -266,7 +266,7 @@
     const TOTAL = P.reduce((a, p) => a + result(p).pts, 0);
     const mw = ((FD.config || {}).promptPick || {}).maxWrong, WRONG = typeof mw === 'number' ? mw : 2;
     const wrongNow = P.reduce((a, p) => a + (result(p).kind === 'exact' ? 0 : 1), 0), SOLVED = PLAYER[0] === P[0].id && wrongNow <= WRONG;
-    const card = (p, i) => html`<li class="demo-rk-card" data-d="card" data-id="${p.id}"><div class="demo-rk-row"><span class="demo-grip" aria-hidden="true"></span><span class="demo-rk-n" aria-hidden="true">${i + 1}</span><span class="demo-rk-text">${p.text}</span><span class="demo-rk-mv" aria-hidden="true"><span class="demo-rk-b" data-d="up">${ic('up', 16)}</span><span class="demo-rk-b" data-d="down">${ic('down', 16)}</span></span></div><div class="demo-rk-res" data-d="res" hidden></div></li>`;
+    const card = (p, i) => html`<li class="demo-rk-card" data-d="card" data-id="${p.id}"><div class="demo-rk-row"><span class="demo-grip" aria-hidden="true"></span><span class="demo-rk-n" aria-hidden="true">${i + 1}</span><span class="demo-rk-text">${p.text}</span><span class="demo-rk-mv" aria-hidden="true"><span class="demo-rk-b" data-d="up">${ic('up', 16)}</span><span class="demo-rk-b" data-d="down">${ic('down', 16)}</span></span></div><div class="demo-rk-after" data-d="res" hidden></div></li>`;
     const renumber = (list) => Array.prototype.forEach.call(list.children, (k, i) => { k.querySelector('.demo-rk-n').textContent = String(i + 1); });
     /* the cards slide to their new places: they are measured, moved, and let go from where they were */
     const slide = (list, mutate, animate) => {
@@ -302,11 +302,12 @@
     }
     /* the true order, with why: rank, points, where the player put it, the ingredients */
     const fill = (p) => {
-      const r = result(p), YOU = { exact: 'the right place, so full points', near: 'one place away, so half points', off: 'too far away for points' };
-      return html`<p class="demo-rk-rank"><strong class="demo-rk-label">${LABEL[r.t]}</strong><span class="demo-rk-pts">+${r.pts} points</span></p>
-        <p class="demo-rk-you">${ic(r.kind === 'exact' ? 'check' : r.kind === 'near' ? 'minus' : 'x', 16)}<span>You put it ${NTH[r.at]}: ${YOU[r.kind]}.</span></p>
-        <p class="demo-rk-why">${p.why}</p>${strip(p.has)}`;
+      const r = result(p), ok = r.kind === 'exact';
+      return html`<div class="demo-rk-mrow"><span class="demo-rk-mark is-${ok ? 'exact' : 'off'}">${ic(ok ? 'check' : 'x', 16)}You put this ${NTH[r.at]}</span><span class="demo-rk-tg" data-d="tg">${ic('chevdown', 18)}</span></div>
+        <div class="demo-rk-panel" data-d="panel" hidden><p class="demo-rk-rank"><strong class="demo-rk-label">${LABEL[r.t]}</strong><span class="demo-rk-pts">+${r.pts} of ${RP[r.t]}</span></p>
+        <p class="demo-rk-why">${p.why}</p>${strip(p.has)}</div>`;
     };
+    const TITLE = TOTAL === MAX ? 'Perfect order!' : SOLVED ? 'Strongest first, well done!' : 'Not this time, here is the right order';
     const ladderRank = html`<ol class="demo-ladder">${[['In its place', RP[0]], ['One place away', half(RP[0])], ['Further away', 0]].map((x, i) => html`<li class="chip${i === 0 ? ' chip-solid c-green is-on' : ''}">${x[0]}<strong>${x[1]}</strong></li>`)}</ol>`;
     return {
       name: M.name || 'Prompt Pick', verb: M.verb || 'Prompt it', icon: M.icon || 'flask', color: M.color || 'blue-50',
@@ -316,9 +317,10 @@
         <div class="demo-head"><p class="eyebrow">${M.name || 'Prompt Pick'}</p><p class="demo-q">Put the prompts in order, strongest first</p></div>
         <section class="card pl-scenario" data-d="scn" hidden><div class="pl-scn-top"><p class="pl-scn-label">Scenario</p></div><p class="pl-sit"><span class="pl-using">You\u2019re using <strong class="pl-using-feat">${using.name}</strong>.</span> A customer has emailed to say their order arrived late and damaged. You want to send a helpful reply before lunch.</p></section>
         <div class="demo-rk" data-d="rk" hidden>
+          <div class="demo-rk-head" data-d="head" hidden><span class="demo-rk-total"><strong>+${TOTAL}</strong> points</span><h2>${TITLE}</h2></div>
           <p class="demo-rk-end" data-d="top">${ic('up', 16)}<span>Strongest</span></p>
           <ol class="demo-rk-list" data-d="list">${START.map((id, i) => card(byId(id), i))}</ol>
-          <p class="demo-rk-end">${ic('down', 16)}<span>Weakest</span></p>
+          <p class="demo-rk-end" data-d="bottom">${ic('down', 16)}<span>Weakest</span></p>
           <p class="demo-rk-act" data-d="act"><span class="btn btn-primary btn-lg" data-d="check">${ic('check', 20)}<span>Check my order</span></span></p>
         </div>
         <section class="demo-rk-win" data-d="win" hidden>
@@ -345,7 +347,7 @@
             await c.wait(1200);
           } },
         { title: 'Put the rest in order', mood: 'hello',
-          say: 'Keep going until all four are in order, strongest on top and weakest at the bottom. No mouse? Use the Move up and Move down buttons on each prompt.',
+          say: 'Keep going until all four are in order, strongest on top and weakest at the bottom.',
           run: async (c) => {
             c.view('[data-d="top"]', '[data-d="list"]');
             await c.wait(900);
@@ -355,7 +357,7 @@
             await c.wait(1400);
           } },
         { title: 'Check my order', mood: 'think', hold: 2200,
-          say: 'Press Check my order. Any prompt that is in the wrong place slides into the right one, and then you see why each prompt ranks where it does.',
+          say: 'Press Check my order. Any prompt that is in the wrong place slides into the right one. Then you see your points at the top, and in each prompt where you put it.',
           run: async (c) => {
             const list = c.q('[data-d="list"]');
             c.follow('[data-d="list"]', 0.02);
@@ -366,18 +368,29 @@
             c.qa('[data-d="card"]').forEach((k) => k.classList.add('is-checked'));
             slide(list, () => { P.forEach((p) => list.appendChild(c.q('[data-id="' + p.id + '"]'))); renumber(list); }, !c.fast);
             await c.wait(1400);
+            c.hide('[data-d="top"]'); c.hide('[data-d="bottom"]');
+            c.show('[data-d="head"]'); c.pop('[data-d="head"]'); c.follow('[data-d="head"]', 0.05);
+            await c.wait(2200);
             const cards = c.qa('[data-d="card"]');
             for (let k = 0; k < cards.length; k++) {
-              const p = P[k], r = result(p), res = cards[k].querySelector('[data-d="res"]');
-              res.innerHTML = flat(fill(p)); res.hidden = false; cards[k].classList.add('is-' + r.kind);
+              const res = cards[k].querySelector('[data-d="res"]');
+              res.innerHTML = flat(fill(P[k])); res.hidden = false;
               c.pop(res); c.follow(cards[k], 0.08);
+              await c.wait(1500);
+            }
+            if (c.fast) c.follow('[data-d="head"]', 0.02);
+          } },
+        { title: 'See why, and the points', mood: 'cheer', hold: 2600,
+          say: `Tap the arrow under a prompt to see its ingredients and why it ranks there. Every place is worth ${RP[0]} points: the right place earns them all, and one place away earns half. Our player scored ${TOTAL} of ${MAX}, and with the strongest first and no more than ${WRONG} out of place, the puzzle is solved.`,
+          run: async (c) => {
+            const card = c.qa('[data-d="card"]')[1], tg = card && card.querySelector('[data-d="tg"]'), panel = card && card.querySelector('[data-d="panel"]');
+            if (tg && panel) {
+              c.follow(card, 0.08);
+              await c.wait(700);
+              await c.click(tg);
+              panel.hidden = false; tg.classList.add('is-open'); c.pop(panel);
               await c.wait(2600);
             }
-            if (c.fast) c.follow('[data-d="top"]', 0.02);
-          } },
-        { title: 'Points for each place', mood: 'cheer', hold: 2600,
-          say: `Every place is worth ${RP[0]} points. The right place earns them all, and one place away earns half. Our player scored ${TOTAL} of ${MAX}, and with the strongest first and no more than ${WRONG} out of place, the puzzle is solved.`,
-          run: async (c) => {
             c.show('[data-d="win"]'); c.pop('[data-d="win"]');
             await c.skim('[data-d="win"]', 2400, true);
             await c.wait(2200);

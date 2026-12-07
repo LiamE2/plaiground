@@ -1,6 +1,6 @@
 /* PLAIGROUND · Prompt Pick and Scenario Match: the two question-and-answer game modes, one screen design.
-   Prompt Pick:     read a workplace scenario, put its four PROMPTS in order from strongest to weakest, then check the order once and see the true order and why.  (Prompt it)
-                    The ordering screen and the reveal are in js/98-view-rank.js. Every place is worth 20 points (up to 80 a round), in full when a prompt is in
+   Prompt Pick:     read a workplace scenario, put its four PROMPTS in order from strongest to weakest, then check the order and see the true order and why.  (Prompt it)
+                    The ordering screen and the answer are in js/98-view-rank.js. Every place is worth 20 points (up to 80 a round), in full when a prompt is in
                     exactly the right place and half when it is one place out. It is solved when the strongest prompt is first and no more than 2 are out of place; any other order is a miss that still earns its points, and goes to Brush Up.
    Scenario Match: read a first-person need ("I want to ..."), pick the Copilot FEATURE that fits best, see why.  (Use it)
                     A weaker pick explains itself and lets you try again for fewer points: up to three picks, worth 50, 30 and 10 points. Miss all three and the answer is shown for no points,
@@ -218,7 +218,7 @@
     return { solved, exact: order ? order.every((oi, k) => oi === scn.order[k]) : solved === true && !!it.exact, order };
   }
   const RANK_NAME = ['Strongest', '2nd', '3rd', 'Weakest'], PLACE = ['1st', '2nd', '3rd', '4th'];
-  /* one Prompt Pick round: the prompts in their true order, each with where the player put it (a tick when it was exactly right, a gentle note when it was one place out) and why it ranks there */
+  /* one Prompt Pick round: the prompts in their true order, each with where the player put it (a tick when it was exactly right, a cross when it was not) and why it ranks there */
   function reviewRoundRank(scn, n, e) {
     const f = featOf(scn), sc = e.order ? FD.prompts.score(scn, e.order) : null;
     const state = e.solved == null ? 'none' : e.exact ? 'first' : e.solved ? 'later' : 'miss';
@@ -232,8 +232,8 @@
         ${!sc && state !== 'none' ? html`<p class="ar-lost">Your order was not kept.</p>` : ''}
         <ol class="ar-cards" aria-label="${sc ? 'The prompts from strongest to weakest, and where you put each one' : 'The prompts from strongest to weakest'}">
           ${scn.order.map((oi, r) => {
-            const p = sc ? sc.positions.find((x) => x.index === oi) : null, st = !p ? (r === 0 ? 'best' : 'plain') : p.credit === 1 ? 'best' : p.credit > 0 ? 'near' : 'wrong';
-            return html`<li class="ar-card is-${st}"><p class="ar-card-h"><span class="ar-pn">${RANK_NAME[r]}</span>${p ? html`<span class="ar-tag">${FD.icon(p.credit === 1 ? 'check' : p.credit > 0 ? 'info' : 'x', { size: 14 })}You put this ${PLACE[p.at - 1]}${p.credit > 0 && p.credit < 1 ? ' (one place out)' : ''}</span>` : ''}</p>
+            const p = sc ? sc.positions.find((x) => x.index === oi) : null, st = !p ? (r === 0 ? 'best' : 'plain') : p.credit === 1 ? 'best' : 'wrong';
+            return html`<li class="ar-card is-${st}"><p class="ar-card-h"><span class="ar-pn">${RANK_NAME[r]}</span>${p ? html`<span class="ar-tag">${FD.icon(p.credit === 1 ? 'check' : 'x', { size: 14 })}You put this ${PLACE[p.at - 1]}</span>` : ''}</p>
               <p class="ar-prompt">${scn.options[oi].text}</p><p class="ar-why"><span class="ar-why-l">Why:</span> ${scn.options[oi].why}</p></li>`;
           })}
         </ol>
