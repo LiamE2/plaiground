@@ -61,7 +61,7 @@
   function savedQuestion(q) {
     if (!q || !FD.puzzles.isKind(q.kind) || q.kind === 'hunt') return null;
     const scn = FD.quiz(q.kind).byId[q.id];
-    if (!scn || !FD.lib.byId[scn.feature]) return null;
+    if (!scn || !FD.access.featureOk(scn.feature)) return null;
     return { kind: q.kind, scn, order: FD.quizUI.validOrder(q.order) ? q.order : FD.quizUI.freshOrder(), wrong: Array.isArray(q.wrong) ? q.wrong : [], live: q.kind === 'prompt' && FD.quizUI.validOrder(q.order) && FD.quizUI.validOrder(q.live) ? q.live : null };
   }
 
@@ -112,7 +112,9 @@
   function show() {
     const r = eng.run;
     if (r.done) { advance(); return; } /* it was answered before you left: carry on with the next one */
-    const g = r.game ? FD.Game.restore(r.game) : null, q = g && !g.over ? null : savedQuestion(r.q);
+    let g = r.game ? FD.Game.restore(r.game) : null;
+    if (g && !g.over && !FD.access.featureOk(g.f.id)) { g = null; r.game = null; } /* a game kept on a feature the player can no longer use is let go, and the next puzzle is dealt */
+    const q = g && !g.over ? null : savedQuestion(r.q);
     if (g && !g.over) mountHunt(g); else if (q) mountQuestion(q); else dealNext();
     if (r.total > 1) announce(`Round ${r.i + 1} of ${r.total}.`);
   }

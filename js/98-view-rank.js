@@ -26,7 +26,6 @@
   const MOVE_MS = 1000, HOLD_MS = 200; /* the cards travel for MOVE_MS and rest a moment in their places; then the answer arrives over about a second */
   const MARKS_AT = 380, MARK_STEP = 90, FOOT_GAP = 300, DONE_GAP = 280;
   const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
-  const n1 = (n) => String(Math.round(n * 10) / 10);
   const icon = (name, size) => FD.icon(name, { size: size || 18 });
 
   /* ======================================================================== the ordering screen */
@@ -54,9 +53,9 @@
   /* the headline block: just the points for the round and what it was (nothing about Brush Up up here: the foot has the one Brush Up note) */
   const headHtml = (res, sc, state) => html`<div class="pk-head-in"><div class="pk-head-row">${sc ? html`<span class="pl-pts pk-pts${res.points ? '' : ' is-none'}"><strong>+${res.points}</strong> points</span>` : ''}<h2 id="pk-reveal-h" class="pk-title" tabindex="-1">${HEAD[state]}</h2></div></div>`;
   /* the bit that grows out of the bottom of one card: where the player put it, and under it the whole-width strip that opens the panel (the strip is ONE button: the mark, "You put this 2nd", and the arrow).
-     Hovering the card (a mouse or pen) opens the panel too; the panel holds the ingredients, why and the points for that place. The card is already in its TRUE place, so r + 1 is its position. */
+     Hovering the card (a mouse or pen) opens the panel too; the panel holds the ingredients and why (the points are only in the headline). The card is already in its TRUE place, so r + 1 is its position. */
   const toggleLabel = (el, open) => `${el.dataset.put ? `You put this ${el.dataset.put}. ` : ''}${open ? 'Hide' : 'Show'} why this prompt is in position ${el.dataset.pos}`;
-  const afterHtml = (scn, oi, r, p, w) => {
+  const afterHtml = (scn, oi, r, p) => {
     const o = scn.options[oi], ok = !!p && p.credit === 1, put = p ? ORD[p.at - 1] : '';
     return html`<div class="pk-after"><div class="pk-after-in">
         <div class="pk-mrow"><button type="button" class="pk-toggle" data-action="pk-toggle" aria-expanded="false" aria-controls="pk-panel-${oi}" data-pos="${r + 1}" data-put="${put}" data-rank="${ORD[r]}" aria-label="${p ? `You put this ${put}. ` : ''}Show why this prompt is in position ${r + 1}">${p
@@ -64,8 +63,7 @@
           : html`<span class="pk-mark is-plain">See why it is here</span>`}<span class="pk-chev" aria-hidden="true">${icon('chevdown', 22)}</span></button></div>
         <div class="pk-panel" id="pk-panel-${oi}" role="region" aria-label="Why this prompt is in position ${r + 1}"><div class="pk-panel-in">
           ${FD.quizUI.ingStrip(o.has)}
-          <p class="pk-t-why"><span class="sr-only">Why: </span>${o.why}</p>
-          ${p ? html`<p class="pk-t-pts"><strong>+${n1(p.points)}</strong> of ${w[r]} points</p>` : ''}</div></div></div></div>`;
+          <p class="pk-t-why"><span class="sr-only">Why: </span>          ${o.why}</p></div></div></div></div>`;
   };
 
   /* ======================================================================== mounting it */
@@ -222,7 +220,7 @@
       if (drag) end(true);
       const sc = res.order && valid(res.order) ? P.score(scn, res.order) : null;
       if (sc) U.noteAnswer('prompt', scn, res.order);
-      const state = stateOf(res, sc), w = P.rankPoints(), target = scn.order;
+      const state = stateOf(res, sc), target = scn.order;
       const msg = !sc ? 'The right order was shown.' : res.exact ? `Perfect order! +${res.points} points.` : res.solved ? `Strongest prompt first. +${res.points} points.` : `Not this time. ${sc.missReason === 'many' ? `${sc.wrong} prompts were out of place.` : 'The strongest prompt wasn\u2019t first.'} ${res.points ? '+' + res.points + ' points.' : 'No points.'} Added to Brush Up.`;
       /* the cards are in the true order (they already are when they have just slid there) */
       if (!same(cards().map((c) => +c.dataset.oi), target)) target.forEach((oi) => list.appendChild($('#pk-card-' + oi, host)));
@@ -235,7 +233,7 @@
         const oi = +c.dataset.oi, b = $('.pk-pos b', c), p = sc ? sc.positions.find((x) => x.index === oi) : null;
         if (b) b.textContent = String(k + 1);
         c.classList.remove('is-moving'); c.removeAttribute('tabindex');
-        c.insertAdjacentHTML('beforeend', flat(afterHtml(scn, oi, k, p, w)));
+        c.insertAdjacentHTML('beforeend', flat(afterHtml(scn, oi, k, p)));
         afters.push(c.lastElementChild);
       });
       list.classList.add('is-answer');

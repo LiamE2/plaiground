@@ -19,7 +19,7 @@
      A scenario that has been met is { n: times played, firstTry, last: when, won: times solved, miss: 1 while the latest try was a miss (it is in Brush Up) }. */
   const newQuizStats = () => ({ questions: 0, firstTry: 0, correct: 0, points: 0, runs: 0, bestRun: 0, perfectRuns: 0, seen: {} });
   const newProfile = (name, color) => ({
-    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, work: [], seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', checkin: dateKey().slice(0, 7),
+    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, work: [], seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', access: null, checkin: dateKey().slice(0, 7),
     stats: { played: 0, won: 0, lost: 0, totalScore: 0, bestScore: 0, hist: [0, 0, 0, 0, 0], fails: 0, totalTimeMs: 0, fastestMs: null },
     daily: { streak: 0, max: 0, last: null, results: {} },
     collection: {}, badges: {}, active: {}, counters: {}, packs: {}, history: [], roundsBest: 0, prompts: newQuizStats(), match: newQuizStats()
@@ -59,7 +59,7 @@
      It is read back from storage or a backup, so only what is expected survives, and nothing it does not understand can stop a save from loading. A record from an earlier version (v 2 or 3:
      a maturity from 0 to 4, categories, skills) is moved over rather than let go: its maturity becomes the stage, and what still means something (what they had tried, wanted and chose,
      the questions asked, the date) is kept. An experience that an earlier version listed and the short list no longer has is moved to the one that replaced it (`moved` in js/05-config.js), so an old tick is not lost. */
-  const stageMax = () => (FD.lib && FD.lib.stages && FD.lib.stages.length ? FD.lib.stages.length - 1 : 4);
+  const stageMax = () => { const L = FD.lib || {}, st = L.allStages && L.allStages.length ? L.allStages : L.stages; return st && st.length ? st.length - 1 : 4; }; /* every stage, even one the player cannot use, so a saved stage is never cut short */
   const OLD_EXP = { chat: 'chat', teams: 'teams-meet', outlook: 'word', word: 'word', ppt: 'powerpoint', excel: 'excel', onenote: 'word', agents: 'researcher', research: 'researcher', pages: 'chat', build: 'agent-builder', auto: 'agent-builder' };
   const oldStage = (theta) => [0.7, 1.5, 2.3, 3.1].filter((t) => (Number(theta) || 0) >= t).length;
   const stageOf = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Math.max(0, Math.min(stageMax(), Math.round(Number(x)))));
@@ -109,6 +109,7 @@
     if (p.assessment && !p.assessment.work.length) p.assessment.work = p.work.slice(); /* a record moved over from an earlier version has no work of its own: it takes the one on the profile */
     p.assessXpMonth = monthOk(p.assessXpMonth) ? p.assessXpMonth : ''; /* the month its XP was last given: it is given once a month, however often it is taken */
     delete p.assessXp; /* the first versions gave their XP once, ever */
+    p.access = FD.access && FD.access.clean ? FD.access.clean(p.access) : null; /* what the player said they can use at work ({ ids, at, by }), or null while they have not said (everything is available) */
     p.checkin = monthOk(p.checkin) ? p.checkin : ''; /* the month the monthly check-in popup was last dealt with (taken, started or put off) */
     p.xp = Math.max(0, Number(p.xp) || 0);
     p.stats = Object.assign(d.stats, p.stats && typeof p.stats === 'object' ? p.stats : {});

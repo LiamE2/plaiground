@@ -99,9 +99,26 @@
       });
       if (wrong.length < OPTIONS - 1) { problems.push(`${at}: needs ${OPTIONS - 1} different wrong features in "options"`); return null; }
       const text = str(s.text, 400);
-      const options = [{ feature: f.id, best: true, why: text }].concat(wrong.slice(0, OPTIONS - 1).map((w) => ({ feature: w.f.id, best: false, why: w.why || whatItIs(w.f) })));
-      return { id, app: '', feature: f.id, title: str(s.title, 60) || 'Example scenario', need, situation: need, text, options, tip: '', bestIndex: 0 };
+      const mk = (w) => ({ feature: w.f.id, best: false, why: w.why || whatItIs(w.f) });
+      const options = [{ feature: f.id, best: true, why: text }].concat(wrong.slice(0, OPTIONS - 1).map(mk));
+      /* every wrong feature the file gives (not just the first three) is kept: fitOptions() picks the three a player can use */
+      return { id, app: '', feature: f.id, title: str(s.title, 60) || 'Example scenario', need, situation: need, text, options, wrongAll: wrong.map(mk), tip: '', bestIndex: 0 };
     }
+    /* A wrong option must never name a feature the player cannot use (FD.access). The options of a Scenario Match scenario are worked out here from the scenario's own id and
+       the access the player has, so they are the same every time and the saved orders (a shuffle of 0 to 3) always fit. Everything available stays as the file wrote it; a hidden
+       one is replaced by the next wrong feature in the file, then by a feature of the same learning pathway, then by any other available feature (never the right answer). */
+    function fitOptions(s) {
+      const A = FD.access, ok = (fid) => !A || !A.featureOk || A.featureOk(fid);
+      const all = s.wrongAll || [], keep = all.filter((w) => ok(w.feature)).slice(0, OPTIONS - 1);
+      if (keep.length < OPTIONS - 1) {
+        const have = new Set(keep.map((w) => w.feature).concat(s.feature)), home = FD.lib.byId[s.feature] ? FD.lib.byId[s.feature].pathway : '';
+        const spare = (FD.lib.features || []).filter((ft) => !have.has(ft.id));
+        const near = shuffle(spare.filter((ft) => ft.pathway === home), seeded(s.id + ':d1')), far = shuffle(spare.filter((ft) => ft.pathway !== home), seeded(s.id + ':d2'));
+        near.concat(far).slice(0, OPTIONS - 1 - keep.length).forEach((ft) => keep.push({ feature: ft.id, best: false, why: whatItIs(ft) }));
+      }
+      s.options = [s.options[0]].concat(keep.map((w) => ({ feature: w.feature, best: false, why: w.why })));
+    }
+    q.fit = () => { if (!prompt) (q.scenarios.__access ? q.allScenarios : q.scenarios).forEach((s) => { if (s.wrongAll) fitOptions(s); }); };
     /* takes the parsed file; whatever can't be used is left out and listed in q.problems, so a slip in the file never breaks the game */
     q.setData = function (raw) {
       const problems = [], seen = new Set();
@@ -122,6 +139,7 @@
       });
       q.byId = Object.fromEntries(q.scenarios.map((s) => [s.id, s]));
       q.problems = problems; q.ready = true;
+      q.fit();
       if (!prompt) attachExamples();
       if (problems.length && typeof console !== 'undefined') console.warn(`${prompt ? 'Prompt Pick (data/prompts.json)' : 'Scenario Match (data/scenarios.json)'}: ${problems.join(' | ')}`);
       return q;
@@ -263,7 +281,8 @@
       if (!d) return null;
       const drop = () => { delete p.active[q.key]; FD.store.save(); return null; };
       if (typeof d !== 'object' || d.v !== RUN_V || !Array.isArray(d.ids) || !d.ids.length || d.ids.length > Math.max(20, cfg().rounds.max) || Date.now() - (+d.savedAt || 0) > MAX_AGE) return drop();
-      if (!d.ids.every((id) => q.byId[id]) || !Array.isArray(d.orders) || d.orders.length !== d.ids.length || !d.orders.every(perm)) return drop();
+      /* a game that holds a question about a feature the player can no longer use is let go (the options of a question follow the access too) */
+      if (!d.ids.every((id) => q.byId[id] && (!q.byId[id].feature || !FD.access || FD.access.featureOk(q.byId[id].feature))) || !Array.isArray(d.orders) || d.orders.length !== d.ids.length || !d.orders.every(perm)) return drop();
       const i = Math.round(+d.i);
       if (!Number.isFinite(i) || i < 0 || i >= d.ids.length) return drop();
       const items = (Array.isArray(d.items) ? d.items : []).slice(0, d.ids.length).map((it) => ({ id: String(it && it.id), tries: Math.min(q.maxTries(), Math.max(1, Math.round(+(it && it.tries)) || 1)), points: Math.min(q.maxRoundPoints(), Math.max(0, Math.round(+(it && it.points)) || 0)), solved: !!(it && it.solved), exact: prompt && !!(it && it.exact),

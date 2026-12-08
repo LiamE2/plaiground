@@ -8,7 +8,9 @@
   const BRAND_KEYS = ['blue', 'red', 'purple', 'orange', 'green', 'yellow', 'pink', 'navy'];
 
   const lib = (FD.lib = {
-    ready: false, features: [], byId: {}, pathways: [], pathById: {}, stages: [], themes: []
+    ready: false, features: [], byId: {}, pathways: [], pathById: {}, stages: [], themes: [],
+    /* the full lists: features, pathways and stages hold only what the player can use (see js/21-access.js); byId and pathById always hold everything */
+    allFeatures: [], allPathways: [], allStages: []
   });
 
   const str = (v) => (v == null ? '' : String(v).trim());
@@ -65,6 +67,7 @@
       prompt: str(f.prompt),
       learnMore: safeLink(f.learnMore),
       learnLabel: str(f.learnLabel) || 'Read more on Microsoft Learn',
+      needs: str(f.needs).toLowerCase(), /* the one thing the player must be able to use for this feature to be on offer (an id in FD.access.OPTIONS), or nothing */
       introduced: str(f.introduced),
       months: Array.from(new Set(strList(f.months).filter((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)))).sort(),
       related: strList(f.related),
@@ -81,6 +84,7 @@
 
     const seen = new Set();
     lib.features = features.filter((f) => { if (seen.has(f.id)) return false; seen.add(f.id); return true; });
+    lib.allFeatures = lib.features;
     lib.byId = Object.fromEntries(lib.features.map((f) => [f.id, f]));
     lib.themes = (raw.themes || []).map((t) => ({ ...t, month: Math.min(12, Math.max(1, Math.round(Number(t.month)) || 1)), year: Math.round(Number(t.year)) || themeYear }));
 
@@ -92,8 +96,11 @@
     lib.pathways = pws;
     lib.pathById = Object.fromEntries(pws.map((p) => [p.id, p]));
     lib.stages = pws.filter((p) => !p.optional);
+    lib.allPathways = lib.pathways;
+    lib.allStages = lib.stages;
     lib.features.forEach((f) => { if (!lib.pathById[f.pathway]) f.pathway = lib.stages[0].id; });
     lib.ready = true;
+    if (FD.access && FD.access.apply) FD.access.apply(); /* what the player cannot use is taken out of features, pathways and stages */
   }
 
   /* ---------- loading: embedded data -> fetch JSON -> script mirror (file:// fallback) ---------- */

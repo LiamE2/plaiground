@@ -45,7 +45,7 @@
       if (this.over) return { ok: false, reason: 'over' };
       const t = String(text || '').trim();
       if (!t) return { ok: false, reason: 'empty' };
-      const m = FD.match.resolve(t, FD.lib.features, this.f.id);
+      const m = FD.match.resolve(t, FD.access.guessPool(this), this.f.id);
       if (!m) return { ok: false, reason: 'unknown' };
       const g = m.feature;
       if (this.guessedIds().includes(g.id)) return { ok: false, reason: 'duplicate', feature: g };

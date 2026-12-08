@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.12',
+    version: '1.8.13',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -81,16 +81,18 @@
        game offers it again on the first weekday of each month (a popup the player can put off without any penalty).
        The questions about the player come first, and only the ones that tell something new are asked (see the flow in js/67-assess.js):
        - the FIRST check-in asks which Copilot experiences they have used (seven groups, like "Word, PowerPoint or Excel", that between them cover the five learning pathways, plus "I haven't used Copilot yet"),
-         and only a player who ticks "I haven't used Copilot yet" is then asked how they use Copilot at the moment (`self`), because the experiences already say it for everyone else; then what they want most from
-         Copilot (goals: never more than `maxOffered` are shown, and ONLY the first check-in asks it: the goals chosen then are kept for every later one).
-       - a LATER check-in of a player still at the first pathway asks only how they use Copilot at the moment (the answer last time is already chosen); a later check-in of anyone further on asks only which new
+         and only a player who ticks "I haven't used Copilot yet" is then asked how they use Copilot at the moment (`self`: two answers, none or a few times), because the experiences already say it for everyone
+         else; then what they can use at work (`access`: one short screen, everything ticked to start with, which hides what they cannot use from their games and progress: FD.access in js/21-access.js), then what they
+         want most from Copilot (goals: never more than `maxOffered` are shown, and ONLY the first check-in asks it: the goals chosen then are kept for every later one).
+       - a LATER check-in never asks how they use Copilot, what they can use or what they want: it is a test of the pathway the player is on and whether they are ready for the next. It asks only which new
          experiences they have tried (everything ticked before stays ticked, in grey and locked, and "Nothing new for now" is a valid answer; a group ticked before can be picked for another look through the box
          under the list), or, when every group was ticked before, "Do you want to relook at any specific Copilot experiences again?"; a player who has finished every learning pathway is asked instead
-         "Do you want to look back at any Copilot learning pathways?" (each pathway is a choice) and gets the harder questions of the bank.
+         "Do you want to look back at any Copilot learning pathways?" (each pathway is a choice) and gets the harder questions of the bank. Then the questions.
        Their work is never asked: it is the types of work on their profile.
        Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in Outlook, Teams and the apps, 2 for research, analysis and
        ready-made agents, 3 for building agents, 4 for connecting and extending them), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
-       Each `self` answer has a `cap` of its own; when it is asked it replaces the experiences' cap. Correct answers can never lift a player above the cap.
+       Each `self` answer has a `cap` of its own; when it is asked it replaces the experiences' cap. Correct answers can never lift a player above the cap. A LATER check-in always allows the stage after the
+       player's own (so passing the questions of their own pathway shows they are ready for the next), and more when the new experiences they tick show it.
        Whoever cannot move (the cap is where they already are) is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with a few questions from the bank that are about
        that stage, and passed or failed, and the player is placed one stage past the highest stage they pass, never past the cap. The first check-in starts a stage below the cap and moves up or down; a later
        one starts a stage below the player's own (so that a pathway they have already passed that now goes wrong gets a "Touch up" pack) and moves up. THE STAGE NEVER GOES DOWN: what is saved is the better of
@@ -110,22 +112,23 @@
       /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and a group ticked in an earlier check-in can be picked again to ask for another
          look at it; `hintFresh` is its hint when there was nothing to tick last time. `expAgain` is asked instead once every group has been ticked in earlier check-ins, so nothing new is left to tick.
          `expPaths` is asked of a player who has finished every learning pathway: the options are the pathways themselves. `selfFirst` is the hint of `self` in a first check-in, where it is only asked of someone
-         who has not used Copilot yet. `goals` is asked in the FIRST check-in only, with nothing ticked) */
+         who has not used Copilot yet. `access` is asked in the FIRST check-in only: what they can use at work, everything ticked to start with, from the options of FD.access (`none` is the "not sure" choice that ticks everything, and `error`
+         is shown when nothing is ticked). `goals` is asked in the FIRST check-in only, with nothing ticked) */
       ask: {
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once. Each choice covers a few things that go together.' },
         expPaths: { q: 'Do you want to look back at any Copilot learning pathways?', hint: 'Tick any pathway you would like another look at, or choose none.' },
         expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. What you ticked before stays ticked, in grey. Or choose nothing new. To ask for another look at something you\u2019ve tried before, use the box under the list.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
         expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
         expLook: { box: 'I\u2019d like another look at something I\u2019ve already tried', which: 'Which ones would you like another look at?', none: 'Choose which ones you\u2019d like another look at, or untick the box.' },
-        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best. There is no right answer.', hintFirst: 'Choose the one that fits best. It is fine to say you have not used it much yet.', hintPrev: 'Your answer last time is already chosen. Keep it, or choose another.' },
+        self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best. It is fine to say you have not used it much yet.' },
+        access: { q: 'What can you use at work?', hint: 'Untick anything you cannot use at work. Anything unticked is hidden from your games and progress. You can change this any time in the Feature Library.', none: 'I\u2019m not sure, show me everything', error: 'Tick at least one, or choose I\u2019m not sure.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
       /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the ones that have nothing new left to tick (`again`) or look back at pathways (`paths`) */
       none: { first: 'I haven\u2019t used Copilot yet', later: 'Nothing new for now', again: 'No, nothing for now', paths: 'No, nothing for now' },
       /* the small labels in a later check-in: `done` on a group ticked in an earlier check-in (it stays ticked, in grey, and cannot be changed; `doneSr` completes it for a screen reader), and `again` on a group
-         ticked for another look (the only label there is when nothing new is left to tick: it appears once ticked, in the same place and size on every group, so the box does not change). A new tick has no label.
-         `last` marks the answer given last time to how the player uses Copilot */
-      tags: { done: 'Already ticked', doneSr: ' in an earlier check-in', again: 'Look at this again', last: 'Your answer last time' },
+         ticked for another look (the only label there is when nothing new is left to tick: it appears once ticked, in the same place and size on every group, so the box does not change). A new tick has no label. */
+      tags: { done: 'Already ticked', doneSr: ' in an earlier check-in', again: 'Look at this again' },
       /* The Copilot experiences, in GROUPS of things that go together, in this order: seven groups, so that with the choice above the question never has more than 8 options, and between them they cover all five
          learning pathways (Copilot Chat; Outlook or Teams, and Word, PowerPoint or Excel; Researcher or Analyst; Cowork; building agents; connecting and extending them), instead of leaning on the first two.
          `gate` is what the group is evidence of (see above). `feats` are the features of the library that ticking it shows the player has met, and `also` the features close to it that it does not prove
@@ -186,23 +189,23 @@
         analyst: 'researcher', notebooks: 'researcher', think: 'researcher', edit: 'researcher', 'agent-store': 'cowork', 'agents-in': 'cowork', autopilot: 'cowork',
         studio: 'agent-builder', flows: 'extend', connect: 'extend', procode: 'extend', multi: 'agent-builder'
       },
-      /* How they use Copilot at the moment, in five steps from none to moving past the first pathway, worded as the player would say it ("I use ..."): the "why" turns it round ("You said you use ...").
-         Asked only of a player who has not used Copilot yet (a first check-in where "I haven't used Copilot yet" was ticked: only the answers marked `first`, the two at the low end) or who is still on the
-         first stage in a later check-in (all five, so they can say they have moved on; the answer last time is already chosen).
-         `cap` is the highest stage the answer allows (a ceiling: the ladder still decides the stage). `start` is the stage the questions begin at (a player who picks a higher answer is not asked what they
-         obviously know; if they do not know it the ladder goes down, if they do it goes up). `skip` skips every scenario about the stages (they would not know how to answer them).
-         `legacy` answers were offered by earlier versions and are never offered now: they are still valid in a saved check-in, and `into` is the answer they read as (it is chosen when the question is asked again). */
+      /* How they use Copilot at the moment: only the two low ends are offered now. Asked only in a FIRST check-in, of a player who ticked only "I haven't used Copilot yet" (a later check-in never asks it:
+         it tests the pathway the player is on). Nothing is chosen when it opens.
+         `cap` is the highest stage the answer allows (a ceiling: the ladder still decides the stage). `start` is the stage the questions begin at. `skip` skips every scenario about the stages (they would
+         not know how to answer them).
+         `legacy` answers were offered by earlier versions (the three higher answers of 1.8.12, s3 to s5, and the five of before, a to e) and are never offered now: they are still valid in a saved check-in, and
+         `into` is the answer they read as (s3 to s5 and b to e: s2, the nearest one still asked; a: s1). Their `cap` and `start` stay so a saved check-in reads as it always did. */
       self: [
-        { id: 's1', name: 'I haven\u2019t really used Copilot yet', cap: 0, start: 0, skip: true, first: true },
-        { id: 's2', name: 'I\u2019ve tried Copilot a few times, mostly asking it questions', cap: 1, start: 0, first: true },
-        { id: 's3', name: 'I use Copilot Chat regularly for everyday tasks like drafting, summarising and rewriting', cap: 2, start: 1 },
-        { id: 's4', name: 'I use Copilot inside Word, Outlook, Teams or Excel as part of my day', cap: 3, start: 1 },
-        { id: 's5', name: 'I\u2019m starting to build on Copilot, with my own prompts, saved prompts or simple agents', cap: 4, start: 2 },
+        { id: 's1', name: 'I haven\u2019t really used Copilot yet', cap: 0, start: 0, skip: true },
+        { id: 's2', name: 'I\u2019ve tried Copilot a few times, mostly asking it questions', cap: 1, start: 0 },
+        { id: 's3', name: 'I use Copilot Chat regularly for everyday tasks like drafting, summarising and rewriting', cap: 2, start: 1, legacy: true, into: 's2' },
+        { id: 's4', name: 'I use Copilot inside Word, Outlook, Teams or Excel as part of my day', cap: 3, start: 1, legacy: true, into: 's2' },
+        { id: 's5', name: 'I\u2019m starting to build on Copilot, with my own prompts, saved prompts or simple agents', cap: 4, start: 2, legacy: true, into: 's2' },
         { id: 'a', name: 'I\u2019m just getting started', cap: 0, start: 0, skip: true, legacy: true, into: 's1' },
-        { id: 'b', name: 'I mostly use Copilot Chat for questions and quick drafts', cap: 1, start: 0, legacy: true, into: 's3' },
-        { id: 'c', name: 'I use Copilot in my Microsoft 365 apps and meetings', cap: 2, start: 1, legacy: true, into: 's4' },
-        { id: 'd', name: 'I use Copilot for deeper research, analysis and multi-step work', cap: 3, start: 2, legacy: true, into: 's5' },
-        { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4, start: 2, legacy: true, into: 's5' }
+        { id: 'b', name: 'I mostly use Copilot Chat for questions and quick drafts', cap: 1, start: 0, legacy: true, into: 's2' },
+        { id: 'c', name: 'I use Copilot in my Microsoft 365 apps and meetings', cap: 2, start: 1, legacy: true, into: 's2' },
+        { id: 'd', name: 'I use Copilot for deeper research, analysis and multi-step work', cap: 3, start: 2, legacy: true, into: 's2' },
+        { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4, start: 2, legacy: true, into: 's2' }
       ],
       /* what they want most. `paths` are the learning pathways it points at (the packs weigh them), `sk` the skills (see below) the check-in leans towards when picking questions, `min` and `max` the caps
          it is offered between (so nobody just starting out is offered agents), and `work` the types of work it is always offered to. A goal is worded as an imperative that starts with a verb, because the

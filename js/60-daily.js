@@ -58,7 +58,7 @@
     if (!s) return null;
     if (own(lib.byId, ref)) return lib.byId[ref];
     if (own(lib.byId, s)) return lib.byId[s];
-    return lib.features.find((f) => slug(f.name) === s) || null;
+    return (lib.allFeatures || lib.features).find((f) => slug(f.name) === s) || null;
   }
 
   /* takes the parsed file (or null for "no plan"); anything that can't be used is left out and listed in scheduleInfo().problems,
@@ -87,7 +87,7 @@
         } else {
           if (!ref) { problems.push(`${at}: give a "scenario" id or a "feature" for a ${KIND_NAME[kind]} day`); return; }
           if (!f) { problems.push(`${at}: no feature is called "${ref}", so the random rotation covers that day`); return; }
-          if (!Q.scenarios.some((s) => s.feature === f.id)) { problems.push(`${at}: ${f.name} has no ${KIND_NAME[kind]} scenarios, so the random rotation covers that day`); return; }
+          if (!(Q.allScenarios || Q.scenarios).some((s) => s.feature === f.id)) { problems.push(`${at}: ${f.name} has no ${KIND_NAME[kind]} scenarios, so the random rotation covers that day`); return; }
         }
       }
       days.set(date, { kind, feature: f.id, scenario });
@@ -108,7 +108,7 @@
     const feature = e && FD.lib.byId[e.feature];
     if (!feature) return null;
     if (e.kind === 'hunt') return { kind: 'hunt', feature, scenario: null };
-    const Q = FD.quiz(e.kind), scenario = (e.scenario && Q.byId[e.scenario]) || Q.scenarios.find((s) => s.feature === feature.id) || null;
+    const Q = FD.quiz(e.kind), scenario = (e.scenario && Q.byId[e.scenario]) || (Q.allScenarios || Q.scenarios).find((s) => s.feature === feature.id) || null;
     return scenario ? { kind: e.kind, feature, scenario } : null;
   }
 
@@ -135,7 +135,7 @@
   /* a Feature Hunt feature: a seeded shuffle of the eligible features that never repeats one until the list is used up */
   function rotation(key) {
     const lib = FD.lib;
-    const bucket = lib.features.filter(eligible).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const bucket = (lib.allFeatures || lib.features).filter(eligible).sort((a, b) => (a.id < b.id ? -1 : 1));
     if (!bucket.length) return null;
     const n = weekdayIndex(key), cycle = Math.floor(n / bucket.length), pos = n % bucket.length;
     const order = shuffle(bucket.map((f) => f.id), seeded(`fd|hunt|${cycle}`));
@@ -146,7 +146,7 @@
   function questionRotation(kind, n) {
     const Q = FD.quiz(kind);
     if (!Q.ready) return null;
-    const bucket = Q.scenarios.filter((s) => eligible(FD.lib.byId[s.feature])).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const bucket = (Q.allScenarios || Q.scenarios).filter((s) => eligible(FD.lib.byId[s.feature])).sort((a, b) => (a.id < b.id ? -1 : 1));
     if (!bucket.length) return null;
     const from = kindsFrom(), size = KINDS.length, g = Math.max(0, Math.floor((n - from) / size));
     const cycle = Math.floor(g / bucket.length), pos = g % bucket.length;

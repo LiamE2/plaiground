@@ -72,8 +72,6 @@
 .pk-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .35s ease, visibility 0s .35s; }
 .pk-panel.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .35s ease, visibility 0s; }
 .pk-panel-in { min-height: 0; overflow: hidden; padding: 0 .1rem; }
-.pk-t-pts { margin: .1rem 0 .5rem; color: var(--grey); font-size: .85rem; }
-.pk-t-pts strong { color: var(--navy); font-size: 1rem; }
 .pk-t-why { margin: .65rem 0 .4rem; line-height: 1.5; overflow-wrap: anywhere; }
 
 /* the way on arrives last */

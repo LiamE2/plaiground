@@ -167,7 +167,7 @@
     function closeList() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); sugIdx = -1; }
     function openList() {
       const v = input.value.trim();
-      sugList = v.length ? FD.match.suggest(v, FD.lib.features, 5, game.guessedIds()) : [];
+      sugList = v.length ? FD.match.suggest(v, FD.access.guessPool(game), 5, game.guessedIds()) : [];
       if (!sugList.length) { closeList(); return; }
       list.innerHTML = flat(sugList.map((s, i) => html`<li role="option" id="sg-${i}" data-i="${i}" aria-selected="false"><span class="sg-name">${s.name}</span></li>`));
       list.hidden = false; input.setAttribute('aria-expanded', 'true'); sugIdx = -1;

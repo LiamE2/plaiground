@@ -161,6 +161,7 @@
         "AI Interpreter"
       ],
       "pathway": "power",
+      "needs": "agents",
       "tags": ["meetings", "teams", "voice", "agents"],
       "hints": [
         "I’m a polyglot who never appears on the invite list.",
@@ -186,6 +187,7 @@
         "Agent Catalogue"
       ],
       "pathway": "agents",
+      "needs": "agents",
       "tags": ["agents", "adoption", "wave"],
       "introduced": "2025-04",
       "months": ["2026-01", "2026-07"],
@@ -213,6 +215,7 @@
         "Microsoft 365 Copilot Agent Builder"
       ],
       "pathway": "agents",
+      "needs": "builder",
       "tags": ["agents", "builders", "creation"],
       "months": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-07"],
       "hints": [
@@ -234,6 +237,7 @@
       "name": "Copilot Studio",
       "aliases": ["Microsoft Copilot Studio", "Power Virtual Agents", "PVA", "Studio"],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["studio", "builders", "automation", "extensibility"],
       "months": [
         "2026-01",
@@ -272,6 +276,7 @@
         "Declarative copilots"
       ],
       "pathway": "agents",
+      "needs": "builder",
       "tags": ["agents", "builders", "extensibility", "developers"],
       "months": [
         "2026-01",
@@ -302,6 +307,7 @@
       "name": "Custom Engine Agents",
       "aliases": ["Custom engine agent", "Custom engine copilots", "Bring your own agent"],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["agents", "developers", "extensibility"],
       "introduced": "2025-07",
       "months": ["2026-01", "2026-11"],
@@ -329,6 +335,7 @@
         "Copilot connector"
       ],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["knowledge", "search", "extensibility", "admin"],
       "introduced": "2025-05",
       "months": [
@@ -360,6 +367,7 @@
       "name": "Agent Flows",
       "aliases": ["Agent flow", "Copilot Studio flows", "Flows in Copilot Studio"],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["automation", "studio", "builders"],
       "introduced": "2025-04",
       "months": ["2026-03", "2026-05"],
@@ -382,6 +390,7 @@
       "name": "Computer Use",
       "aliases": ["Computer use in Copilot Studio", "Computer-Using Agent", "CUA"],
       "pathway": "agents",
+      "needs": "studio",
       "tags": ["automation", "studio", "windows", "agents"],
       "introduced": "2025-05",
       "months": ["2026-01", "2026-02", "2026-05"],
@@ -409,6 +418,7 @@
         "Connected agents"
       ],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["agents", "studio", "builders", "extensibility"],
       "introduced": "2025-05",
       "daily": false,
@@ -432,6 +442,7 @@
       "name": "Copilot Tuning",
       "aliases": ["Microsoft Copilot Tuning", "Microsoft 365 Copilot Tuning", "Model tuning"],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["agents", "builders", "extensibility", "build"],
       "introduced": "2025-05",
       "daily": false,
@@ -460,6 +471,7 @@
         "MCP in Copilot Studio"
       ],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["extensibility", "developers", "studio", "build"],
       "introduced": "2025-03",
       "months": ["2026-03", "2026-06", "2026-07", "2026-10"],
@@ -482,6 +494,7 @@
       "name": "Agents Toolkit",
       "aliases": ["Microsoft 365 Agents Toolkit", "Teams Toolkit", "M365 Agents Toolkit"],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["developers", "builders", "extensibility", "build"],
       "introduced": "2025-05",
       "hints": [
@@ -508,6 +521,7 @@
         "Microsoft 365 Copilot Researcher"
       ],
       "pathway": "power",
+      "needs": "agents",
       "tags": ["agents", "search", "knowledge"],
       "introduced": "2025-03",
       "months": ["2026-01", "2026-08", "2026-10", "2026-11"],
@@ -535,6 +549,7 @@
         "Microsoft 365 Copilot Analyst"
       ],
       "pathway": "power",
+      "needs": "agents",
       "tags": ["agents", "data", "analysis"],
       "introduced": "2025-03",
       "hints": [
@@ -561,6 +576,7 @@
         "Facilitator in Teams"
       ],
       "pathway": "agents",
+      "needs": "agents",
       "tags": ["meetings", "teams", "collaboration", "agents"],
       "months": ["2026-07"],
       "hints": [
@@ -582,6 +598,7 @@
       "name": "Planner Agent",
       "aliases": ["Project Manager agent", "Project Manager", "Microsoft Planner Agent"],
       "pathway": "agents",
+      "needs": "agents",
       "tags": ["agents", "automation", "collaboration"],
       "months": ["2026-08", "2026-09", "2026-12"],
       "hints": [
@@ -609,6 +626,7 @@
         "Employee Self-Service Agent in M365 Copilot"
       ],
       "pathway": "agents",
+      "needs": "agents",
       "tags": ["agents", "studio", "knowledge", "automation"],
       "daily": false,
       "months": ["2026-04"],
@@ -689,6 +707,7 @@
         "Channel Agents"
       ],
       "pathway": "agents",
+      "needs": "agents",
       "tags": ["teams", "agents", "collaboration", "meetings"],
       "daily": false,
       "hints": [
@@ -859,6 +878,7 @@
       "name": "Copilot in Forms",
       "aliases": ["Forms", "Copilot in Microsoft Forms", "Forms Copilot"],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["creation", "collaboration"],
       "months": ["2026-09"],
       "hints": [
@@ -879,6 +899,7 @@
       "name": "Copilot in Loop",
       "aliases": ["Loop", "Copilot in Loop workspaces", "Loop Copilot", "Copilot for Loop"],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["collaboration"],
       "daily": false,
       "hints": [
@@ -900,6 +921,7 @@
       "name": "Copilot in OneDrive",
       "aliases": ["OneDrive", "OneDrive Copilot", "Copilot for OneDrive", "OneDrive agents"],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["files"],
       "introduced": "2024-09",
       "hints": [
@@ -921,6 +943,7 @@
       "name": "Copilot in OneNote",
       "aliases": ["OneNote", "OneNote Copilot", "Copilot for OneNote", "Copilot OneNote"],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["collaboration", "creation"],
       "hints": [
         "I’m the tidy-minded friend of anyone with a messy pile of jottings.",
@@ -947,6 +970,7 @@
         "Copilot for Outlook"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["email", "essentials"],
       "months": ["2026-05", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"],
       "hints": [
@@ -977,6 +1001,7 @@
         "Copilot for SharePoint"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["files", "knowledge", "agents"],
       "months": ["2026-11"],
       "hints": [
@@ -1004,6 +1029,7 @@
         "Copilot in the Clipchamp player"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["files", "learning"],
       "daily": false,
       "hints": [
@@ -1030,6 +1056,7 @@
         "Copilot Chat in Teams"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["meetings", "teams", "chat", "essentials"],
       "months": ["2026-04", "2026-12"],
       "hints": [
@@ -1056,6 +1083,7 @@
         "Copilot and other AI"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["meetings", "teams", "chat"],
       "months": ["2026-02"],
       "hints": [
@@ -1083,6 +1111,7 @@
         "Intelligent call recap"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["meetings", "teams", "voice"],
       "months": ["2026-10"],
       "hints": [
@@ -1104,6 +1133,7 @@
       "name": "Copilot in Whiteboard",
       "aliases": ["Whiteboard", "Copilot in Microsoft Whiteboard", "Whiteboard Copilot"],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["collaboration", "creation"],
       "hints": [
         "I’m the colleague with one more idea when the room goes quiet.",
@@ -1181,6 +1211,7 @@
         "Microsoft Copilot Notebooks"
       ],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["knowledge", "files", "creation"],
       "introduced": "2025-04",
       "months": ["2026-07", "2026-08", "2026-09", "2026-10"],
@@ -1252,6 +1283,7 @@
         "Search"
       ],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["search", "knowledge"],
       "introduced": "2025-04",
       "months": ["2026-02"],
@@ -1331,6 +1363,7 @@
         "Copilot without transcribing or recording"
       ],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["meetings", "teams", "privacy"],
       "hints": [
         "I’m built for hush-hush talks where nobody wants a word-for-word record.",
@@ -1351,6 +1384,7 @@
       "name": "Agents SDK",
       "aliases": ["Microsoft 365 Agents SDK", "M365 Agents SDK", "Microsoft Agents SDK"],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["developers", "agents", "extensibility"],
       "introduced": "2024-11",
       "daily": false,
@@ -1378,6 +1412,7 @@
         "Microsoft 365 Copilot API"
       ],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["developers", "extensibility", "data"],
       "introduced": "2025-05",
       "daily": false,
@@ -1517,6 +1552,7 @@
         "Copilot Studio triggers"
       ],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["automation", "agents", "studio"],
       "daily": false,
       "hints": [
@@ -1544,6 +1580,7 @@
         "Knowledge source"
       ],
       "pathway": "agents",
+      "needs": "studio",
       "tags": ["knowledge", "studio", "builders"],
       "daily": false,
       "months": ["2026-03", "2026-06", "2026-08", "2026-09", "2026-10"],
@@ -1594,6 +1631,7 @@
       "name": "Copilot Cowork",
       "aliases": ["Cowork", "Microsoft Copilot Cowork", "Cowork mode", "Co-work"],
       "pathway": "agents",
+      "needs": "cowork",
       "tags": ["agents", "automation", "wave"],
       "introduced": "2026-03",
       "months": [
@@ -1626,6 +1664,7 @@
       "name": "Autopilot",
       "aliases": ["Microsoft Scout", "Scout", "Autopilots", "Autopilot agent"],
       "pathway": "agents",
+      "needs": "autopilot",
       "tags": ["agents", "automation", "build"],
       "introduced": "2026-06",
       "daily": false,
@@ -1655,6 +1694,7 @@
         "Agents powered by the GitHub Copilot harness"
       ],
       "pathway": "studio",
+      "needs": "studio",
       "tags": ["studio", "agents", "builders"],
       "daily": false,
       "months": ["2026-06", "2026-07", "2026-09", "2026-10", "2026-11", "2026-12"],
@@ -1729,6 +1769,7 @@
         "M365 Copilot Actions"
       ],
       "pathway": "agents",
+      "needs": "m365",
       "tags": ["automation", "chat"],
       "introduced": "2024-11",
       "daily": false,
@@ -1839,6 +1880,7 @@
         "Microsoft Word Copilot"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["creation", "essentials"],
       "introduced": "2023-03",
       "months": ["2026-03", "2026-06", "2026-07", "2026-08"],
@@ -1867,6 +1909,7 @@
         "Copilot for PowerPoint"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["creation", "essentials"],
       "introduced": "2023-03",
       "months": [
@@ -1903,6 +1946,7 @@
         "Narrative builder in Microsoft PowerPoint"
       ],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["creation"],
       "introduced": "2024-09",
       "hints": [
@@ -1930,6 +1974,7 @@
         "Microsoft Excel Copilot"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["data", "analysis", "essentials"],
       "introduced": "2023-03",
       "months": ["2026-03", "2026-08", "2026-09", "2026-11"],
@@ -1958,6 +2003,7 @@
         "Excel Agent"
       ],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["creation", "agents"],
       "introduced": "2025-09",
       "daily": false,
@@ -2056,6 +2102,7 @@
         "Intelligent Call Delegation in Microsoft Teams"
       ],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["teams", "agents", "voice"],
       "daily": false,
       "months": ["2026-04"],
@@ -2078,6 +2125,7 @@
       "name": "Intelligent Recap",
       "aliases": ["Teams Intelligent Recap", "AI notes in Teams", "Intelligent meeting recap"],
       "pathway": "power",
+      "needs": "m365",
       "tags": ["meetings", "teams"],
       "months": ["2026-01", "2026-02", "2026-07"],
       "hints": [
@@ -2286,6 +2334,7 @@
         "Email coaching with Copilot in Outlook"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["email", "creation"],
       "months": ["2026-08"],
       "hints": [
@@ -2313,6 +2362,7 @@
         "Prioritise inbox"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["email", "automation"],
       "introduced": "2024-09",
       "hints": [
@@ -2340,6 +2390,7 @@
         "Thread summary in Outlook"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["email", "files"],
       "hints": [
         "I’m the postcard version of a very long conversation.",
@@ -2563,6 +2614,7 @@
         "Recap in Microsoft Teams"
       ],
       "pathway": "everyday",
+      "needs": "m365",
       "tags": ["meetings", "teams", "email", "essentials"],
       "months": ["2026-02"],
       "hints": [
@@ -2589,6 +2641,7 @@
         "AI auto attendant"
       ],
       "pathway": "agents",
+      "needs": "agents",
       "tags": ["teams", "agents", "voice", "admin"],
       "introduced": "2026-06",
       "months": ["2026-06", "2026-11"],

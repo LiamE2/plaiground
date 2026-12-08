@@ -44,6 +44,8 @@
     return d;
   }
   FD.bookDetail = detail;
+  /* what the player can use at work (js/21-access.js): the dialog behind the What I can use button and the Change what I can use link */
+  ui.actions['access-open'] = () => { FD.access.openDialog({ source: 'library' }); };
   ui.actions['met-open'] = (el) => { const f = FD.lib.byId[el.dataset.id]; if (f) detail(f); };
 
   /* ---------- your learning pathway: the journey, the Knowledge Check-in that found it, and how it has moved ---------- */
@@ -136,6 +138,7 @@
       const states = Object.fromEntries(lib.features.map((x) => [x.id, FD.scoring.bookState(p, x)]));
       const have = lib.features.filter((x) => states[x.id] === 'collected' || states[x.id] === 'mastered').length;
       const master = FD.badges.masterStatus(p, lib);
+      const hidden = FD.access.hiddenCount(), offPaths = FD.access.hiddenPathways(); /* what the player said they cannot use: a learning pathway with nothing left in it stays on the list, greyed */
       const f = { q: '', path: 'all', status: 'all', page: 1 };
       let openPath = '';
 
@@ -147,9 +150,12 @@
         </header>
         ${journeyHtml()}
         <section class="card master-card tracker" aria-labelledby="trk-h">
-          <h2 id="trk-h">Features by learning pathway</h2>
+          <div class="trk-top"><h2 id="trk-h">Features by learning pathway</h2>
+            <button class="btn btn-ghost btn-sm acc-btn" type="button" id="bk-access" data-action="access-open" aria-haspopup="dialog">${FD.icon('sliders', { size: 16 })}What I can use</button></div>
           <p class="muted">Collect a feature with any puzzle, and master it by finishing them all. Select a learning pathway to see your progress across each game mode.</p>
-          <ul class="master-list" aria-labelledby="trk-h">${master.rows.map((r) => { return html`<li><button class="mtile c-${r.pathway.color} ${r.master ? 'is-master' : ''}" type="button" data-action="trk-open" data-path="${r.pathway.id}" aria-expanded="false" aria-controls="trk-detail"><span class="m-ic" aria-hidden="true">${FD.icon(r.master ? 'crown' : r.pathway.icon || 'sparkle', { size: 20 })}</span><span class="m-name">${r.pathway.name}</span>${ui.nbar(r.have, r.mastered, r.total, r.pathway.color)}<span class="m-nums"><span class="sr-only">${r.have} of ${r.total} features collected, ${r.mastered} of ${r.total} mastered.</span><span aria-hidden="true"><strong>${r.have}/${r.total}</strong> collected<span class="m-sep"></span><strong>${r.mastered}/${r.total}</strong> mastered</span></span></button></li>`; })}</ul>
+          ${hidden ? html`<p class="muted acc-hidden" id="bk-hidden">${hidden === 1 ? '1 feature is' : hidden + ' features are'} hidden because you said you can\u2019t use them. <button class="btn btn-link btn-sm" type="button" data-action="access-open">Change what I can use</button></p>` : ''}
+          <ul class="master-list" aria-labelledby="trk-h">${master.rows.map((r) => { return html`<li><button class="mtile c-${r.pathway.color} ${r.master ? 'is-master' : ''}" type="button" data-action="trk-open" data-path="${r.pathway.id}" aria-expanded="false" aria-controls="trk-detail"><span class="m-ic" aria-hidden="true">${FD.icon(r.master ? 'crown' : r.pathway.icon || 'sparkle', { size: 20 })}</span><span class="m-name">${r.pathway.name}</span>${ui.nbar(r.have, r.mastered, r.total, r.pathway.color)}<span class="m-nums"><span class="sr-only">${r.have} of ${r.total} features collected, ${r.mastered} of ${r.total} mastered.</span><span aria-hidden="true"><strong>${r.have}/${r.total}</strong> collected<span class="m-sep"></span><strong>${r.mastered}/${r.total}</strong> mastered</span></span></button></li>`; })}
+            ${offPaths.map((pw) => html`<li><div class="mtile mtile-off c-${pw.color}"><span class="m-ic" aria-hidden="true">${FD.icon('lock', { size: 20 })}</span><span class="m-name">${pw.name}</span><span class="m-nums">Not available to you</span></div></li>`)}</ul>
           <div class="trk-detail" id="trk-detail" role="region" aria-labelledby="trk-detail-h" hidden></div>
         </section>
         <div class="book-bar"><form class="book-filters" role="search" aria-label="Filter the Feature Library">
@@ -245,7 +251,7 @@
         });
       }
       grid.addEventListener('click', (e) => { const b = e.target.closest('[data-fid]'); if (b) detail(lib.byId[b.dataset.fid]); });
-      if (ctx.params.id && lib.byId[ctx.params.id]) detail(lib.byId[ctx.params.id]);
+      if (ctx.params.id && lib.byId[ctx.params.id] && FD.access.featureOk(ctx.params.id)) detail(lib.byId[ctx.params.id]);
       return () => { if (tlObs) tlObs.disconnect(); };
     }
   };

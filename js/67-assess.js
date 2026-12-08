@@ -7,18 +7,21 @@
             what was ticked before stays ticked and greyed, and a group ticked before can be picked for another look, which is `again`: it stays in their experiences and counts as a topic to revisit), the same
             question worded "Do you want to relook at any specific Copilot experiences again?" when every group was ticked before, or, for a player who has finished every learning pathway, "Do you want to look back
             at any Copilot learning pathways?" (each pathway is a choice, and it asks more of its questions).
-     self   how they use Copilot at the moment. Only when the experiences do not already say it: a FIRST check-in whose player ticks "I haven't used Copilot yet", and a LATER check-in of a player who is still on the
-            first stage (the experiences question is not asked then). Never both of them for anyone else. Five steps, from "I haven't really used Copilot yet" to "I'm starting to build on Copilot": the
-            first variant offers only the two at the low end, the later one all five with the answer last time already chosen. Each has a `cap` (ceiling) and a `start` (the stage the questions begin at,
-            so a higher answer starts higher); an old answer (a to e) reads as the one that replaced it (`into`).
-     goals  what they want most from it: ONLY in the player's first check-in (never more than `maxOffered` are shown, see goalsFor). Later check-ins keep the goals chosen then.
+     self   how they use Copilot at the moment: ONLY in a FIRST check-in whose player ticks "I haven't used Copilot yet" (the experiences already say it for everyone else). Two answers, "I haven't really used
+          Copilot yet" and "I've tried Copilot a few times", each with a `cap` (ceiling) and a `start` (the stage the questions begin at). The answers of earlier versions (s3 to s5, a to e) read as the
+          one that replaced them (`into`). A LATER check-in never asks it: it is a test of the pathway the player is on and of whether they are ready for the next.
+   access what they can use at work (FD.access, js/21-access.js): ONLY in a FIRST check-in, after the experiences (and `self`), before the goals. One short screen of the access options, all ticked to start with (or exactly what the player already set), plus "I'm not sure, show me everything". What the
+          experiences imply can only add to it, never narrow it. The answer is applied (FD.access.set) the moment it is given, and everything after it (the ladder, the look back, the packs) leaves out
+          what the player cannot use: a pathway that is closed is never asked about, never needed to finish, and never where they are placed, and a question about a feature they cannot use is never asked.
+   goals  what they want most from it: ONLY in the player's first check-in (never more than `maxOffered` are shown, see goalsFor). Later check-ins keep the goals chosen then.
      then scenarios from the bank, as many as it takes, and none about the stages for someone who is just getting started. Whoever's work switches on the IT pathway is also asked a few about
      Governance & Security, whatever the cap: how they did is its own result, and it never moves the stage. A player who has finished every learning pathway ("done": see isDone) is asked the HARDER questions of
      the bank (the ones marked `hard`), and a few more about every pathway they chose to look back at.
    The experiences (or how they use Copilot) set a ceiling, the "cap": a group has a gate (the stage it is evidence of having done), a player can be placed one stage past the highest gate they
    have shown, and each way of using Copilot has a cap of its own (when it is the one asked, it is the cap). Correct answers can never lift a player above it. Whoever cannot move (the cap is where they already are)
    is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with two or three questions about that stage and passed or failed, and the player is placed one stage past the highest stage
-   they pass, never past the cap. The first check-in starts a stage under the cap and moves up or down. A later one starts a stage under the player's own (the test of their own stage and the one below it) and moves up.
+   they pass, never past the cap. The first check-in starts a stage under the cap and moves up or down. A later one starts a stage under the player's own (the test of their own stage and the one below it) and moves up;
+   its cap is never under the stage after the player's own (so passing the questions of their own pathway places them on the next: they are ready to move on), and goes higher when they tick new experiences.
    THE STAGE NEVER GOES DOWN: the stage that is saved is the better of the earlier one and the result, and so is the Governance & Security level. What a question that was missed shows on a pathway that is below the
    stage (or the level that is kept) becomes a "Touch up" pack instead of a lower stage. Everything is worked out again from the list of answers, so a half-finished check-in can go Back and carry on, and the same
    answers always give the same next question.
@@ -34,6 +37,7 @@
   const MAX_AGE = 14 * 24 * 3600 * 1000;     /* a check-in left alone for two weeks is let go */
   const LETTERS = 'abcdefghijkl';            /* a scenario's options are a, b, c... in the order they are written in the bank */
   const NONE = 'none';                       /* the choice that stands for no experience */
+  const ALL = 'notsure';                     /* the choice of the access question that ticks everything */
   const r2 = (n) => Math.round(n * 100) / 100;
   const uniq = (list) => Array.from(new Set(list));
   const idList = (v, n) => (Array.isArray(v) ? uniq(v.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x))).slice(0, n || 80) : []);
@@ -52,11 +56,39 @@
   const optName = (o) => (o.f && FD.lib && FD.lib.byId && FD.lib.byId[o.f] ? FD.lib.byId[o.f].name : o.t || o.f || '');
 
   /* ---------- the stages, the work and the experiences ---------- */
-  const stageList = () => (FD.lib && FD.lib.stages) || [];
+  /* the full list of stages, whatever the player can use (FD.lib.stages holds only the open ones, once FD.access has applied): the numbers in the bank and in a saved check-in count from the full list */
+  const stageList = () => (FD.lib && (FD.lib.allStages || FD.lib.stages)) || [];
   const lastStage = () => Math.max(0, stageList().length - 1);
   const stageName = (i) => (stageList()[i] ? stageList()[i].name : 'Copilot');
   const stageId = (i) => (stageList()[i] ? stageList()[i].id : '');
   const pathOf = (id) => (FD.lib && FD.lib.pathById && FD.lib.pathById[id]) || { id, name: 'Copilot', color: 'blue', icon: 'sparkle', blurb: '' };
+  /* what the player can use (FD.access, js/21-access.js): with no FD.access nothing is hidden. Re-read every time (a player can change it in the Feature Library), and the check-in's own
+     answer to `access` is applied (FD.access.set) the moment it is given, so the rest of that check-in already leaves out what the player said they cannot use. */
+  const acc = () => (FD.access && typeof FD.access.featureOk === 'function' && typeof FD.access.pathwayOk === 'function' ? FD.access : null);
+  const featOk = (id) => { const a = acc(); return !a || a.featureOk(id) !== false; };
+  const pathOk = (p) => { const a = acc(); return !a || a.pathwayOk(p) !== false; };
+  const accessKey = () => { const a = acc(); try { return a ? String(typeof a.get === 'function' ? a.get() : '') : ''; } catch (e) { return ''; } };
+  /* the options of a question that can be shown: a "which feature" option for a feature the player cannot use is left out (the others keep their letters, so the marking is the same) */
+  const shown = (q) => q.o.map((o, i) => (!o.f || featOk(o.f) ? i : -1)).filter((i) => i >= 0);
+  /* whether a question can be asked: none of its features is hidden, and a "which feature" question still has the best answer and at least two others */
+  const qOk = (q) => (q.f || []).every(featOk) && (!q.feat || shown(q).length >= 3);
+  /* the stages (by number) the player can be tested on: the pathway is open to them and at least `ladder.min` of its questions can be asked. Worked out once for each state of the access. */
+  const openStages = () => {
+    const key = accessKey() + '|' + bank().length + '|' + stageList().length + '|' + ((FD.lib && (FD.lib.allFeatures || FD.lib.features)) || []).length;
+    if (!openStages.m || openStages.k !== key) {
+      const min = cfg().ladder.min;
+      openStages.m = stageList().map((s, i) => pathOk(s.id) && bank().filter((q) => q.st === i && qOk(q)).length >= min);
+      if (!openStages.m.some(Boolean)) openStages.m[0] = true;
+      openStages.k = key;
+    }
+    return openStages.m;
+  };
+  const stOk = (i) => !!openStages()[i];
+  /* the highest stage the player can be placed on (the last pathway when everything is open), and the next / one stage they can be tested on after or before a stage (-1 when there is none) */
+  const lastOk = () => { const m = openStages(); for (let i = m.length - 1; i >= 0; i--) if (m[i]) return i; return 0; };
+  const nextOk = (i) => { const m = openStages(); for (let k = i + 1; k < m.length; k++) if (m[k]) return k; return -1; };
+  const prevOk = (i) => { const m = openStages(); for (let k = i - 1; k >= 0; k--) if (m[k]) return k; return -1; };
+  const govOk = () => pathOk('it');
   /* the types of work as one description (FD.work.of, in js/45-pathway.js), whatever is in the list: it works for none at all */
   const workOf = (ids) => FD.work.of(Array.isArray(ids) ? ids : []);
   /* a list of experiences, moved over to the ones that replaced the ids an earlier version had (`moved` in the config), each once */
@@ -69,29 +101,34 @@
   /* the highest gate among the experiences ticked (-1 when none has one) */
   const gateOf = (ids) => ids.reduce((g, id) => { const e = expOf(id); return e && e.gate != null && e.gate > g ? e.gate : g; }, -1);
   /* the stage the experiences allow: with none that count they stay at the start, and otherwise one past the highest gate shown */
-  const capOfExp = (ids) => { const g = gateOf(ids); return g < 0 ? 0 : Math.min(lastStage(), g + 1); };
+  const capOfExp = (ids) => { const g = gateOf(ids); return g < 0 ? 0 : Math.min(lastOk(), g + 1); };
   const capOf = (exp, self) => Math.min(capOfExp(exp || []), (selfOf(self) || { cap: lastStage() }).cap);
   /* the groups offered as choices (not the legacy experiences of the earlier list, and not the "look back" entries) */
   const groupList = () => cfg().exp.filter((e) => !e.legacy && !e.look);
+  /* the groups a LATER check-in offers: not the ones whose pathway the player cannot use (a first check-in offers all of them: it asks the experiences before what the player can use) */
+  const groupsOpen = () => groupList().filter((e) => e.gate == null || stOk(Math.min(e.gate, lastStage())));
+  const groupsFor = (first) => (first ? groupList() : groupsOpen());
   /* the groups an earlier check-in already covered: a group is ticked when its own id was saved, or a legacy experience that goes into it was ("any", not "all": having met one thing of a group is enough
      to count the group as met, so a player is never asked again about what they said they have used) */
   const coveredOf = (exp) => groupList().filter((e) => exp.includes(e.id) || cfg().exp.some((l) => l.legacy && exp.includes(l.id) && (l.into || []).includes(e.id))).map((e) => e.id);
-  /* the pathways a player who has finished them all can choose to look back at (the five stages, and Governance & Security when their work switches it on), as their `look` entries of the config */
-  const lookList = (itOn) => stageList().map((s) => s.id).concat(itOn ? ['it'] : []).map((p) => cfg().exp.find((e) => e.look === p)).filter(Boolean);
+  /* the pathways a player who has finished them all can choose to look back at (the stages they can use, and Governance & Security when their work switches it on and it is open to them), as their `look` entries of the config */
+  const lookList = (itOn) => stageList().map((s, i) => (stOk(i) ? s.id : '')).filter(Boolean).concat(itOn && govOk() ? ['it'] : []).map((p) => cfg().exp.find((e) => e.look === p)).filter(Boolean);
   const stOfPath = (p) => (p === 'it' ? 'it' : stageList().findIndex((s) => s.id === p));
   const itLv = (t) => (t && t.n > 0 && FD.pathway && FD.pathway.itLevel ? FD.pathway.itLevel(t) : 0);
-  /* whether the player has finished every learning pathway: they were placed on the last stage, they got the questions of that stage right (on average, at the pass mark, in the check-in that put them there or the
+  /* whether the player has finished every learning pathway they can use: they were placed on the last of them, they got the questions of that stage right (on average, at the pass mark, in the check-in that put them there or the
      last one), and, when their work switches on Governance & Security, they are Confident there. Such a player is asked the harder questions, and is offered a look back at the pathways. */
   function isDone(b, itOn) {
-    if (!b || b.stage < lastStage() || !Array.isArray(b.res)) return false;
-    const L = cfg().ladder, rows = b.res.filter((r) => { const q = bankMap()[r.id]; return q && q.st === lastStage(); });
+    const end = lastOk();
+    if (!b || b.stage < end || !Array.isArray(b.res)) return false;
+    const L = cfg().ladder, rows = b.res.filter((r) => { const q = bankMap()[r.id]; return q && q.st === end; });
     if (rows.length < L.min || rows.reduce((s, r) => s + r.s, 0) / rows.length < L.pass) return false;
     return !itOn || itLv(b.it) >= 3;
   }
-  /* the highest stage worth testing: one under the cap, since passing it is what earns the cap. A later check-in always tests the player's own stage (to confirm it), so it never has less than that.
+  /* the highest stage worth testing: one under the cap, since passing it is what earns the cap, and one the player can use. A later check-in always tests the player's own stage (to confirm it), so it never has less than that.
      null: nothing to test (a first check-in capped at the start). */
   function topOf(cap, floor, first) {
-    const top = Math.min(cap - 1, lastStage() - 1);
+    let top = Math.min(cap - 1, lastOk() - 1);
+    while (top >= 0 && !stOk(top)) top--;
     return first ? (top >= 0 ? top : null) : Math.max(floor, top);
   }
   /* where a goal that an earlier version offered went (`movedGoals` in the config), so an old saved tick is kept on the goal that replaced it */
@@ -116,35 +153,44 @@
   /* what a question looks like: the wording, whether it is one choice or several, and the options (in the order they are written, before they are shuffled). In a later check-in a group that an earlier
      check-in already had is marked `prev` (the screen shows it ticked and greyed, and offers it separately for another look: an answer that holds a `prev` id asks for another look at it, which is the same data as ever).
      When every group is `prev` the question is about that alone (`again`: "Do you want to relook at any specific Copilot experiences again?"). For a player who has finished every learning pathway the options are
-     the pathways themselves (`paths`: "Do you want to look back at any Copilot learning pathways?"). The question about how they use Copilot has `prev`, the answer last time, when it is one of the options. */
+     the pathways themselves (`paths`: "Do you want to look back at any Copilot learning pathways?"). The question about what they can use at work (`access`, the first check-in only) lists FD.access.OPTIONS and a
+     "not sure" choice that ticks them all; `dflt` is what is ticked when it opens: exactly what is already saved, or everything when the player has never chosen. */
   function spec(qid, S) {
     const A = cfg();
+    if (qid === 'access') {
+      const AC = FD.access, all = AC.OPTIONS.map((o) => o.id);
+      const set = typeof AC.isSet === 'function' && AC.isSet() && typeof AC.get === 'function';
+      /* everything is ticked to start with (the player unticks what they cannot use); what they already set is shown exactly as they set it; what the experiences imply can only add to it, never narrow it */
+      let dflt = set ? AC.get() : all.concat(typeof AC.get === 'function' ? AC.get() : [], typeof AC.suggest === 'function' ? AC.suggest(S.exp.slice()) || [] : []);
+      dflt = uniq(dflt).filter((id) => all.includes(id));
+      if (!dflt.length) dflt = all.slice();
+      const opts = AC.OPTIONS.map((o) => ({ id: o.id, name: o.label, text: o.desc || '', exclusive: false }));
+      opts.push({ id: ALL, name: A.ask.access.none, text: '', exclusive: false });
+      return { kind: 'profile', topic: 'about', q: A.ask.access.q, hint: A.ask.access.hint, sentences: false, type: 'multi', opts, access: true, dflt };
+    }
     if (qid === 'exp' || qid === 'self' || qid === 'goals') {
       if (qid === 'exp' && S.done) {
         const opts = lookList(S.itOn).map((e) => ({ id: e.id, name: pathOf(e.look).name, text: pathOf(e.look).blurb || '', exclusive: false, prev: false }));
         opts.push({ id: NONE, name: A.none.paths, text: '', exclusive: true, prev: false });
         return { kind: 'profile', topic: 'about', q: A.ask.expPaths.q, hint: A.ask.expPaths.hint, sentences: false, type: 'multi', opts, again: false, paths: true };
       }
-      const all = qid === 'exp' && !S.first && groupList().every((e) => S.covered.includes(e.id)), t = A.ask[qid === 'exp' ? (S.first ? 'exp' : all ? 'expAgain' : 'expNew') : qid];
+      const groups = groupsFor(S.first), all = qid === 'exp' && !S.first && groups.every((e) => S.covered.includes(e.id)), t = A.ask[qid === 'exp' ? (S.first ? 'exp' : all ? 'expAgain' : 'expNew') : qid];
       const base = { kind: 'profile', topic: 'about', q: t.q, hint: qid === 'exp' && !S.first && !all && !S.prevExp.length && t.hintFresh ? t.hintFresh : t.hint, sentences: qid !== 'exp' };
       if (qid === 'exp') {
-        const opts = groupList().map((e) => ({ id: e.id, name: e.name, text: e.blurb || '', exclusive: false, prev: !S.first && S.covered.includes(e.id) }));
+        const opts = groups.map((e) => ({ id: e.id, name: e.name, text: e.blurb || '', exclusive: false, prev: !S.first && S.covered.includes(e.id) }));
         opts.push({ id: NONE, name: S.first ? A.none.first : all ? A.none.again : A.none.later, text: '', exclusive: true, prev: false });
         return Object.assign(base, { type: 'multi', opts, again: all });
       }
-      if (qid === 'self') {
-        const list = A.self.filter((o) => !o.legacy && (!S.first || o.first)), prev = list.some((o) => o.id === S.prevSelf) ? S.prevSelf : '';
-        return Object.assign(base, { type: 'single', prev, hint: prev && t.hintPrev ? `${t.hint} ${t.hintPrev}` : S.first && t.hintFirst ? t.hintFirst : t.hint, opts: list.map((o) => ({ id: o.id, name: o.name, text: '', exclusive: false, last: o.id === prev })) });
-      }
+      if (qid === 'self') return Object.assign(base, { type: 'single', opts: A.self.filter((o) => !o.legacy).map((o) => ({ id: o.id, name: o.name, text: '', exclusive: false })) });
       return Object.assign(base, { type: 'multi', optional: true, max: A.maxGoals, opts: goalsFor(S).map((g) => ({ id: g.id, name: g.name, text: '', exclusive: false })) });
     }
     const q = bankMap()[qid];
     if (!q) return null;
-    const which = !!q.feat;
+    const which = !!q.feat, keep = shown(q);
     return {
       kind: 'scenario', topic: which ? 'feature' : 'scenario', sentences: !which, type: q.kind, q: q.q, skill: q.sk,
       hint: which ? 'Choose the feature that fits best (they\u2019re the ones you\u2019ll meet in the games).' : q.kind === 'multi' ? 'Choose all that apply.' : 'Choose the best answer.',
-      opts: q.o.map((o, i) => ({ id: LETTERS[i], name: optName(o), text: '', exclusive: false }))
+      opts: q.o.map((o, i) => ({ id: LETTERS[i], name: optName(o), text: '', exclusive: false })).filter((o, i) => keep.includes(i))
     };
   }
   /* '' when the choice is allowed, otherwise why not */
@@ -177,13 +223,13 @@
 
   /* ---------- where the player is: the state worked out from the answers ---------- */
   function newState(run) {
-    const b = run.base, work = workOf(run.work), itOn = work.pathway === 'it', done = isDone(b, itOn), beginner = !!b && !done && b.stage === 0;
+    const b = run.base, work = workOf(run.work), itOn = work.pathway === 'it' && govOk(), done = isDone(b, itOn);
     return {
-      first: !b, done, beginner, work: work.ids.slice(), itOn,
-      prevStage: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], covered: b ? coveredOf(b.exp) : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, prevSelf: b ? selfNorm(b.self) : '', prevIt: b ? b.it : null,
-      allPrev: !!b && groupList().every((e) => coveredOf(b.exp).includes(e.id)),
-      /* where it starts: the experiences (a first check-in, and a later one of anyone further on), or how they use Copilot (a later one of a player still at the first stage) */
-      step: beginner ? 'self' : 'exp', exp: b ? b.exp.slice() : [], newExp: [], again: [], capExp: b ? capOfExp(b.exp) : 0, self: '', selfCap: lastStage(), selfStart: null, cap: 0, floor: 0, goals: b ? b.goals.slice() : [],
+      first: !b, done, work: work.ids.slice(), itOn,
+      prevStage: b ? Math.min(b.stage, lastOk()) : 0, prevRaw: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], covered: b ? coveredOf(b.exp) : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, prevSelf: b ? selfNorm(b.self) : '', prevIt: b ? b.it : null,
+      allPrev: !!b && groupsOpen().every((e) => coveredOf(b.exp).includes(e.id)),
+      /* where it starts: the experiences, for everyone (a later check-in never asks how they use Copilot or what they can use) */
+      step: 'exp', exp: b ? b.exp.slice() : [], newExp: [], again: [], capExp: b ? capOfExp(b.exp) : 0, self: '', selfCap: lastStage(), selfStart: null, access: null, cap: 0, floor: 0, goals: b ? b.goals.slice() : [],
       back: [], backN: {}, lad: null, it: null, asked: [], log: [], valid: 0
     };
   }
@@ -203,7 +249,10 @@
     S.back = S.done ? uniq(S.again.map((id) => (expOf(id) || {}).look).filter(Boolean)) : [];
     const top = topOf(S.cap, S.floor, S.first);
     if ((selfOf(S.self) || {}).skip || top == null) return;
-    S.lad = { lo: S.first ? S.floor : Math.max(0, S.floor - 1), top, cur: S.selfStart != null ? clamp(S.selfStart, S.floor, top) : S.first ? clamp(top - 1, S.floor, top) : S.floor, tally: {}, res: {} };
+    /* a stage the player cannot be tested on (closed pathway, too few questions) is never where the questions start or end */
+    const fix = (x) => (stOk(x) ? x : prevOk(x) >= S.floor ? prevOk(x) : nextOk(x) >= 0 && nextOk(x) <= top ? nextOk(x) : top);
+    const lo = S.first ? S.floor : prevOk(S.floor) >= 0 ? prevOk(S.floor) : S.floor;
+    S.lad = { lo, top, cur: fix(S.selfStart != null ? clamp(S.selfStart, S.floor, top) : S.first ? clamp(top - 1, S.floor, top) : S.floor), tally: {}, res: {} };
   }
   /* the next pathway a player looking back asked about that still has questions to ask (`ladder.back` of each, after the ladder and the IT ones) */
   const backNext = (S) => S.back.find((p) => (S.backN[p] || 0) < cfg().ladder.back && bank().some((q) => q.st === stOfPath(p) && !S.asked.includes(q.id))) || null;
@@ -227,15 +276,15 @@
     if (!v && S.log.filter((x) => x.st !== 'it').length >= L.limit) v = avg >= L.settle ? 'pass' : 'fail';
     if (!v) return;
     lad.res[q.st] = v;
-    if (v === 'pass') lad.cur = q.st + 1 <= lad.top && lad.res[q.st + 1] == null ? q.st + 1 : null;
-    else lad.cur = q.st - 1 >= lad.lo && lad.res[q.st - 1] == null ? q.st - 1 : null;
+    if (v === 'pass') { const n = nextOk(q.st); lad.cur = n >= 0 && n <= lad.top && lad.res[n] == null ? n : null; }
+    else { const p = prevOk(q.st); lad.cur = p >= 0 && p >= lad.lo && lad.res[p] == null ? p : null; }
   }
   const more = (S) => !!((S.lad && S.lad.cur != null) || (S.it && !S.it.done) || backNext(S));
   /* the stage the answers place the player on: one past the highest stage passed, never under where they start nor over the cap (the stage that is saved is never under the earlier one either: see result) */
   function placement(S) {
     let passed = -1;
     if (S.lad) Object.keys(S.lad.res).forEach((k) => { if (S.lad.res[k] === 'pass') passed = Math.max(passed, +k); });
-    return clamp(passed < 0 ? S.floor : passed + 1, S.floor, S.cap);
+    return clamp(passed < 0 ? S.floor : nextOk(passed) >= 0 ? nextOk(passed) : lastOk(), S.floor, Math.min(S.cap, Math.max(S.floor, lastOk())));
   }
 
   /* ---------- picking the next scenario ---------- */
@@ -257,7 +306,7 @@
       const cands = [];
       let top = 0;
       bank().forEach((q) => {
-        if (q.st !== st || !!q.hard !== hard || S.asked.includes(q.id) || (!again0 && S.prevAsked.includes(q.id))) return;
+        if (q.st !== st || !!q.hard !== hard || S.asked.includes(q.id) || (!again0 && S.prevAsked.includes(q.id)) || !qOk(q)) return;
         let w = Math.pow(0.5, seen[q.sk] || 0);
         if (q.sk === prevSkill) w *= 0.3;
         if (want.has(q.sk)) w *= 1.4;
@@ -279,14 +328,16 @@
   function planNext(S, run) {
     if (S.step === 'exp') return 'exp';
     if (S.step === 'self') return 'self';
+    if (S.step === 'access') return 'access';
     if (S.step === 'goals') return 'goals';
     if (S.lad && S.lad.cur != null) return pickQ(S, run, S.lad.cur);
     if (S.it && !S.it.done) return pickQ(S, run, 'it');
     const p = backNext(S);
     return p ? pickQ(S, run, stOfPath(p)) : null;
   }
-  /* where the questions about the player lead: a first check-in goes on to what they want most (the only check-in that asks it), a later one straight to the scenarios */
-  function afterAbout(S) { if (S.first) S.step = 'goals'; else startLadder(S); }
+  /* where the questions about the player lead: a first check-in goes on to what they can use at work (when FD.access is there), then to what they want most (goals: the only check-in that asks either), a later one straight to the scenarios */
+  const accessOn = () => !!(FD.access && Array.isArray(FD.access.OPTIONS) && FD.access.OPTIONS.length);
+  function afterAbout(S) { if (S.first) S.step = accessOn() ? 'access' : 'goals'; else startLadder(S); }
   /* take one answer in */
   function apply(S, a, qid) {
     const sp = spec(qid, S);
@@ -297,7 +348,7 @@
       /* a player who has finished every pathway: what they chose to look back at is asked about more, and is kept as `again` (the pathways' own entries of the experiences) */
       S.again = ids.filter((x) => x !== NONE);
       S.exp = uniq(S.prevExp.concat(S.again));
-      S.capExp = lastStage(); S.cap = lastStage(); S.floor = Math.min(S.prevStage, S.cap);
+      S.capExp = lastOk(); S.cap = lastOk(); S.floor = Math.min(S.prevStage, S.cap);
       startLadder(S);
     } else if (qid === 'exp') {
       /* a group covered by an earlier check-in that is ticked again asks for another look at it; a group that is not covered yet is new */
@@ -306,13 +357,21 @@
       S.exp = uniq(S.prevExp.concat(S.newExp, S.again));
       S.capExp = capOfExp(S.exp);
       if (S.first && !S.newExp.length) S.step = 'self';
-      else { S.cap = S.capExp; S.floor = S.first ? 0 : Math.min(S.prevStage, S.cap); afterAbout(S); }
+      else {
+        /* a later check-in always tests the player's own stage, and lets passing it place them on the next (they are ready to move on); what they have newly tried can lift the cap higher still */
+        S.cap = S.first ? S.capExp : Math.max(S.capExp, Math.min(lastOk(), S.prevStage + 1));
+        S.floor = S.first ? 0 : Math.min(S.prevStage, S.cap);
+        afterAbout(S);
+      }
     } else if (qid === 'self') {
       S.self = ids[0];
-      S.selfCap = selfOf(S.self).cap; S.selfStart = selfOf(S.self).start;
+      S.selfCap = Math.min(selfOf(S.self).cap, lastOk()); S.selfStart = selfOf(S.self).start;
       S.cap = S.selfCap;
-      S.floor = S.first ? 0 : Math.min(S.prevStage, S.cap);
+      S.floor = 0;
       afterAbout(S);
+    } else if (qid === 'access') {
+      S.access = ids.includes(ALL) ? FD.access.OPTIONS.map((o) => o.id) : ids.slice();
+      S.step = 'goals';
     } else if (qid === 'goals') {
       S.goals = ids.slice();
       startLadder(S);
@@ -335,11 +394,12 @@
      two or three questions each (one stage when there is room for only one). */
   function estLeft(S) {
     const L = cfg().ladder, back = S.back.reduce((s, p) => s + Math.max(0, L.back - (S.backN[p] || 0)), 0);
-    let left = S.first ? (S.step === 'exp' || S.step === 'self' ? 2 : S.step === 'goals' ? 1 : 0) : (S.step === 'exp' || S.step === 'self' ? 1 : 0);
+    const ac = S.first && accessOn() ? 1 : 0;
+    let left = S.first ? (S.step === 'exp' || S.step === 'self' ? 2 + ac : S.step === 'access' ? 2 : S.step === 'goals' ? 1 : 0) : (S.step === 'exp' ? 1 : 0);
     if (S.step !== 'ladder') {
       let cap = S.cap, floor = S.floor;
-      if (S.step === 'exp') { cap = S.first || S.done ? lastStage() : S.capExp; floor = S.first ? 0 : S.prevStage; } else if (S.step === 'self') { cap = S.first ? Math.min(2, lastStage()) : lastStage(); floor = S.first ? 0 : Math.min(S.prevStage, cap); }
-      const top = topOf(cap, floor, S.first), tested = top != null && !(S.step === 'goals' && (selfOf(S.self) || {}).skip);
+      if (S.step === 'exp') { cap = S.first || S.done ? lastOk() : Math.max(S.capExp, Math.min(lastOk(), S.prevStage + 1)); floor = S.first ? 0 : S.prevStage; } else if (S.step === 'self') { cap = Math.min(2, lastOk()); floor = 0; }
+      const top = topOf(cap, floor, S.first), tested = top != null && !((S.step === 'goals' || S.step === 'access') && (selfOf(S.self) || {}).skip);
       left += (tested ? Math.round(Math.min(2, top - floor + 1) * 2.3) : 0) + (S.itOn ? 2 : 0) + (S.done && S.step === 'exp' ? 2 : 0);
       return left;
     }
@@ -354,7 +414,7 @@
   }
   /* whether the question being asked now is the last one, whatever is answered */
   function isLast(S, qid) {
-    if (S.step === 'exp' || S.step === 'self') return false;
+    if (S.step === 'exp' || S.step === 'self' || S.step === 'access') return false;
     if (S.step === 'goals') { const T = clone(S); startLadder(T); return !more(T); }
     const q = bankMap()[qid];
     return !!q && [0, 0.5, 1].every((sc) => { const T = clone(S); scoreIn(T, q, sc, 0); return !more(T); });
@@ -418,9 +478,8 @@
     if (!run.cur || run.cur.id !== qid || !samePerm(run.cur.order, ids)) run.cur = { id: qid, order: sp.kind === 'scenario' ? shuffle(ids, seeded(run.id + ':o:' + qid)) : ids };
     const byOpt = {}; sp.opts.forEach((o) => { byOpt[o.id] = o; });
     if (run.pre && run.pre.id !== qid) run.pre = null;
-    /* pick: what is chosen when the question opens. The answer given in this run when the player came back to it, otherwise (how they use Copilot, in a later check-in) the answer from the last check-in, which they can keep or change; the hint only says it is already chosen when that is so */
-    const mine = run.pre && run.pre.id === qid, pick = mine ? run.pre.v.slice() : sp.prev ? [sp.prev] : [];
-    if (mine && sp.prev) sp.hint = cfg().ask.self.hint;
+    /* pick: what is chosen when the question opens. The answer given in this run when the player came back to it, otherwise what the question ticks first (the access question: what they can most likely use) */
+    const mine = run.pre && run.pre.id === qid, pick = mine ? run.pre.v.slice() : (sp.dflt || []).slice();
     return Object.assign({}, sp, { id: qid, pick, n: S.valid + 1, progress: r2(S.valid / (S.valid + estLeft(S))), last: isLast(S, qid), first: S.first, opts: run.cur.order.map((id) => byOpt[id]), pre: run.pre });
   }
   /* ids: the options chosen (their ids). unsure: "I'm not sure", for a scenario. Returns { ok: true } or { error } ('none': nothing chosen, 'many', 'exclusive', 'bad'). */
@@ -432,7 +491,22 @@
     const err = unsure ? '' : check(d, a.v);
     if (err) return { error: err };
     run.ans.push(a); run.cur = null; run.pre = null;
+    /* what the player said they can use takes effect at once, so the questions that follow leave out what they cannot use (the check-in finishing does not have to be waited for) */
+    if (d.id === 'access') applyAccess(accessIds(a.v));
     return { ok: true };
+  }
+  /* the access ids an answer to the access question stands for ("not sure" is all of them) */
+  const accessIds = (v) => (!accessOn() ? [] : v.includes(ALL) ? FD.access.OPTIONS.map((o) => o.id) : v.filter((x) => FD.access.OPTIONS.some((o) => o.id === x)));
+  const applyAccess = (ids) => {
+    if (!accessOn() || !ids.length || typeof FD.access.set !== 'function') return;
+    let same = false;
+    try { same = typeof FD.access.isSet === 'function' && FD.access.isSet() && typeof FD.access.get === 'function' && String(FD.access.get().slice().sort()) === String(ids.slice().sort()); } catch (e) { same = false; }
+    if (!same) FD.access.set(ids, 'checkin');
+  };
+  /* what the first check-in's answer to the access question was (the ids), or null when it was not asked or is not answered yet */
+  function accessOf(run) {
+    const a = run && Array.isArray(run.ans) ? run.ans.find((x) => x.id === 'access') : null;
+    return a && fold(run).access ? accessIds(a.v) : null;
   }
   /* take the last answer back (it is shown again with what was chosen) */
   function back(run) {
@@ -468,7 +542,7 @@
     if (S.done) out.push('You\u2019ve finished every learning pathway, so the questions were a step harder this time.');
     else if (!S.first) out.push(stage > S.prevStage ? `You\u2019ve moved up from ${stageName(S.prevStage)} to ${stageName(stage)}.` : `You\u2019re staying on ${stageName(stage)} for now.`);
     const say = (e) => e.say || e.name, rank = (list) => list.sort((x, y) => (y.gate == null ? -1 : y.gate) - (x.gate == null ? -1 : x.gate));
-    if (!S.beginner && !S.done) {
+    if (!S.done) {
       const some = rank((S.first ? S.exp : S.newExp).map(expOf).filter(Boolean)), n = some.length;
       if (n) {
         const tried = S.first ? 'You\u2019ve tried' : 'Since your last check-in you\u2019ve tried';
@@ -478,9 +552,9 @@
     /* what they asked for another look at: a group (it keeps their stage, but it is a topic to go back to: the questions and packs lean towards it) or, for a player who has finished every pathway, a pathway */
     const again = rank(S.again.map(expOf).filter(Boolean)), aname = (e) => (e.look ? pathOf(e.look).name : say(e));
     if (again.length) out.push(again.length <= 3 ? `You wanted another look at ${names(again.map(aname))}.` : `You wanted another look at ${plural(again.length, S.done ? 'learning pathway' : 'Copilot experience')}, including ${names(again.slice(0, 3).map(aname))}.`);
-    /* what holds the player on this stage: a group of experiences they have not had yet (when that is what set their cap), or the way they say they use Copilot (when that is) */
-    const heldByExp = !S.self && !S.done && stage === S.cap && S.capExp < lastStage() && !!A.capNote[S.capExp];
-    const heldBySelf = !!S.self && stage === S.cap && S.selfCap < lastStage();
+    /* what holds the player on this stage: a group of experiences they have not had yet (when that is what set their cap), or the way they say they use Copilot (when that is, in a first check-in) */
+    const heldByExp = !S.self && !S.done && stage === S.cap && S.cap === S.capExp && S.capExp < lastOk() && !!A.capNote[S.capExp];
+    const heldBySelf = !!S.self && stage === S.cap && S.selfCap < lastOk();
     if (heldByExp) out.push(`${S.exp.length ? A.capNote[S.capExp] : 'You haven\u2019t used Copilot yet'}, so ${stageName(stage)} is the pathway to build on.`);
     const self = selfOf(S.self);
     if ((self || {}).skip) out.push(`You said ${saidOf(self)}, so we skipped the ${S.it && S.it.n ? 'learning pathway' : 'scenario'} questions${S.first && !heldByExp ? ` and put you on ${stageName(stage)}` : ''}.`);
@@ -495,22 +569,22 @@
     if (wanted.length && S.first) out.push(`You said you most want to ${names(wanted)}.`);
     return out;
   }
-  /* what the check-in learned (this is what FD.store.recordAssessment keeps). The stage and the Governance & Security level never go down: they are the better of the earlier one and the result. */
+  /* what the check-in learned (this is what FD.store.recordAssessment keeps). The stage and the Governance & Security level never go down: they are the better of the earlier one and the result. The earlier stage is the one as saved, never the one clamped to what the player can use now (FD.access), so turning access back on restores it; the check-in itself works with the clamped one (prevStage), and the why text names that one (seen). */
   function result(run) {
-    const S = fold(run), place = placement(S), stage = S.first ? place : Math.max(S.prevStage, place);
+    const S = fold(run), place = placement(S), seen = S.first ? place : Math.max(S.prevStage, place), stage = S.first ? place : Math.max(S.prevRaw, place);
     const now = S.it && S.it.n ? { n: S.it.n, s: r2(S.it.s), pass: !!S.it.pass } : null;
     const it = S.prevIt && itLv(S.prevIt) > itLv(now) ? { n: S.prevIt.n, s: r2(S.prevIt.s), pass: itLv(S.prevIt) >= 3 } : now;
     return {
       v: 4, at: Date.now(), stage, work: S.work.slice(), exp: S.exp.slice(), newExp: S.newExp.slice(), again: S.again.slice(), self: S.self || S.prevSelf, goals: S.goals.slice(), focus: [], cap: Math.max(S.cap, stage),
-      res: S.log.map((x) => ({ id: x.id, s: r2(x.sc), u: x.u })), asked: uniq(S.prevAsked.concat(S.asked)).slice(-60), why: whyOf(S, stage, { it }),
-      it, prev: S.first ? null : { stage: S.prevStage, at: S.prevAt }
+      res: S.log.map((x) => ({ id: x.id, s: r2(x.sc), u: x.u })), asked: uniq(S.prevAsked.concat(S.asked)).slice(-60), why: whyOf(S, seen, { it }),
+      it, prev: S.first ? null : { stage: S.prevRaw, at: S.prevAt }
     };
   }
-  /* which questions come first, and what the check-in will ask, for the screens (the intro): { first, beginner (a later check-in of a player still on the first stage: asked how they use Copilot),
-     done (has finished every pathway: asked to look back at the pathways), all (every group was ticked before: asked what to relook at), itOn } */
+  /* which questions come first, and what the check-in will ask, for the screens (the intro): { first, done (has finished every pathway: asked to look back at the pathways), all (every group was ticked
+     before: asked what to relook at), itOn, access (a first check-in that asks what the player can use at work) } */
   function flow(prev) {
     const S = newState(start(prev));
-    return { first: S.first, beginner: S.beginner, done: S.done, all: S.allPrev, itOn: S.itOn };
+    return { first: S.first, done: S.done, all: S.allPrev, itOn: S.itOn, access: S.first && accessOn() };
   }
   /* The knowledge questions the check-in asked (scenarios, choose-all-that-apply, "which feature" and the Governance & Security ones), in the order asked, for the answer review on the result screen:
      what was picked and how it was marked, with the same marks as `res` in the result so the two always agree. The questions about the player (experiences, how they use Copilot, goals) have no right
@@ -529,7 +603,7 @@
       out.push({
         n: out.length + 1, id: q.id, q: q.q, multi, which: !!q.feat, it: q.st === 'it', path: q.st === 'it' ? pathOf('it').name : stageName(q.st), u: unsure ? 1 : 0, s,
         state: unsure ? 'unsure' : s >= 1 ? 'right' : s > 0 ? 'part' : 'wrong',
-        opts: q.o.map((o, k) => ({ id: LETTERS[k], name: optName(o), f: o.f || '', ok: multi ? !!o.ok : o.s === top, picked: picks.indexOf(LETTERS[k]) >= 0 })),
+        opts: q.o.map((o, k) => ({ id: LETTERS[k], name: optName(o), f: o.f || '', ok: multi ? !!o.ok : o.s === top, picked: picks.indexOf(LETTERS[k]) >= 0 })).filter((o) => !o.f || featOk(o.f)),
         why: typeof q.why === 'string' ? q.why : '', about: feat && feat.description ? { name: feat.name, text: feat.description } : null
       });
     });
@@ -550,8 +624,8 @@
   function packs(a0) {
     const a = ensure(a0);
     if (!a || !ready()) return [];
-    const A = cfg(), lib = FD.lib, M = FD.scenarios, P = FD.prompts, work = workOf(a.work), itOn = work.pathway === 'it', end = lastStage();
-    const stage = clamp(Math.round(+a.stage) || 0, 0, end), cur = stageId(stage), nxt = stage < end ? stageId(stage + 1) : '';
+    const A = cfg(), lib = FD.lib, M = FD.scenarios, P = FD.prompts, work = workOf(a.work), itOn = work.pathway === 'it' && govOk(), end = lastOk();
+    const stage = clamp(Math.round(+a.stage) || 0, 0, end), cur = stageId(stage), nxt = nextOk(stage) >= 0 ? stageId(nextOk(stage)) : '';
     const noise = (tag, id) => seeded('mfy|' + a.at + '|' + tag + '|' + id)();
     const again = new Set(Array.isArray(a.again) ? a.again.filter((id) => a.exp.includes(id)) : []);
     const ticked = new Set(a.exp.filter((id) => !again.has(id))), want = new Set(a.goals.flatMap((g) => (byId(A.goals, g) || { paths: [] }).paths));
@@ -582,13 +656,13 @@
       const i = idx(f.pathway);
       if (looks.has(f.pathway)) return Math.max(0.6, i === stage ? 1 : 0.6);
       if (i === stage) return 1;
-      if (i === stage + 1) return 0.6;
+      if (i === nextOk(stage)) return 0.6;
       return i < stage ? (miss[f.id] ? 0.7 : 0.12) : (miss[f.id] ? 0.5 : 0.05);
     };
     const care = (f) => (work.weights && work.weights[f.pathway] != null ? work.weights[f.pathway] : 0.5), weight = (f) => 0.55 + 0.45 * care(f);
     const topics = new Set((work.apps || []).flatMap((x) => A.appTopics[x] || []).concat(work.tech >= 0.5 ? A.appTopics.tech : [], itOn ? A.appTopics.it : []));
     const fit = (f) => 1 + Math.min(0.45, 0.15 * (f.tags || []).filter((x) => topics.has(x)).length);
-    const ranked = lib.features.map((f) => { const g = gap(f); return { f, g, s: g * prox(f) * weight(f) * (want.has(f.pathway) ? 1.2 : 1) + 0.12 * noise('f', f.id) }; })
+    const ranked = lib.features.filter((f) => featOk(f.id)).map((f) => { const g = gap(f); return { f, g, s: g * prox(f) * weight(f) * (want.has(f.pathway) ? 1.2 : 1) + 0.12 * noise('f', f.id) }; })
       .sort((x, y) => y.s - x.s || (x.f.id < y.f.id ? -1 : 1));
     const used = new Set(), pick = (where, n, min, key) => { const l = ranked.filter((x) => !used.has(x.f.id) && x.g >= min && where(x)); return (key ? l.sort((x, y) => key(y) - key(x)) : l).slice(0, n); };
 
@@ -645,7 +719,7 @@
     const touch = {};
     a.res.forEach((r) => { const q = bankMap()[r.id]; if (q && typeof q.st === 'number' && q.st < stage && r.s < 0.75) touch[stageId(q.st)] = (touch[stageId(q.st)] || 0) + 1 - r.s; });
     if (itOn && itSlip(a.res.filter((r) => (bankMap()[r.id] || {}).st === 'it').map((r) => r.s), a.it)) touch.it = 1;
-    const order = stageList().map((s) => s.id).concat('it'), mend = order.filter((p) => touch[p] || looks.has(p));
+    const order = stageList().map((s) => s.id).concat('it'), mend = order.filter((p) => (touch[p] || looks.has(p)) && (p === 'it' ? govOk() : pathOk(p)));
     if (mend.length) {
       const per = Math.ceil(5 / mend.length), rows = [];
       mend.forEach((p) => pick((x) => x.f.pathway === p && !rows.includes(x), per, 0, (x) => 2 * (miss[x.f.id] || 0) + x.g).forEach((x) => rows.push(x)));
@@ -679,5 +753,5 @@
     return list.map((x) => x.pack);
   }
 
-  FD.assess = { start, flow, readRun, question, answer, back, finished, answered, result, review, packs, ready, score, best, capOf, MAX_AGE, internals: { fold, planNext, spec, check, placement, topOf, capOfExp, estLeft, whyOf, goalsFor, isDone, coveredOf } };
+  FD.assess = { start, flow, readRun, question, answer, back, finished, answered, result, review, packs, ready, score, best, capOf, accessOf, lastOk, MAX_AGE, internals: { fold, planNext, spec, check, placement, topOf, capOfExp, estLeft, whyOf, goalsFor, isDone, coveredOf, qOk, stOk } };
 })();

@@ -32,6 +32,11 @@ $lib = $raw | ConvertFrom-Json
 $errors = New-Object System.Collections.Generic.List[string]
 $warns = New-Object System.Collections.Generic.List[string]
 $pathwayIds = @($lib.pathways | ForEach-Object { $_.id })
+# what a player can say they can use at work (a feature can carry needs: one of these ids). The ids live in ONE place, js\21-access.js, between its ACCESS:START and ACCESS:END markers, so they cannot drift.
+$accessSrc = Read-Text (Join-Path $PSScriptRoot '..\js\21-access.js')
+$accessBlock = [regex]::Match($accessSrc, '(?s)ACCESS:START(.*?)ACCESS:END').Groups[1].Value
+$accessIds = @([regex]::Matches($accessBlock, '(?m)^\s*\{\s*id:\s*''([a-z0-9-]+)''') | ForEach-Object { $_.Groups[1].Value })
+if (-not $accessIds.Count) { throw 'Could not read the access ids from js\21-access.js (the lines between ACCESS:START and ACCESS:END must start with { id: ...)' }
 $ids = @{}; $names = @{}; $aliasMap = @{}
 
 function L($x) { if ($null -ne $x) { $x } }
@@ -80,6 +85,9 @@ foreach ($f in $lib.features) {
   }
   foreach ($a in @(L $f.aliases)) { $key = $a.ToLower(); if ($aliasMap.ContainsKey($key) -and $aliasMap[$key] -ne $f.name) { $warns.Add("$label alias '$a' is also used by $($aliasMap[$key])") } else { $aliasMap[$key] = $f.name } }
   foreach ($r in @(L $f.related)) { if (-not ($lib.features | Where-Object { ($_.id -eq $r) -or ((Slug $_.name) -eq $r) })) { $errors.Add("$label related '$r' does not exist") } }
+  if ($f.PSObject.Properties.Name -contains 'needs') {
+    if ($f.needs -isnot [string] -or $accessIds -notcontains $f.needs) { $errors.Add("$label needs '$($f.needs)', which must be one of: $($accessIds -join ', ') (or leave needs out when anyone can use the feature)") }
+  }
 }
 if ($lib.PSObject.Properties.Name -contains 'schedule') { $warns.Add("features.json still has a 'schedule' list, which the game no longer reads. Move those dates into data\daily.json.") }
 $themeIds = @{}; $themeSlots = @{}
@@ -99,6 +107,18 @@ foreach ($t in @($lib.themes)) {
 
 Write-Host ("   {0} features" -f @($lib.features).Count)
 foreach ($pw in @($lib.pathways)) { Write-Host ("   {0,-34} {1}" -f $pw.name, @($lib.features | Where-Object { $_.pathway -eq $pw.id }).Count) }
+# access: how many features each "what can you use at work" id switches off, and whether a pathway would be empty with only the always-available features
+Write-Host '   access (the needs of each feature, from js\21-access.js):'
+foreach ($aid in $accessIds) { Write-Host ("   {0,-34} {1}" -f $aid, @($lib.features | Where-Object { $_.needs -eq $aid }).Count) }
+Write-Host ("   {0,-34} {1}" -f '(always available)', @($lib.features | Where-Object { -not $_.needs }).Count)
+$firstStages = @($lib.pathways | Where-Object { -not $_.optional } | Select-Object -First 4)
+foreach ($pw in @($lib.pathways | Where-Object { -not $_.optional })) {
+  $always = @($lib.features | Where-Object { $_.pathway -eq $pw.id -and -not $_.needs }).Count
+  if ($always -eq 0) {
+    if ($firstStages.id -contains $pw.id) { $warns.Add("pathway '$($pw.id)' has no always-available feature: a player with nothing ticked would have none of it (the first pathways should always be on)") }
+    else { Write-Host ("   note: pathway '{0}' is switched off when nothing is ticked (all of its features need something)" -f $pw.id) }
+  }
+}
 if (@($lib.pathways | Where-Object { -not $_.optional }).Count -lt 1) { $errors.Add('features.json needs at least one learning pathway without optional: true') }
 foreach ($pw in @($lib.pathways)) { if (-not @($lib.features | Where-Object { $_.pathway -eq $pw.id }).Count) { $warns.Add("pathway '$($pw.id)' has no features") } }
 $warns | ForEach-Object { Write-Host "   warn: $_" -ForegroundColor Yellow }

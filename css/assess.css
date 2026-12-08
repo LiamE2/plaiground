@@ -75,3 +75,12 @@ html[data-theme="dark"] .kt-opt.is-locked .kt-opt-line, html[data-theme="dark"] 
   .kt-opts.is-goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kt-opts.is-goals .kt-opt { padding: .45rem .8rem; gap: .65rem; }
 }
+
+/* the access question (first check-in): up to 8 options with a line each, and "I'm not sure" last. Two columns on a wide screen so it fits without scrolling; "I'm not sure" takes the whole last row */
+.kt-opts.is-access { gap: .4rem; }
+.kt-opts.is-access .kt-opt { padding: .5rem .9rem; }
+@media (min-width: 761px) {
+  .kt-opts.is-access { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kt-opts.is-access .kt-opt:last-child { grid-column: 1 / -1; }
+  .kt-opts.is-access .kt-opt { padding: .45rem .8rem; gap: .65rem; }
+}

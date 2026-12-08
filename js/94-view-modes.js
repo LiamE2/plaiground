@@ -204,7 +204,7 @@
         hunt.main = main;
         const id = kind === 'challenge' ? (unb64(ctx.params.code).startsWith('fd:') ? unb64(ctx.params.code).slice(3) : '') : ctx.params.id;
         const f = FD.lib.byId[id];
-        if (!f) { ui.toast('Hmm, I couldn\u2019t find that feature. Try Free Play instead!', { icon: 'x' }); ui.go('/free'); return; }
+        if (!f || !FD.access.featureOk(f)) { ui.toast(f ? 'That feature is hidden because you said you can\u2019t use it. Try Free Play instead!' : 'Hmm, I couldn\u2019t find that feature. Try Free Play instead!', { icon: 'x' }); ui.go('/free'); return; }
         const actions = kind === 'challenge'
           ? [{ label: 'Play today\u2019s challenge', href: '#/daily', icon: 'calendar', cls: 'btn-primary' }, { label: 'Free Play', href: '#/free', icon: 'shuffle' }]
           : [{ label: 'Free Play', href: '#/free', icon: 'shuffle', cls: 'btn-primary' }, { label: 'Feature Library', href: '#/library', icon: 'book' }];

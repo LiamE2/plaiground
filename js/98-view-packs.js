@@ -24,7 +24,8 @@
     const items = features.map((f) => ({ key: f.id, kind: 'feature', id: f.id }));
     const have = new Set(features.map((f) => f.id)), M = FD.scenarios, P = FD.prompts;
     const ready = (e) => !!e && e.ready;
-    const add = (kind, s) => items.push({ key: QK[kind] + s.id, kind, id: s.id, feature: s.feature && have.has(s.feature) ? s.feature : '' });
+    /* a question about a feature the player cannot use (see js/21-access.js) is left out of the pack */
+    const add = (kind, s) => !(s.feature && !FD.access.featureOk(s.feature)) && items.push({ key: QK[kind] + s.id, kind, id: s.id, feature: s.feature && have.has(s.feature) ? s.feature : '' });
     if (Array.isArray(def.scenarios)) {
       const seen = new Set();
       def.scenarios.map(String).forEach((id) => {
@@ -81,9 +82,9 @@
   /* a queue key back into a pack item: a feature's id is a Feature Hunt puzzle, 'match:<id>' and 'prompt:<id>' are questions */
   function reviewItem(key) {
     const kind = key.startsWith(QK.match) ? 'match' : key.startsWith(QK.prompt) ? 'prompt' : 'feature';
-    if (kind === 'feature') return FD.lib.byId[key] ? { key, kind, id: key } : null;
+    if (kind === 'feature') return FD.access.featureOk(key) ? { key, kind, id: key } : null;
     const id = key.slice(QK[kind].length), s = FD.quiz(kind).byId[id];
-    return s && FD.lib.byId[s.feature] ? { key, kind, id, feature: s.feature } : null;
+    return s && FD.access.featureOk(s.feature) ? { key, kind, id, feature: s.feature } : null;
   }
   function reviewPack() {
     const p = FD.store.profile(), e = p.packs[REVIEW];
@@ -96,7 +97,9 @@
   const MINE = 'mfy-';
   function minePacks() {
     const a = FD.store.profile().assessment;
-    return a && FD.assess ? FD.assess.packs(a).map((d) => build(Object.assign({ kind: 'mine' }, d))) : [];
+    /* the puzzles about a feature the player cannot use are left out of a pack made for them */
+    const okItem = (it) => { if (it.kind === 'feature') return FD.access.featureOk(it.id); const s = FD.quiz(it.kind).byId[it.id]; return !s || !s.feature || FD.access.featureOk(s.feature); };
+    return a && FD.assess ? FD.assess.packs(a).map((d) => build(Object.assign({ kind: 'mine' }, d, { items: (d.items || []).filter(okItem) }))) : [];
   }
   const findPack = (id) => {
     if (id === REVIEW) return reviewPack();

@@ -28,6 +28,18 @@
     ui.route('/settings', FD.views.settings);
   }
 
+  /* the player changed what they can use (or another profile was opened): a screen that lists features is drawn again where it was. A game in progress is never touched. */
+  document.addEventListener('fd:access', (e) => {
+    const p = ui.current().path;
+    if (!(p === '/' || /^\/(library|book|packs|profile)(\/|$)/.test(p))) return;
+    const y = window.scrollY, src = e && e.detail && e.detail.source;
+    ui.render().then(() => {
+      window.scrollTo(0, y);
+      const b = src === 'library' ? document.getElementById('bk-access') : null;
+      if (b) b.focus({ preventScroll: true });
+    });
+  });
+
   /* once a second: countdowns, the running Daily clock on the home tile, and the roll-over at local midnight */
   function ticker() {
     let key = FD.u.dateKey();
@@ -80,6 +92,7 @@
     await FD.changelog.load();
     await FD.prompts.load(); /* the Prompt Pick scenarios (data/prompts.json) */
     await FD.scenarios.load(); /* the Scenario Match scenarios (data/scenarios.json); they are also each feature's example scenarios */
+    FD.access.apply(); /* both sets of questions are in: what the player cannot use (js/21-access.js) is taken out of them too (the Daily Challenge keeps reading the full lists) */
     await FD.daily.load(); /* the Daily plan (data/daily.json), which can name a question as well as a feature; with none, the random rotation covers every day */
     /* finish a sign-in before anything is settled, so everything below happens to the right player */
     const signedIn = callback ? await FD.auth.complete(callback) : null;

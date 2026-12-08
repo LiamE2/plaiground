@@ -119,7 +119,10 @@ $jobs = @(
   @{ n = 'monthly-checkin';        q = 'do=monthly';                                           w = 1136; h = 720;  rect = 'dialog[open] .dlg-card'; pad = 24 },
   @{ n = 'made-for-you';           q = 'do=kt&step=done&miss=1&packs=1';                       w = 1136; h = 1172; b = 120000 },
   # the link-preview card used by index.html
-  @{ n = 'social-card';            q = 'do=social';                                            w = 1280; h = 900;  crop = '0,0,1200,630' }
+  @{ n = 'knowledge-access';       q = 'do=kt&step=access';                                    w = 1136; h = 1100; fit = 36 },
+@{ n = 'library-access';         q = 'do=sam&hash=/library&access=studio-off';               w = 1264; h = 1500; rect = '.tracker'; pad = 8 },
+@{ n = 'access-dialog';          q = 'do=sam&hash=/library&access=studio-off&click=%23bk-access'; w = 1136; h = 1000; rect = 'dialog[open] .dlg-card'; pad = 12; b = 90000 },
+@{ n = 'social-card';            q = 'do=social';                                            w = 1280; h = 900;  crop = '0,0,1200,630' }
 )
 
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })

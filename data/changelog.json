@@ -1,15 +1,13 @@
 {
-  "version": "1.8.12",
+  "version": "1.8.13",
   "date": "2026-12-08",
-  "intro": "Prompt Pick answers open with a click or a hover, Scenario Match wrong answers are shorter, the Feature Hunt demo shows Pip\u2019s Hints, and the check-in question about how you use Copilot has more options.",
+  "intro": "You can now tell PLAIGROUND what you can use at work, so the game only shows what is relevant to you. Later Knowledge Check-ins are purely about your pathway, and Prompt Pick and Scenario Match are a little tidier.",
   "game": [
-    { "title": "Open a Prompt Pick answer with a click or a hover", "text": "Click anywhere along the bottom of a prompt, or hover over it, to see its ingredients and reasoning. The Strongest and Weakest labels stay above and below the four prompts, and the rank tags inside each answer are gone." },
-    { "title": "Less text after a Prompt Pick", "text": "The note at the top about the strongest prompt not being first is gone." },
-    { "title": "One Brush Up message everywhere", "text": "When a puzzle is added to Brush Up, every game mode now says Added to your Brush Up pack. Play it from Packs whenever you like." },
-    { "title": "Just your streak after a missed Daily", "text": "If you do not solve a Daily, the result simply shows your streak count." },
-    { "title": "A shorter Scenario Match wrong answer", "text": "The Pick another feature line is gone, and the About link now sits at the top right of the answer box." },
-    { "title": "A clearer Feature Hunt demo", "text": "The demo now calls out Pip\u2019s Hints on the right, and the guesses list no longer sits on top of the feature list in step 2." },
-    { "title": "How do you use Copilot, with more options", "text": "The Knowledge Check-in question about how you use Copilot now covers the whole range, from not yet used it to moving beyond the first learning pathway." }
+    { "title": "Tell the game what you can use", "text": "The first Knowledge Check-in now has one short question, What can you use at work?, with Copilot in Microsoft 365 apps, ready-made agents, Agent Builder, Cowork, Autopilot and Copilot Studio and extensibility. Anything you cannot use is hidden from your games, packs, badges and progress." },
+    { "title": "Change it any time from the Feature Library", "text": "A new What I can use button in the Feature Library opens the same list, for when your role changes or your company turns on more features. A pathway with nothing you can use is greyed out and never holds you back." },
+    { "title": "Later check-ins are all about your pathway", "text": "After your first Knowledge Check-in, the question about how you use Copilot is gone. The check-in tests the pathway you are on and whether you are ready for the next one." },
+    { "title": "Tidier Prompt Pick answers", "text": "The points line inside each prompt\u2019s drop-down is gone, leaving the ingredients and the reasoning." },
+    { "title": "A neater Scenario Match wrong answer", "text": "The About button now sits level with Not quite." }
   ],
 "microsoft": [
     { "name": "Agent node for workflows", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -111,6 +109,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.12", "date": "2026-12-08", "notes": ["Prompt Pick answers open with a click or a hover, one Brush Up message everywhere, a shorter Scenario Match wrong answer, a clearer Feature Hunt demo and more options for how you use Copilot."] },
     { "version": "1.8.11", "date": "2026-12-08", "notes": ["Trying the Daily keeps your streak, Prompt Pick answers appear more gently, the Knowledge Check-in is shorter and never moves you back, and about half of the badges are harder."] },
     { "version": "1.8.10", "date": "2026-12-08", "notes": ["A cleaner Prompt Pick, a new look for the monthly spotlight on Home, and a Knowledge Check-in that remembers the Copilot experiences you have already tried."] },
     { "version": "1.8.9", "date": "2026-12-07", "notes": ["Prompt Pick places are worth 20 points each, the prompts slide into the right order after you check, a puzzle goes to Brush Up when the strongest is not first or three or more are out of place, and dragging to the top or bottom works."] },

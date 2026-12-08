@@ -103,6 +103,12 @@
 
   /* ---------- badges ---------- */
   const byPathway = (lib, id) => lib.features.filter((f) => f.pathway === id);
+  /* When the player has hidden features (see js/21-access.js) a badge that asks for a number of features asks for no more than are left, so it can still be earned. With nothing hidden these are the plain numbers. */
+  const cap = (lib, n) => (lib.hidden ? Math.max(1, Math.min(n, lib.features.length)) : n);
+  const capPathway = (lib, id) => (lib.hidden ? Math.max(1, Math.min(5, byPathway(lib, id).length)) : 5);
+  const earnedBadge = (id) => { try { const p = FD.store && FD.store.state ? FD.store.profile() : null; return !!(p && p.badges && p.badges[id]); } catch (e) { return false; } };
+  /* a badge that is about one learning pathway: it goes while that pathway is hidden, unless it was already earned */
+  const PATHWAY_BADGE = { 'expert-10': 'studio' };
   const solvedCount = (p, lib, pred) => lib.features.filter((f) => (!pred || pred(f)) && collected(p, f)).length;
   const dailyWins = (p) => Object.values(p.daily.results).filter((r) => r && r.won);
   /* the different calendar months in which a Knowledge Check-in was finished (the last 24 check-ins are kept) */
@@ -140,8 +146,8 @@
     { id: 'daily-7', name: 'Fortnight Warrior', desc: 'Keep a Daily streak going for 14 days in a row.', color: 'orange', icon: 'flame', check: (p) => p.daily.max >= 14 },
     { id: 'daily-30', name: 'Month Maestro', desc: 'Keep a Daily streak going for 30 days in a row.', color: 'red', icon: 'crown', check: (p) => p.daily.max >= 30 },
     { id: 'daily-10', name: 'Daily Regular', desc: 'Solve 40 Daily Challenges.', color: 'green', icon: 'calendar', check: (p) => dailyWins(p).length >= 40 },
-    { id: 'collector-10', name: 'Collector', desc: 'Collect 25 features in your Feature Library.', color: 'yellow', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 25 },
-    { id: 'collector-25', name: 'Curator', desc: 'Collect 50 features in your Feature Library.', color: 'orange', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 50 },
+    { id: 'collector-10', name: 'Collector', desc: 'Collect 25 features in your Feature Library.', color: 'yellow', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= cap(lib, 25) },
+    { id: 'collector-25', name: 'Curator', desc: 'Collect 50 features in your Feature Library.', color: 'orange', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= cap(lib, 50) },
     { id: 'feature-master', name: 'Feature Master', desc: 'Master every feature in the library: complete every one of its puzzles.', color: 'purple', icon: 'crown', check: (p, c, lib) => { const all = lib.features; return all.length > 0 && all.every((f) => layers(p, f).mastered); } },
     { id: 'prompt-pilot', name: 'Prompt Pilot', desc: 'Copy 25 example prompts to try in Copilot.', color: 'pink', icon: 'copy', check: (p) => (p.counters.promptCopies || 0) >= 25 },
     { id: 'doc-diver', name: 'Doc Diver', desc: 'Open 20 Microsoft Learn links to dig deeper.', color: 'blue', icon: 'external', check: (p) => (p.counters.docOpens || 0) >= 20 },
@@ -160,8 +166,8 @@
        There are exactly 50 badges (the game never has more than 50): 44 like these, and one Pathway Master for each of the 6 learning pathways. ----- */
     { id: 'daily-perfect-week', name: 'Perfect Week', desc: 'Solve all five Daily Challenges in one week, Monday to Friday.', color: 'green', icon: 'calendar', check: (p) => perfectWeek(p) },
     { id: 'perfect-score', name: 'Perfect Score', desc: `Solve a Daily Challenge Feature Hunt from the first hint in under ${cfg.perfectScoreMs / 1000} seconds, for the full Speed Bonus and the most points a feature can earn.`, color: 'yellow', icon: 'star', check: (p, c) => c.won && c.mode === 'daily' && c.hintsUsed === 1 && c.timeMs != null && c.timeMs < cfg.perfectScoreMs },
-    { id: 'level-climber', name: 'Pathway Climber', desc: 'Collect at least 5 features in each of the first five learning pathways.', color: 'blue', icon: 'up', check: (p, c, lib) => lib.stages.every((pw) => solvedCount(p, lib, (f) => f.pathway === pw.id) >= 5) },
-    { id: 'collector-50', name: 'Bookworm', desc: 'Collect 80 features in your Feature Library.', color: 'green', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= 80 },
+    { id: 'level-climber', name: 'Pathway Climber', desc: 'Collect at least 5 features in each of the first five learning pathways.', color: 'blue', icon: 'up', check: (p, c, lib) => lib.stages.every((pw) => solvedCount(p, lib, (f) => f.pathway === pw.id) >= capPathway(lib, pw.id)) },
+    { id: 'collector-50', name: 'Bookworm', desc: 'Collect 80 features in your Feature Library.', color: 'green', icon: 'book', check: (p, c, lib) => solvedCount(p, lib) >= cap(lib, 80) },
     { id: 'expert-10', name: 'Maker Mode', desc: 'Collect 10 features from Copilot Studio & Extensibility.', color: 'navy', icon: 'medal', check: (p, c, lib) => solvedCount(p, lib, (f) => f.pathway === 'studio') >= 10 },
     { id: 'mode-explorer', name: 'Mode Explorer', desc: `Play ${EXPLORE_EACH} puzzles in each game mode (Feature Hunt, Scenario Match and Prompt Pick), and try Free Play and Packs too.`, color: 'orange', icon: 'shuffle', check: (p) => { const t = totals(p), m = modesTried(p); return t.hunt.played >= EXPLORE_EACH && t.match.played >= EXPLORE_EACH && t.prompt.played >= EXPLORE_EACH && m.free && m.pack; } },
     { id: 'rounds-games', name: 'Round Regular', desc: `Finish 20 games of ${cfg.roundGameMin} or more rounds in Free Play or Feature Hunt.`, color: 'pink', icon: 'shuffle', check: (p) => (p.counters.roundGames || 0) >= 20 },
@@ -173,8 +179,8 @@
     { id: 'review-10', name: 'Redemption Arc', desc: 'Clear 25 puzzles from Brush Up.', color: 'red', icon: 'shield', check: (p) => (p.counters.reviewCleared || 0) >= 25 },
     { id: 'prompt-50', name: 'Prompt Master', desc: 'Put the four prompts in exactly the right order, 100 times in Prompt Pick.', color: 'pink', icon: 'pencil', check: (p) => (p.counters.promptFirstTry || 0) >= 100 },
     { id: 'prompt-ten', name: 'Perfect Ten', desc: 'Put the prompts in exactly the right order in all 10 rounds of a 10-round Prompt Pick game.', color: 'purple', icon: 'crown', check: (p) => (p.counters.promptPerfectTen || 0) >= 1 },
-    { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 8 features, solve the Feature Hunt, match one of its scenarios and solve one of its Prompt Pick puzzles (the strongest prompt first, no more than 2 out of place).', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= 8 },
-    { id: 'toolkit-10', name: 'Toolkit Builder', desc: 'Master 20 features: complete every puzzle they have, in every game mode.', color: 'red', icon: 'medal', check: (p, c, lib) => masteredCount(p, lib) >= 20 },
+    { id: 'triple-threat', name: 'Triple Threat', desc: 'Know it, Use it and Prompt it: for 8 features, solve the Feature Hunt, match one of its scenarios and solve one of its Prompt Pick puzzles (the strongest prompt first, no more than 2 out of place).', color: 'blue', icon: 'crown', check: (p, c, lib) => tripleCount(p, lib) >= cap(lib, 8) },
+    { id: 'toolkit-10', name: 'Toolkit Builder', desc: 'Master 20 features: complete every puzzle they have, in every game mode.', color: 'red', icon: 'medal', check: (p, c, lib) => masteredCount(p, lib) >= cap(lib, 20) },
     { id: 'pip-friend', name: 'Pip\u2019s Friend', desc: 'Click Pip on the home page to say hello on 3 different days.', color: 'green', icon: 'sparkle', check: (p) => (p.counters.pipDays || 0) >= 3 },
     { id: 'check-in-3', name: 'Steady Progress', desc: 'Finish a Knowledge Check-in in 3 different months.', color: 'green', icon: 'target', check: (p) => checkInMonths(p) >= 3 },
     { id: 'weekend-play', name: 'Weekend Wanderer', desc: 'Solve a puzzle on 3 different weekend days (Saturdays or Sundays).', color: 'pink', icon: 'sun', check: (p) => (p.counters.weekendDays || 0) >= 3 },
@@ -184,13 +190,16 @@
 
   /* one "Pathway Master" per learning pathway (this is the Feature Master status): every feature in it mastered */
   function masterBadges(lib) {
-    return lib.pathways
-      .filter((pw) => byPathway(lib, pw.id).length >= 2)
+    /* a pathway the player cannot use has no badge, unless they had already earned it (it stays) */
+    const every = (lib.allPathways && lib.allPathways.length ? lib.allPathways : lib.pathways), allF = lib.allFeatures || lib.features;
+    return every
+      .filter((pw) => (lib.pathways.includes(pw) ? byPathway(lib, pw.id).length >= 2 : allF.filter((f) => f.pathway === pw.id).length >= 2 && earnedBadge('master-' + pw.id)))
       .map((pw) => ({
         id: 'master-' + pw.id, name: pw.name + ' Master', desc: `Master every ${pw.name} feature: complete all of its puzzles.`, color: pw.color, icon: pw.icon || 'crown', master: true, pathway: pw.id,
         check: (p, ctx, l) => { const fs = byPathway(l, pw.id); return fs.length >= 2 && fs.every((f) => layers(p, f).mastered); }
       }));
-  }  const all = (lib) => STATIC.concat(masterBadges(lib));
+  }
+  const all = (lib) => STATIC.filter((b) => { const pw = PATHWAY_BADGE[b.id]; return !pw || !lib.allPathways || !lib.allPathways.some((x) => x.id === pw) || lib.pathways.some((x) => x.id === pw) || earnedBadge(b.id); }).concat(masterBadges(lib));
 
   /* award anything newly earned; returns the badge definitions that were just unlocked */
   function evaluate(p, ctx, lib) {
@@ -221,10 +230,10 @@
   /* how far along a badge is, for the ones that count something up: { now, goal } (now never goes past goal), or null for a badge that is earned in one go */
   const PROGRESS = {
     'daily-3': (p) => [p.daily.max, 7], 'daily-7': (p) => [p.daily.max, 14], 'daily-30': (p) => [p.daily.max, 30], 'daily-10': (p) => [dailyWins(p).length, 40],
-    'collector-10': (p, l) => [solvedCount(p, l), 25], 'collector-25': (p, l) => [solvedCount(p, l), 50], 'collector-50': (p, l) => [solvedCount(p, l), 80],
-    'level-climber': (p, l) => [l.stages.reduce((a, pw) => a + Math.min(5, solvedCount(p, l, (f) => f.pathway === pw.id)), 0), l.stages.length * 5],
+    'collector-10': (p, l) => [solvedCount(p, l), cap(l, 25)], 'collector-25': (p, l) => [solvedCount(p, l), cap(l, 50)], 'collector-50': (p, l) => [solvedCount(p, l), cap(l, 80)],
+    'level-climber': (p, l) => [l.stages.reduce((a, pw) => a + Math.min(capPathway(l, pw.id), solvedCount(p, l, (f) => f.pathway === pw.id)), 0), l.stages.reduce((a, pw) => a + capPathway(l, pw.id), 0)],
     'expert-10': (p, l) => [solvedCount(p, l, (f) => f.pathway === 'studio'), 10],
-    'feature-master': (p, l) => [masteredCount(p, l), l.features.length], 'toolkit-10': (p, l) => [masteredCount(p, l), 20], 'triple-threat': (p, l) => [tripleCount(p, l), 8],
+    'feature-master': (p, l) => [masteredCount(p, l), l.features.length], 'toolkit-10': (p, l) => [masteredCount(p, l), cap(l, 20)], 'triple-threat': (p, l) => [tripleCount(p, l), cap(l, 8)],
     'prompt-pilot': (p) => [p.counters.promptCopies, 25], 'doc-diver': (p) => [p.counters.docOpens, 20],
     'rounds-5': (p) => [p.counters.roundBestSolved, 7], 'rounds-10': (p) => [p.counters.roundBestSolved, 10], 'rounds-games': (p) => [p.counters.roundGames, 20],
     'match-10': (p) => [p.counters.matchFirstTry, 40], 'match-50': (p) => [p.counters.matchFirstTry, 150],
