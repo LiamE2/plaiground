@@ -222,7 +222,3 @@ html[data-theme="dark"][data-contrast="high"] :is(.dlg-card, .info-pop, .msel-pa
 
 /* before the app has started (no theme chosen yet) a device on dark shows a dark splash, not a white flash */
 @media (prefers-color-scheme: dark) { html:not([data-theme]) body { background: #0F1330; color: #fff; } }
-:where(html[data-theme="dark"]) .pk-feat .btn-dark { background: var(--navy-fill); color: #fff; box-shadow: none; }
-:where(html[data-theme="dark"]) .pk-feat .btn-dark:hover { background: var(--blue); color: #fff; }
-:where(html[data-theme="dark"]) .pk-feat .btn-ghost { border-color: var(--ctl-line); }
-:where(html[data-theme="dark"]) .pk-feat .btn-ghost:hover { background: var(--navy-fill); color: #fff; }

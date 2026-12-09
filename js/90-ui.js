@@ -624,10 +624,17 @@
   };
   /* ---------- Pip's news: when there is an update to read (What's New) or the monthly check-in is due, Pip on the Home page has a speech bubble with a "!" that says so. Clicking Pip opens it
      (What's New first, then the check-in). Nothing opens by itself. ?nowelcome (tests and screenshots) keeps the bubble away, as it does the popups. ---------- */
+  /* what is new for Pip to talk about: 'game' (only the game updates), 'microsoft' (only the Microsoft updates, and only the ones relevant to this player), '' (both) or null (nothing new) */
+  ui.pipNews = () => {
+    const token = FD.changelog && FD.changelog.token();
+    if (!token || FD.store.changelogSeen() === token) return null;
+    const ch = FD.changelog.changed(FD.store.changelogSeen()), ms = ((FD.changelog.data || {}).microsoft || []).some((it) => FD.changelog.relevant(it));
+    return ch.game && ch.microsoft && ms ? '' : ch.game ? 'game' : ch.microsoft && ms ? 'microsoft' : null;
+  };
   ui.pipNote = () => {
     if (/[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return null;
-    const token = FD.changelog && FD.changelog.token();
-    if (token && FD.store.changelogSeen() !== token) return { kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' };
+    const only = ui.pipNews();
+    if (only !== null) return { kind: 'news', only, text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' };
     if (FD.assessUI && !FD.pathway.taken()) return { kind: 'checkin', text: 'Find your learning pathway! Click me.', label: 'Pip would like you to take your first Knowledge Check-in. Open it' };
     if (FD.assessUI && FD.store.checkinDue()) return { kind: 'checkin', text: 'Monthly Knowledge Check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
     return null;
@@ -649,7 +656,7 @@
   ui.actions.welcome = () => {
     if (document.querySelector('dialog[open]')) return;
     const n = ui.pipNote();
-    if (n && n.kind === 'news') { ui.changelog(); return; }
+    if (n && n.kind === 'news') { ui.changelog(n.only ? { only: n.only } : {}); return; }
     if (n && n.kind === 'checkin') { FD.assessUI.monthly(); return; }
     /* saying hello to Pip again earns a badge (announced once the popup is closed, so the toast isn't hidden behind it) */
     ui.welcome({ afterClose: () => ui.celebrate({ newBadges: FD.store.bump('pipHellos') }) });
@@ -666,7 +673,7 @@
     const msItem = (it) => { const name = it.name || it.title, desc = it.description || it.text, when = it.when || (it.date ? fmtMonth(it.date) : '');
       const link = it.link && /^https:\/\//i.test(it.link) ? html`<a class="cl-more" href="${it.link}" target="_blank" rel="noopener noreferrer">Read more<span class="sr-only"> about ${name} (opens in a new tab)</span></a>` : '';
       return html`<li><div class="cl-ms-top"><strong>${name}</strong>${link || when ? html`<span class="cl-ms-meta">${link}${when ? html`<span class="chip cl-when">${FD.icon('calendar', { size: 14 })}${when}</span>` : ''}</span>` : ''}</div>${desc ? html`<span>${desc}</span>` : ''}</li>`; };
-    const rel = FD.changelog.relevant;
+    const rel = FD.changelog.relevant, which = opts.only === 'game' || opts.only === 'microsoft' ? opts.only : '';
     const ms = (c.microsoft || []).filter(rel).map(msItem);
     const history = (c.history || []);
     const msHead = html`<h3 id="cl-ms">${FD.icon('agent', { size: 20 })}Microsoft updates</h3>`;
@@ -692,13 +699,13 @@
     const dlg = ui.dialog({
       title: 'What\u2019s New', cls: 'dlg-wide dlg-changelog',
       body: html`<div class="cl">
-        ${ms.length || months.length || c.microsoftEmpty ? html`<section aria-labelledby="cl-ms">${msHead}${ms.length ? html`<ul class="cl-list cl-ms">${ms}</ul>` : c.microsoftEmpty ? html`<p class="cl-empty">${c.microsoftEmpty}</p>` : ''}
+        ${which !== 'game' && (ms.length || months.length || c.microsoftEmpty) ? html`<section aria-labelledby="cl-ms">${msHead}${ms.length ? html`<ul class="cl-list cl-ms">${ms}</ul>` : c.microsoftEmpty ? html`<p class="cl-empty">${c.microsoftEmpty}</p>` : ''}
           ${months.length || hasLoose ? html`<details class="cl-history cl-ms-old"><summary>Earlier updates</summary>${picker('')}</details>` : ''}</section>` : ''}
-        <section aria-labelledby="cl-game"><h3 id="cl-game">${FD.icon('sparkle', { size: 20 })}Game updates</h3>
+        ${which === 'microsoft' ? '' : html`<section aria-labelledby="cl-game"><h3 id="cl-game">${FD.icon('sparkle', { size: 20 })}Game updates</h3>
           <p class="cl-ver"><span class="chip chip-solid c-blue">Version ${c.version}</span><span class="muted">${fmtLongDate(c.date)}</span></p>
           ${c.intro ? html`<p class="lede cl-intro">${c.intro}</p>` : ''}
           ${list(c.game || [])}
-          ${history.length ? html`<details class="cl-history"><summary>Earlier versions</summary>${history.map((h) => html`<div class="cl-old"><h4>Version ${h.version} <small>${fmtLongDate(h.date)}</small></h4><ul>${(h.notes || []).map((n) => html`<li>${n}</li>`)}</ul></div>`)}</details>` : ''}</section>
+          ${history.length ? html`<details class="cl-history"><summary>Earlier versions</summary>${history.map((h) => html`<div class="cl-old"><h4>Version ${h.version} <small>${fmtLongDate(h.date)}</small></h4><ul>${(h.notes || []).map((n) => html`<li>${n}</li>`)}</ul></div>`)}          </details>` : ''}</section>`}
       </div>`,
       actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }],
       onClose: () => { FD.store.setChangelogSeen(FD.changelog.token()); ui.pipRefresh(); }

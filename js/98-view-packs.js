@@ -59,7 +59,7 @@
     const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length, mon = monthName(pk.month);
     const title = empty ? html`${pk.name}` : html`<a class="spot-go" href="#/pack/${encodeURIComponent(pk.id)}">${pk.name}<span class="sr-only">${pr.complete ? ' (view the pack)' : pr.started ? ' (play the rest of the pack)' : ' (play the pack)'}</span></a>`;
     return html`<article class="spot-card c-${pk.color}${empty ? '' : ' is-link'}" aria-labelledby="hs-t">
-      <span class="spot-ic" aria-hidden="true"><small>${pk.year}</small><strong>${mon.slice(0, 3)}</strong></span>
+      <span class="spot-ic" aria-hidden="true"><strong>${mon.slice(0, 3)}</strong></span>
       <div class="spot-body">
         ${thisMonth ? '' : html`<p class="mode-kick">${mon} ${pk.year}</p>`}
         <h3 id="hs-t">${title}</h3>
@@ -254,34 +254,34 @@
       const sayPuzzle = (pr) => { if (pr.total > 1) announce(`Puzzle ${pr.count + 1} of ${pr.total}.`); };
       const stop = () => { if (ctl) ctl.destroy(); ctl = null; if (qctl) qctl.destroy(); qctl = null; };
 
-      /* what a finished pack was about: a box for each feature in it, to open its Feature Library card and, when there is one, the Microsoft page about it (a Brush Up run has no such list) */
-      function featureBoxes() {
+      /* what a finished pack was about: a row for each feature in it, built like the "Puzzles you played" rows at the end of a game of rounds (the pathway's colour and icon, the name and Learn more), which open the feature's Feature Library card. A Brush Up run has no such list. */
+      function featureRows() {
         if (review) return '';
         const ids = Array.from(new Set(pk.items.map((i) => (i.kind === 'feature' ? i.id : i.feature)).filter(Boolean))).filter((id) => FD.lib.byId[id] && FD.access.featureOk(id));
         if (!ids.length) return '';
-        const box = (f) => {
-          const pw = FD.lib.pathById[f.pathway];
-          return html`<li><article class="pk-feat c-${pw ? pw.color : 'blue'}" aria-labelledby="pkf-${f.id}">
-            <h3 id="pkf-${f.id}">${f.name}</h3>
-            ${pw ? html`<p class="pk-feat-path">${ui.pathChip(f.pathway)}</p>` : ''}
-            <div class="pk-feat-go">
-              <button class="btn btn-dark btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}Feature Library card<span class="sr-only"> for ${f.name}</span></button>
-              ${f.learnMore ? html`<a class="btn btn-ghost btn-sm" href="${f.learnMore}" target="_blank" rel="noopener noreferrer" data-action="doc-open" data-native>${f.learnLabel || 'Read on Microsoft Learn'}${FD.icon('external', { size: 16 })}<span class="sr-only"> about ${f.name} (opens in a new tab)</span></a>` : ''}
-            </div></article></li>`;
-        };
-        return html`<section class="pk-feats" aria-labelledby="pk-feats-h"><h2 id="pk-feats-h">Features in this pack</h2><ul class="pk-feat-list">${ids.map((id) => box(FD.lib.byId[id]))}</ul></section>`;
-      }
-      function complete() {
-        stop();
-        const left = review ? reviewPack().live.length : 0, mineDone = pk.kind === 'mine';
-        main.innerHTML = flat(html`<div class="container hub"><section class="card speed-summary" aria-labelledby="pk-done">
-          <div class="ss-top">${FD.pip('cheer', { size: 130 })}<div><p class="eyebrow">${pk.name}</p><h1 id="pk-done">${review ? 'Run complete!' : 'Pack complete!'}</h1>
-            <p class="lede">${review ? html`You\u2019ve played all ${pk.ids.length} puzzles you missed. ${left ? html`<strong>${left}</strong> ${left === 1 ? 'is' : 'are'} still on your list: get ${left === 1 ? 'it' : 'them'} right next time and ${left === 1 ? 'it' : 'they'} will come off.` : 'Nothing is left on your list. Brilliant!'}` : mineDone ? `You\u2019ve completed all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). Check in again any time for new packs.` : `You\u2019ve completed all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). Replay Pack to play them in a fresh order, or pick another pack.`}</p></div></div>
-          <div class="btn-row">${review ? (left ? html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Play all</button>` : '') : mineDone ? '' : html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Replay Pack</button>`}<a class="btn ${review && left ? 'btn-ghost' : 'btn-primary'}" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a>${mineDone ? html`<a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a>` : ''}</div>
-        </section>${featureBoxes()}</div>`);
-        ui.scrollTop(); const h = $('#pk-done', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+        return html`<section class="met pk-feats" aria-labelledby="pk-feats-h">
+          <h2 id="pk-feats-h">Features in this pack</h2>
+          <p class="met-help">${FD.icon('info', { size: 18 })}Tap any feature below to open its Feature Library card: Know it, Use it and Prompt it.</p>
+          <ul class="met-grid">${ids.map((id) => { const f = FD.lib.byId[id], cat = FD.data.pathMeta(f.pathway); return html`<li><button class="met-card c-${cat.color}" type="button" data-action="met-open" data-id="${f.id}">
+            <span class="met-ic" aria-hidden="true">${FD.icon(cat.icon || 'sparkle', { size: 24 })}</span>
+            <span class="met-body"><span class="met-name">${f.name}</span></span>
+            <span class="met-go">Learn more${FD.icon('right', { size: 18 })}</span></button></li>`; })}</ul></section>`;
       }
 
+      function complete() {
+        stop();
+        const left = review ? reviewPack().live.length : 0, mineDone = pk.kind === 'mine', p = FD.store.profile(), rk = FD.scoring.rank(p.xp);
+        const stats = review ? '' : html`<div class="ss-stats"><div><strong>${pk.ids.length}</strong><span>puzzles</span></div>${pk.nFeatures ? html`<div><strong>${pk.nFeatures}</strong><span>Feature Hunt</span></div>` : ''}${pk.nMatch ? html`<div><strong>${pk.nMatch}</strong><span>Scenario Match</span></div>` : ''}${pk.nPrompts ? html`<div><strong>${pk.nPrompts}</strong><span>Prompt Pick</span></div>` : ''}</div>`;
+        main.innerHTML = flat(html`<div class="container hub"><section class="card speed-summary rounds-summary" aria-labelledby="pk-done">
+          <div class="ss-top">${FD.pip('cheer', { size: 130 })}<div><p class="eyebrow">${pk.name}</p><h1 id="pk-done">${review ? 'Run complete!' : 'Pack complete!'}</h1>
+            <p class="lede">${review ? html`You\u2019ve played all ${pk.ids.length} puzzles you missed. ${left ? html`<strong>${left}</strong> ${left === 1 ? 'is' : 'are'} still on your list: get ${left === 1 ? 'it' : 'them'} right next time and ${left === 1 ? 'it' : 'they'} will come off.` : 'Nothing is left on your list. Brilliant!'}` : mineDone ? `You\u2019ve completed all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). Check in again any time for new packs.` : `You\u2019ve completed all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). Replay Pack to play them in a fresh order, or pick another pack.`}</p></div></div>
+          ${stats}
+          <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
+          ${featureRows()}
+          <div class="btn-row">${review ? (left ? html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Play all</button>` : '') : mineDone ? '' : html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Replay Pack</button>`}<a class="btn ${review && left ? 'btn-ghost' : mineDone ? 'btn-primary' : 'btn-ghost'}" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a>${mineDone ? html`<a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a>` : ''}</div>
+        </section></div>`);
+        ui.scrollTop(); const h = $('#pk-done', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      }
       /* the last puzzle in a pack or spotlight: its badges, and a burst of confetti. (Finishing a Brush Up run has its own badge, and is not one of the "finish a whole pack" badges.) */
       function packFinished() {
         if (review) ui.celebrate({ newBadges: FD.store.bump('reviewRuns') });

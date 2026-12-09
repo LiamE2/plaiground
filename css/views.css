@@ -38,7 +38,9 @@
 /* Pip is a button: click (or Enter) to hear the welcome again. The art box ignores the pointer so it can't block the buttons beside it; only Pip takes clicks. */
 .hero-pip-btn { position: relative; z-index: 2; display: block; width: min(100%, 270px); margin: 0; padding: 0; border: 0; border-radius: 28px; background: none; cursor: pointer; pointer-events: auto; transition: transform .2s ease; }
 .hero-pip-btn .hero-pip { width: 100%; }
-.hero-pip-btn:hover { transform: rotate(-3deg) scale(1.04); }
+.hero-pip-btn .hero-pip { transition: transform .2s ease; }
+/* only Pip tilts on hover: the speech bubble is part of the button, and moving or scaling it blurs its text */
+.hero-pip-btn:hover .hero-pip { transform: rotate(-3deg) scale(1.04); }
 /* the focus ring is drawn inside the button, because on phones Pip sits flush with the bottom of the hero panel, which would clip a ring outside it */
 .hero-pip-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; box-shadow: inset 0 0 0 3px #fff; }
 /* Pip's note: when there is an update to read or the monthly check-in is due, a speech bubble with a "!" sits above Pip's head (it is part of the button, so clicking it is clicking Pip) */
@@ -474,22 +476,19 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
   .play.is-typing .hint-pip { display: none; }
 }
 /* the monthly spotlight on Home: a solid colour card like the Ways to play cards, with a white circle badge, a white progress track and white buttons */
-.spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); transition: transform .2s ease; }
+.spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); }
 .spot-card::after { content: ""; position: absolute; right: -46px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
 .spot-card > * { position: relative; z-index: 1; }
-/* white text needs a deeper green than the brand green (which only works with navy text) */
-.spot-card.c-green { background: var(--green-deep); color: #fff; --c-ink: #fff; }
-.spot-card.is-link:hover { transform: translateY(-4px); }
+/* the spotlight card does not lift or recolour on hover: only the pointer changes (the title, the bar and the badge stay exactly as they are) */
+.spot-card.is-link { cursor: pointer; }
 .spot-ic { display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); text-align: center; line-height: 1.05; }
-.spot-ic small { font: 700 .72rem var(--font-head); letter-spacing: .06em; opacity: .75; }
 .spot-ic strong { font: 800 1.45rem var(--font-head); text-transform: uppercase; }
 /* the title is the link, stretched over the whole card; the controls beside it sit above it */
 .spot-card > .spot-body { position: static; z-index: auto; min-width: 0; }
-.spot-go { color: inherit; text-decoration: none; }
+.spot-go, .spot-go:hover { color: inherit; text-decoration: none; }
 .spot-go::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .spot-go:focus-visible { outline: none; }
 .spot-go:focus-visible::after { outline: 3px solid var(--navy); outline-offset: -5px; }
-.spot-card.c-green .spot-go:focus-visible::after { outline-color: #fff; }
 .spot-card h3 { margin: .2rem 0 .3rem; color: inherit; font-size: 1.25rem; }
 .spot-blurb { margin: 0 0 .85rem; max-width: 60ch; font-size: .92rem; line-height: 1.45; }
 .spot-prog { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; max-width: 40rem; }
@@ -502,6 +501,5 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .spot-card .btn-ghost:hover { background: #fff; color: var(--navy); border-color: #fff; }
 .spot-card .btn-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .spot-card a:focus-visible, .spot-card button:focus-visible { outline-color: var(--navy); }
-.spot-card.c-green .btn:focus-visible { outline-color: #fff; }
 @media (max-width: 860px) { .spot-card { grid-template-columns: auto minmax(0, 1fr); } .spot-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .spot-actions .btn { flex: 1 1 auto; } }
 @media (max-width: 520px) { .spot-card { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.25rem; } .spot-ic { width: 68px; height: 68px; } .spot-ic strong { font-size: 1.2rem; } }

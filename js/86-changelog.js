@@ -8,17 +8,22 @@
 
   /* "seen" is remembered as the version plus a fingerprint of what the popup says. Adding a Microsoft update or a game update
      therefore shows it once more to everyone, even if the version number was left alone. The earlier Microsoft updates are not news, so changing them shows nothing again. */
+  /* The token has two halves joined by "~": the game's (the version and what the game updates say) and the Microsoft updates' (the latest month's list). Each is remembered separately, so Pip can tell what is new: only
+     the game updates, only the Microsoft updates, or both (see cl.changed). */
+  const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+  /* a Microsoft update is a name, a short description and when (in the older wording: title, text and date), and a game update is a title and its text */
+  const part = (a) => (Array.isArray(a) ? a : []).map((i) => [i && (i.name || i.title), i && (i.description || i.text), i && (i.when || i.date), i && i.link].map((x) => x || '').join('\u241F')).join('\u241E');
   cl.token = function token() {
     const d = cl.data;
     if (!d) return '';
-    /* a Microsoft update is a name, a short description and when (in the older wording: title, text and date), and a game update is a title and its text */
-    const part = (a) => (Array.isArray(a) ? a : []).map((i) => [i && (i.name || i.title), i && (i.description || i.text), i && (i.when || i.date), i && i.link].map((x) => x || '').join('\u241F')).join('\u241E');
-    const s = [d.version, d.intro || '', part(d.game), part(d.microsoft)].join('\u241D');
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    return d.version + '+' + h.toString(36);
+    return d.version + '+' + hash([d.version, d.intro || '', part(d.game)].join('\u241D')) + '~' + hash(part(d.microsoft));
   };
-
+  /* what is new since the token that was last seen: { game, microsoft }. A token from before the two were kept apart (no "~") counts as both being new. */
+  cl.changed = function changed(seen) {
+    const now = cl.token().split('~'), was = String(seen || '').split('~');
+    if (!now[0]) return { game: false, microsoft: false };
+    return { game: was.length < 2 || was[0] !== now[0], microsoft: was.length < 2 || was[1] !== now[1] };
+  };
   /* A Microsoft update is only shown to someone it is relevant to. An update may name the feature it is about (`feature`, an id in data/features.json): it is left out when that feature is hidden because the player said
      they cannot use it (FD.access), or belongs to the Governance & Security pathway while that pathway is not switched on for them. An update that names no feature is for everyone. */
   cl.relevant = function relevant(item) {

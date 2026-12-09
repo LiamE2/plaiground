@@ -727,20 +727,6 @@ html[data-theme="dark"][data-contrast="high"] .pl-about { border-color: #fff; }
   .lp-step { grid-template-columns: auto minmax(0, 1fr) auto; justify-items: start; align-items: center; gap: .75rem; padding: .6rem .8rem; text-align: left; }
 }
 
-/* the features a finished pack was about: a box for each */
-.pk-feats { margin-top: 2rem; }
-.pk-feats h2 { margin: 0 0 1rem; font-size: 1.35rem; }
-.pk-feat-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: .85rem; }
-.pk-feat-list > li { display: flex; }
-.pk-feat { flex: 1; display: flex; flex-direction: column; gap: .5rem; padding: 1.1rem 1.25rem; border: 2px solid transparent; border-radius: var(--r-lg); background: var(--c-tint); }
-.pk-feat h3 { margin: 0; font-size: 1.05rem; }
-.pk-feat-path { margin: 0; }
-.pk-feat-go { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; padding-top: .35rem; }
-.pk-feat-go .btn { height: auto; min-height: 2.4rem; text-align: left; }
-.pk-feat .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
-.pk-feat .btn-dark:hover { background: var(--navy); color: #fff; }
-.pk-feat .btn-ghost { background: transparent; border-color: var(--navy); }
-.pk-feat .btn-ghost:hover { background: var(--navy); color: #fff; }
 /* the pack tracker and the Brush Up note sit one under the other with a gap between them */
 .pk-note + .brush-note, .brush-note + .pk-note, .pk-note + .pk-note { margin-top: .75rem; }
 .result-notes .pk-note { margin-top: 0; }

@@ -16,7 +16,8 @@
   /* ACCESS:START */
   const OPTIONS = [
     { id: 'cowork', label: 'Copilot Cowork', desc: 'Hand a multi-step piece of work to Copilot and let it plan and carry it out across your apps.' },
-    { id: 'autopilot', label: 'Autopilot and Code', desc: 'A named digital teammate that keeps working on tasks for you in the background, and Copilot for writing code.' },
+    { id: 'autopilot', label: 'Autopilot', desc: 'A named digital teammate that keeps working on tasks for you in the background.' },
+    { id: 'code', label: 'Code', desc: 'Copilot for writing, reading and fixing code.' },
     { id: 'studio', label: 'Copilot Studio', desc: 'Build and connect your own agents, with connectors, MCP, agent flows and the developer tools.' }
   ];
   /* ACCESS:END */
@@ -149,8 +150,8 @@
     const row = (o) => html`<li><label class="acc-opt"><input type="checkbox" name="acc" value="${o.id}"${attrs({ checked: draft.has(o.id) })}><span class="acc-txt"><strong>${o.label}</strong><small>${o.desc}</small></span></label></li>`;
     let saved = false;
     const d = ui.dialog({
-      title: 'What can you use at work?', cls: 'dlg-access',
-      body: html`<p class="muted">Tick what you can use at work. Anything you leave unticked is hidden from your games and your progress. You can change this whenever your access changes.</p>
+      title: 'Can you access any of these features at work?', cls: 'dlg-access',
+      body: html`<p class="muted">Tick all the features you can use at work. If your access changes, you can update this at anytime in the Feature Library.</p>
         <fieldset class="acc-set"><legend class="sr-only">What you can use at work. Tick everything you can use.</legend>
           <ul class="acc-list">${OPTIONS.map(row)}</ul></fieldset>
         <p class="acc-note" id="acc-note" role="status" aria-live="polite">${        hiddenWords(A.countHidden([...draft]))}</p>`,

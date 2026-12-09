@@ -1,16 +1,13 @@
 {
-  "version": "1.8.14",
+  "version": "1.8.15",
   "date": "2026-12-09",
-  "intro": "The monthly spotlight on Home is now one click, Packs keep puzzles you miss, a finished pack shows what it covered, and What\u2019s New only shows updates that are relevant to you.",
+  "intro": "A calmer monthly spotlight on Home, a Pack complete screen that matches the rest of the game, and Pip only tells you about what is actually new.",
   "game": [
-    { "title": "A simpler monthly spotlight on Home", "text": "The whole card opens the pack, and only the progress bar is left. Once you finish it, a small note says more updates may still be added this month." },
-    { "title": "Packs no longer fill Brush Up", "text": "A puzzle you miss in a pack stays in that pack so you can try it again, rather than joining Brush Up. A pack is only complete when every puzzle has been solved." },
-    { "title": "See what a finished pack covered", "text": "The Pack complete screen now has a box for each feature, with a button to open its Feature Library card and a link to the Microsoft page when there is one." },
-    { "title": "Finished spotlights shrink", "text": "A completed monthly spotlight on the Play tab becomes a slim row without the description, progress bar or counts. See updates now sits above the buttons." },
-    { "title": "What can you use at work, turned around", "text": "Nothing is ticked to start with, so you turn on what you can use. The list is now Cowork, Autopilot and Code, and Copilot Studio. Copilot in Microsoft 365 apps, ready-made agents and Agent Builder are there for everyone." },
-    { "title": "What\u2019s New is more relevant", "text": "Microsoft updates are hidden when they are about a feature you cannot use, or about Governance and Security when that pathway is not switched on for you." },
-    { "title": "Prompt Pick has no wrong requests", "text": "Every prompt now asks for something Copilot can really do. They only differ in how much detail they give." },
-    { "title": "Smaller fixes", "text": "The Home game mode button stays white when you hover it. The Knowledge Check-in no longer highlights a tab at the top. Words in Pip\u2019s Hints no longer split over two lines, and the pack tracker has a gap above its Brush Up note." }
+    { "title": "Pip only opens what is new", "text": "When Pip says I have news, the popup now shows just the game updates, just the Microsoft updates, or both, depending on what changed since you last looked." },
+    { "title": "The monthly spotlight is calmer", "text": "It is back to the Engage Squared green, the badge shows just the month, and nothing moves or changes colour when you hover over it." },
+    { "title": "A new Pack complete screen", "text": "View Pack now looks like the end of a game: the stats, your rank, and a row for each feature that opens its Feature Library card. The pathway labels and Microsoft links are gone." },
+    { "title": "A clearer question about what you can use", "text": "The Knowledge Check-in now asks Can you access any of these features at work? with Copilot Cowork, Autopilot, Code and Copilot Studio, and one line of help." },
+    { "title": "Pip\u2019s speech bubble stays sharp", "text": "Hovering over Pip now tilts only Pip, so the words in his bubble no longer move or blur." }
   ],"microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -111,6 +108,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.14", "date": "2026-12-09", "notes": ["A one-click monthly spotlight, packs that keep missed puzzles, a finished pack that lists its features, What\u2019s New that only shows what is relevant to you, and Prompt Pick prompts without wrong requests."] },
     { "version": "1.8.13", "date": "2026-12-08", "notes": ["Tell the game what you can use at work, later Knowledge Check-ins that are all about your pathway, and a tidier Prompt Pick and Scenario Match."] },
     { "version": "1.8.12", "date": "2026-12-08", "notes": ["Prompt Pick answers open with a click or a hover, one Brush Up message everywhere, a shorter Scenario Match wrong answer, a clearer Feature Hunt demo and more options for how you use Copilot."] },
     { "version": "1.8.11", "date": "2026-12-08", "notes": ["Trying the Daily keeps your streak, Prompt Pick answers appear more gently, the Knowledge Check-in is shorter and never moves you back, and about half of the badges are harder."] },

@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.14',
+    version: '1.8.15',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -121,7 +121,7 @@
         expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
         expLook: { box: 'I\u2019d like another look at something I\u2019ve already tried', which: 'Which ones would you like another look at?', none: 'Choose which ones you\u2019d like another look at, or untick the box.' },
         self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best. It is fine to say you have not used it much yet.' },
-        access: { q: 'What can you use at work?', hint: 'Turn on what you can use at work. Copilot in Microsoft 365 apps, ready-made agents and Agent Builder are there for everyone, so they are not listed. Anything you leave off is hidden from your games and progress. You can change this any time in the Feature Library.' },
+        access: { q: 'Can you access any of these features at work?', hint: 'Tick all the features you can use at work. If your access changes, you can update this at anytime in the Feature Library.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
       /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the ones that have nothing new left to tick (`again`) or look back at pathways (`paths`) */
