@@ -1,6 +1,6 @@
 /* PLAIGROUND · your own profile, a page (#/profile) that opens from the profile menu in the top bar. It is the stats page and the profile in one: a blue bar with your icon (click it to
    change your picture: your initials, a ready-made avatar you have won, or a photo of your own), your name (click the pen to change it), your rank and XP, and a See public profile button;
-   then your key numbers, the Daily Challenge calendar and the road to Copilot Champion (js/96-view-stats.js), which best describes your work (it picks the examples and can switch on the IT pathway) and
+   then your key numbers, the Daily Challenge calendar and the road to Copilot Champion (js/96-view-stats.js) and
    your achievement badges. A photo is cropped to a small square and kept on this device only (it is never sent to a shared leaderboard). */(function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -34,18 +34,6 @@
   ui.readPhoto = readPhoto;
   const PHOTO_WORDS = { type: 'That file isn\u2019t a picture I can use. Try a PNG, JPEG or WebP.', big: 'That picture is too big. Try a smaller one.', read: 'I couldn\u2019t read that picture. Try another one.' };
 
-  /* "Your work": the kinds of work the player does (any number of them, never the industry). The card is one short row: it shows only the kinds they chose, as small chips, with a pencil to change them
-     (the pencil opens every kind as a tick box with Save and Cancel, like the name). */
-  const workView = (p) => {
-    const mine = (FD.config.work || []).filter((w) => (p.work || []).includes(w.id));
-    return html`<div class="pf-work-row"><h2 id="pf-work-h">Your work</h2><button class="pf-work-edit" type="button" id="pf-work-edit" aria-label="Edit your work" title="Edit your work">${FD.icon('pencil', { size: 16 })}</button>
-      ${mine.length ? html`<ul class="pf-work-chips" aria-labelledby="pf-work-h">${mine.map((w) => html`<li class="chip">${w.name}</li>`)}</ul>` : html`<p class="pf-work-none">Not chosen yet</p>`}</div>`;
-  };
-  const workEdit = (p) => html`<div class="pf-work-row is-editing"><h2 id="pf-work-h">Your work</h2>
-      <form class="pf-work-form" id="pf-work-form" novalidate><fieldset class="pf-work-set"><legend class="sr-only">Your work: tick every kind of work that fits</legend>
-        <div class="pill-radios">${(FD.config.work || []).map((w) => html`<label class="pill-radio"><input type="checkbox" name="pf-work" value="${w.id}"${attrs({ checked: (p.work || []).includes(w.id) })}><span>${w.name}</span></label>`)}</div></fieldset>
-        <div class="btn-row pf-work-actions"><button class="btn btn-primary btn-sm" type="submit">Save</button><button class="btn btn-ghost btn-sm" type="button" id="pf-work-cancel">Cancel</button></div></form></div>`;
-  const workCard = (p) => html`<section class="card pf-work" id="pf-work" aria-labelledby="pf-work-h">${workView(p)}<p class="sr-only" id="pf-work-msg" role="status" aria-live="polite"></p></section>`;
   const badgeName = (id) => { const b = FD.badges.all(FD.lib).find((x) => x.id === id); return b ? b.name : ''; };
 
   FD.views.profile = {
@@ -73,7 +61,6 @@
         <header class="stats-head card c-blue pf-banner" id="pf-banner" aria-label="You">${bar(false)}</header>
         ${FD.account.note('You\u2019re playing as a guest. Sign in to put your name on the leaderboard.')}
         ${FD.statsUI.numbers(p)}
-        ${workCard(p)}
         ${FD.statsUI.columns(p)}
         ${FD.statsUI.badges(p)}
       </div>`);
@@ -162,26 +149,6 @@
         else if (t.id === 'pf-avatar-btn') pickPicture();
         else if (t.id === 'pf-public') ui.profileDialog(FD.board.me());
       });
-      /* the work you do: the pencil opens the choices, Save keeps them. Work in IT, security or admin switches on its own learning pathway. */
-      const workBox = q('#pf-work'), workMsg = q('#pf-work-msg');
-      const drawWork = (editing, focusSel) => {
-        workBox.querySelector('.pf-work-row').outerHTML = flat(editing ? workEdit(S.profile()) : workView(S.profile()));
-        const el = focusSel && workBox.querySelector(focusSel); if (el) el.focus({ preventScroll: true });
-      };
-      if (workBox) {
-        workBox.addEventListener('click', (e) => {
-          const b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
-          if (b.id === 'pf-work-edit') drawWork(true, 'input[name="pf-work"]');
-          else if (b.id === 'pf-work-cancel') drawWork(false, '#pf-work-edit');
-        });
-        workBox.addEventListener('keydown', (e) => { if (e.key === 'Escape' && workBox.querySelector('#pf-work-form')) { e.preventDefault(); e.stopPropagation(); drawWork(false, '#pf-work-edit'); } });
-        workBox.addEventListener('submit', (e) => {
-          e.preventDefault();
-          S.updateProfile({ work: Array.from(workBox.querySelectorAll('input[name="pf-work"]:checked')).map((x) => x.value) }); S.saveNow();
-          const it = FD.pathway.itOn() ? FD.lib.pathById.it : null, say = it ? `Work saved. The ${it.name} learning pathway is switched on.` : 'Work saved.';
-          drawWork(false, '#pf-work-edit'); workMsg.textContent = say; ui.toast(say, { icon: 'check' }); announce(say);
-        });
-      }
     }
   };
 })();

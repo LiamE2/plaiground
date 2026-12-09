@@ -551,18 +551,11 @@
   ];
   ui.welcome = (o = {}) => {
     /* only a brand-new player has nothing to catch up on in What's New: someone who clicks Pip to hear it again still gets their update popup */
-    const first = !FD.store.onboarded(), askName = first && !FD.store.account(), askRole = first; /* a first hello asks for a name (unless a Microsoft account gave one) and then for the work they do */
+    const first = !FD.store.onboarded(), askName = first && !FD.store.account(); /* a first hello asks for a name (unless a Microsoft account gave one) and then says what the game has */
     const more = (hi) => html`${hi ? html`<p class="welcome-hi" id="welcome-hi">${hi}</p>` : ''}
       <h3 class="welcome-h" id="welcome-h" tabindex="-1">Here\u2019s what you can do</h3>
       <ul class="welcome-grid">${WELCOME_ITEMS.map(([icon, name, text, color]) => html`<li class="welcome-item c-${color}"><span class="welcome-ic" aria-hidden="true">${FD.icon(icon, { size: 22 })}</span><div><strong>${name}</strong><span>${text}</span></div></li>`)}</ul>
       ${FD.auth && FD.auth.available() && !FD.store.account() ? html`<div class="welcome-signin"><div><strong>Want your name on the leaderboard?</strong><span>Sign in with your Microsoft account. It only takes a few seconds, and you can always play as a guest instead.</span></div>${FD.account.button()}</div>` : ''}`;
-    const roleStep = html`<form class="welcome-role" id="welcome-role" novalidate>
-      <fieldset class="field"><legend>Which best describes your work?</legend>
-        <p class="field-hint">Choose all that apply.</p>
-        <div class="role-grid">${(FD.config.work || []).map((w) => html`<label class="role-opt"><input type="checkbox" name="work" value="${w.id}"><span><strong>${w.name}</strong><small>${w.blurb}</small></span></label>`)}</div></fieldset>
-      <div class="welcome-name-row"><button class="btn btn-primary" type="submit">Continue</button><button class="btn btn-ghost" type="button" data-skip-role>Skip for now</button></div>
-      <p class="field-hint">This helps Pip pick examples that fit you. You can change it any time in Your profile.</p>
-    </form>`;
     const nameStep = html`<form class="welcome-name" id="welcome-name" novalidate>
       <label for="wn-input">What should I call you?</label>
       <div class="welcome-name-row"><input class="input" id="wn-input" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name" aria-describedby="wn-hint"><button class="btn btn-primary" type="submit">Nice to meet you</button></div>
@@ -576,8 +569,8 @@
           <p class="welcome-lede">I\u2019ll help you get to know Microsoft Copilot three ways: <strong>Know it</strong>, <strong>Use it</strong> and <strong>Prompt it</strong>.</p>
         </div>
       </div>
-      <div class="welcome-step" id="welcome-step">${askName ? nameStep : askRole ? roleStep : more()}</div>`,
-      actions: askRole ? [] : WELCOME_ACTIONS,
+      <div class="welcome-step" id="welcome-step">${askName ? nameStep : more()}</div>`,
+      actions: askName ? [] : WELCOME_ACTIONS,
       onClose: (v) => {
         FD.store.setOnboarded();
         const t = FD.changelog && FD.changelog.token();
@@ -588,39 +581,19 @@
         if (o.afterClose) o.afterClose();
       }
     });
-    if (askRole) {
-      const step = d.querySelector('#welcome-step');
-      const showMore = (hi) => {
+    if (askName) {
+      const step = d.querySelector('#welcome-step'), form = d.querySelector('#welcome-name'), input = d.querySelector('#wn-input');
+      input.focus();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (input.value.trim()) FD.store.updateProfile({ name: input.value });
+        const named = input.value.trim() ? FD.store.profile().name : '', hi = named ? `Nice to meet you, ${named}!` : 'Nice to meet you!';
         step.innerHTML = flat(more(hi));
         d.setActions(WELCOME_ACTIONS); d.fixScroll();
         d.querySelector('#welcome-h').focus({ preventScroll: true });
-      };
-      /* after the name (or straight away, for a Microsoft account that gave one) comes the one question about their work, then what they can do */
-      const showRole = (hi) => {
-        step.innerHTML = flat(roleStep);
-        d.fixScroll();
-        announce(`${hi} One quick question about your work.`);
-        const rform = d.querySelector('#welcome-role'), firstRadio = rform.querySelector('input[type="checkbox"]');
-        if (firstRadio) firstRadio.focus({ preventScroll: true });
-        rform.addEventListener('submit', (ev) => { ev.preventDefault(); const ids = Array.from(rform.querySelectorAll('input[name="work"]:checked')).map((x) => x.value); if (ids.length) FD.store.updateProfile({ work: ids }); showMore(hi); });
-        rform.querySelector('[data-skip-role]').addEventListener('click', () => showMore(hi));
-      };
-      if (askName) {
-        const form = d.querySelector('#welcome-name'), input = d.querySelector('#wn-input');
-        input.focus();
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          if (input.value.trim()) FD.store.updateProfile({ name: input.value });
-          const named = input.value.trim() ? FD.store.profile().name : '';
-          showRole(named ? `Nice to meet you, ${named}!` : 'Nice to meet you!');
-        });
-      } else {
-        const rform = d.querySelector('#welcome-role'), name = FD.store.profile().name, hi = name && name !== 'Player' ? `Nice to meet you, ${name}!` : 'Nice to meet you!';
-        const firstRadio = rform.querySelector('input[type="checkbox"]'); if (firstRadio) firstRadio.focus({ preventScroll: true });
-        rform.addEventListener('submit', (ev) => { ev.preventDefault(); const ids = Array.from(rform.querySelectorAll('input[name="work"]:checked')).map((x) => x.value); if (ids.length) FD.store.updateProfile({ work: ids }); showMore(hi); });
-        rform.querySelector('[data-skip-role]').addEventListener('click', () => showMore(hi));
-      }
-    }    return d;
+      });
+    }
+    return d;
   };
   /* ---------- Pip's news: when there is an update to read (What's New) or the monthly check-in is due, Pip on the Home page has a speech bubble with a "!" that says so. Clicking Pip opens it
      (What's New first, then the check-in). Nothing opens by itself. ?nowelcome (tests and screenshots) keeps the bubble away, as it does the popups. ---------- */
@@ -664,65 +637,59 @@
   /* ---------- What's New: data/changelog.json is the one place to edit (see the README) ---------- */
   const fmtLongDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? FD.u.fmtDateLong(`${m[1]}-${m[2]}-${m[3]}`).replace(/^\w+ /, '') + ' ' + m[1] : String(s || ''); };
   const fmtMonth = (s) => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
-  /* ui.changelog() is the whole What's New. ui.changelog({ month: '2026-06', microsoftOnly: true }) is just the Microsoft updates of that month (a pack's pre-read), with the month picker beside it. */
+  /* ui.changelog() is the whole What's New. ui.changelog({ microsoftOnly: true }) is just the Microsoft updates, with a year and a month to choose (nothing chosen to start with); add month: '2026-06' to open it on that month. */
   ui.changelog = (opts = {}) => {
     const c = FD.changelog && FD.changelog.data;
     if (!c) { ui.toast('What\u2019s New isn\u2019t available right now.', { icon: 'x' }); return null; }
     const list = (items) => html`<ul class="cl-list">${items.map((it) => html`<li><strong>${it.title}</strong>${it.text ? html`<span>${it.text}</span>` : ''}</li>`)}</ul>`;
-    /* a Microsoft update: its name, a short description and when it comes (any words: a month, "Rolling out now", "Preview"...). A link, if there is one, reads Read more and sits to the left of the when. The old title, text and date still read. */
-    const msItem = (it) => { const name = it.name || it.title, desc = it.description || it.text, when = it.when || (it.date ? fmtMonth(it.date) : '');
-      const link = it.link && /^https:\/\//i.test(it.link) ? html`<a class="cl-more" href="${it.link}" target="_blank" rel="noopener noreferrer">Read more<span class="sr-only"> about ${name} (opens in a new tab)</span></a>` : '';
-      return html`<li><div class="cl-ms-top"><strong>${name}</strong>${link || when ? html`<span class="cl-ms-meta">${link}${when ? html`<span class="chip cl-when">${FD.icon('calendar', { size: 14 })}${when}</span>` : ''}</span>` : ''}</div>${desc ? html`<span>${desc}</span>` : ''}</li>`; };
+    /* a Microsoft update is its name and a short description: the month it belongs to is the one chosen above it (the old title and text still read) */
+    const msItem = (it) => { const name = it.name || it.title, desc = it.description || it.text; return html`<li><strong>${name}</strong>${desc ? html`<span>${desc}</span>` : ''}</li>`; };
     const rel = FD.changelog.relevant, which = opts.only === 'game' || opts.only === 'microsoft' ? opts.only : '';
-    const ms = (c.microsoft || []).filter(rel).map(msItem);
     const history = (c.history || []);
-    const msHead = html`<h3 id="cl-ms">${FD.icon('agent', { size: 20 })}Microsoft updates</h3>`;
-    /* every Microsoft update that is relevant to this player, by month (an update with no month sits under "Earlier"): the month picker shows one month at a time */
+    /* every Microsoft update that is relevant to this player: a year and a month are chosen, and that month's updates are shown */
     const everything = []; const seen = new Set();
-    (c.microsoft || []).concat(c.microsoftEarlier || []).filter(rel).forEach((it) => { const k = (it.name || it.title) + '|' + (it.month || ''); if (!seen.has(k)) { seen.add(k); everything.push(it); } });
-    const months = Array.from(new Set(everything.map((it) => it.month).filter(Boolean))).sort().reverse();
-    const hasLoose = everything.some((it) => !it.month);
-    const forMonth = (m) => everything.filter((it) => (it.month || 'earlier') === m);
-    const picker = (selected) => months.length || hasLoose ? html`<div class="field cl-month"><label for="cl-month">${selected ? 'See another month' : 'Choose a month'}</label><select id="cl-month" class="select"><option value=""${selected ? '' : ' selected'}>${selected ? 'Choose another month' : 'Choose a month'}</option>${months.map((m) => html`<option value="${m}"${m === selected ? ' selected' : ''}>${fmtMonth(m + '-01')}</option>`)}${hasLoose ? html`<option value="earlier"${selected === 'earlier' ? ' selected' : ''}>Earlier</option>` : ''}</select></div><div class="cl-month-out" id="cl-month-out" aria-live="polite">${selected ? html`<ul class="cl-list cl-ms">${forMonth(selected).map(msItem)}</ul>` : ''}</div>` : '';
-    const only = opts.microsoftOnly && opts.month;
-    if (only) {
-      const label = fmtMonth(opts.month + '-01');
+    (c.microsoft || []).concat(c.microsoftEarlier || []).filter(rel).forEach((it) => { const k = (it.name || it.title) + '|' + (it.month || ''); if (it.month && !seen.has(k)) { seen.add(k); everything.push(it); } });
+    const now = new Date(), thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const monthLabel = (m) => fmtMonth(m + '-01');
+    const monthName = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, 1)).toLocaleDateString('en-AU', { month: 'long', timeZone: 'UTC' });
+    const picks = { extra: '' };
+    const years = () => Array.from(new Set(everything.map((it) => it.month.slice(0, 4)).concat(picks.extra ? [picks.extra.slice(0, 4)] : []))).sort().reverse();
+    const monthsOf = (y) => Array.from(new Set(everything.map((it) => it.month).filter((m) => m.slice(0, 4) === String(y)).concat(picks.extra && picks.extra.slice(0, 4) === String(y) ? [picks.extra] : []))).sort();
+    const monthBody = (m) => { const items = everything.filter((it) => it.month === m); return items.length ? html`<ul class="cl-list cl-ms">${items.map(msItem)}</ul>` : html`<p class="cl-empty">No updates are listed for ${monthLabel(m)} yet.</p>`; };
+    const monthOpts = (y, sel) => html`<option value=""${sel ? '' : ' selected'}>Month</option>${y ? monthsOf(y).map((m) => html`<option value="${m}"${m === sel ? ' selected' : ''}>${monthName(m)}</option>`) : ''}`;
+    const picker = (sel) => { const y = sel ? sel.slice(0, 4) : '';
+      return years().length ? html`<div class="cl-pick"><select id="cl-year" class="select" aria-label="Year"><option value=""${y ? '' : ' selected'}>Year</option>${years().map((yy) => html`<option value="${yy}"${yy === y ? ' selected' : ''}>${yy}</option>`)}</select><select id="cl-month" class="select" aria-label="Month"${y ? '' : ' disabled'}>${monthOpts(y, sel)}</select></div><div class="cl-month-out" id="cl-month-out" aria-live="polite">${sel ? monthBody(sel) : ''}</div>` : html`<p class="cl-empty">${c.microsoftEmpty || 'No Microsoft updates are listed yet.'}</p>`; };
+    const wire = (d) => {
+      const ys = d && d.querySelector('#cl-year'), sel = d && d.querySelector('#cl-month'), out = d && d.querySelector('#cl-month-out'); if (!ys || !sel || !out) return;
+      ys.addEventListener('change', () => { sel.innerHTML = flat(monthOpts(ys.value, '')); sel.disabled = !ys.value; out.innerHTML = ''; if (d.fixScroll) d.fixScroll(); });
+      sel.addEventListener('change', () => { out.innerHTML = sel.value ? flat(monthBody(sel.value)) : ''; if (d.fixScroll) d.fixScroll(); });
+    };
+    if (opts.microsoftOnly) {
       const d = ui.dialog({
         title: 'Microsoft updates', cls: 'dlg-wide dlg-changelog',
-        body: html`<div class="cl"><section aria-labelledby="cl-ms"><h3 id="cl-ms">${FD.icon('agent', { size: 20 })}${label}</h3>${forMonth(opts.month).length ? '' : html`<p class="cl-empty">No updates are listed for ${label} yet.</p>`}${picker(opts.month)}</section></div>`,
+        body: html`<div class="cl"><section aria-label="Microsoft updates">${picker(opts.month || '')}</section></div>`,
         actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }]
       });
-      wireMonths(d, forMonth, msItem, true);
+      wire(d);
       return d;
     }
-    /* Microsoft updates come first, with the earlier ones behind a month picker under them; then the game updates, with the earlier versions in a drop-down under those */
+    /* Microsoft updates come first, on the current month to start with (a year and a month can be chosen); then the game updates: this version in blue boxes, the earlier versions as bullet points in a drop-down */
+    picks.extra = thisMonth;
     const dlg = ui.dialog({
       title: 'What\u2019s New', cls: 'dlg-wide dlg-changelog',
       body: html`<div class="cl">
-        ${which !== 'game' && (ms.length || months.length || c.microsoftEmpty) ? html`<section aria-labelledby="cl-ms">${msHead}${ms.length ? html`<ul class="cl-list cl-ms">${ms}</ul>` : c.microsoftEmpty ? html`<p class="cl-empty">${c.microsoftEmpty}</p>` : ''}
-          ${months.length || hasLoose ? html`<details class="cl-history cl-ms-old"><summary>Earlier updates</summary>${picker('')}</details>` : ''}</section>` : ''}
+        ${which !== 'game' ? html`<section aria-labelledby="cl-ms"><h3 id="cl-ms">${FD.icon('agent', { size: 20 })}Microsoft updates</h3>${picker(thisMonth)}</section>` : ''}
         ${which === 'microsoft' ? '' : html`<section aria-labelledby="cl-game"><h3 id="cl-game">${FD.icon('sparkle', { size: 20 })}Game updates</h3>
           <p class="cl-ver"><span class="chip chip-solid c-blue">Version ${c.version}</span><span class="muted">${fmtLongDate(c.date)}</span></p>
-          ${c.intro ? html`<p class="lede cl-intro">${c.intro}</p>` : ''}
           ${list(c.game || [])}
           ${history.length ? html`<details class="cl-history"><summary>Earlier versions</summary>${history.map((h) => html`<div class="cl-old"><h4>Version ${h.version} <small>${fmtLongDate(h.date)}</small></h4><ul>${(h.notes || []).map((n) => html`<li>${n}</li>`)}</ul></div>`)}          </details>` : ''}</section>`}
       </div>`,
       actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }],
       onClose: () => { FD.store.setChangelogSeen(FD.changelog.token()); ui.pipRefresh(); }
     });
-    wireMonths(dlg, forMonth, msItem, false);
+    wire(dlg);
     return dlg;
   };  ui.actions.changelog = () => ui.changelog();
-  /* choosing a month in the picker fills its list in place (read out politely) */
-  function wireMonths(d, forMonth, msItem, keepHeading) {
-    const sel = d && d.querySelector('#cl-month'), out = d && d.querySelector('#cl-month-out'); if (!sel || !out) return;
-    sel.addEventListener('change', () => {
-      const items = sel.value ? forMonth(sel.value) : [];
-      out.innerHTML = items.length ? flat(html`<ul class="cl-list cl-ms">${items.map(msItem)}</ul>`) : '';
-      if (keepHeading) { const h = d.querySelector('#cl-ms'); if (h && sel.value) h.lastChild.textContent = sel.value === 'earlier' ? 'Earlier' : fmtMonth(sel.value + '-01'); }
-      if (d.fixScroll) d.fixScroll();
-    });
-  }
 
   /* ---------- rank-up celebration (held back during a game of rounds so it doesn't interrupt the game) ---------- */
   let pendingRank = null, holdRank = false;

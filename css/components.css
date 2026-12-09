@@ -409,7 +409,6 @@ dialog.dlg-tour::backdrop { background: transparent; }
 @media (max-width: 560px) { .tour-card { grid-template-columns: 1fr; padding: .9rem 1rem; } .tour-pip { display: none; } .tour-main { grid-column: 1; } }
 /* ---------- changelog ("What's new") ---------- */
 .cl-ver { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 .6rem; }
-.cl-intro { margin: 0 0 .5rem; }
 .cl section { margin: 1.4rem 0; }
 .cl h3 { display: flex; align-items: center; gap: .55rem; margin: 0 0 .7rem; font-size: 1.2rem; }
 .cl h3 .ic { color: var(--blue); }
@@ -419,15 +418,10 @@ dialog.dlg-tour::backdrop { background: transparent; }
 .cl-list li > span { font-size: .95rem; }
 .cl-ms li { background: var(--purple-10); }
 .cl-empty { margin: 0; padding: .8rem 1rem; border-radius: var(--r-md); background: var(--purple-10); color: var(--navy); font-weight: 500; }
-.cl-ms-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; }
-.cl-when { display: inline-flex; align-items: center; gap: .3rem; }
-.cl-ms-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem .85rem; margin-left: auto; }
-.cl-ms a.cl-more { font: 700 .9rem var(--font-body); }
 .cl-history .cl-list { margin: .35rem 0 .5rem; }
-.cl-month { margin: .5rem 0 .8rem; max-width: 18rem; }
-.cl-month label { display: block; margin-bottom: .3rem; font: 700 .9rem var(--font-head); }
+.cl-pick { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 .8rem; }
+.cl-pick .select { flex: 0 1 11rem; min-width: 8rem; }
 .cl-month-out:empty { display: none; }
-.cl-ms a { justify-self: start; font-weight: 700; }
 .cl-history { margin-top: .9rem; padding-top: .1rem; border-top: 2px solid var(--line); }
 .cl-history summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 700 .95rem var(--font-head); color: var(--blue); }
 .cl-old h4 { margin: .8rem 0 .25rem; font-size: 1rem; }

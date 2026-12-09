@@ -1321,7 +1321,7 @@
       "title": "Executive sponsor briefing",
       "need": "Our chief operating officer wants a short Microsoft guide for leaders on what a Copilot rollout involves before agreeing to sponsor it.",
       "text": "A hospital’s chief operating officer reads the Implementation Summary Guide for Leaders to understand what a Copilot rollout involves before backing the programme.",
-      "options": ["copilot-dashboard", "copilot-wave-3", "champion-community"]
+      "options": ["copilot-dashboard", "copilot-academy", "champion-community"]
     },
     {
       "id": "usage-licensed-active-rate",
@@ -1601,7 +1601,7 @@
       "title": "Champions go first",
       "need": "I want our Copilot champions to get early access to Microsoft’s experimental agents and report back before we roll them out more widely.",
       "text": "An adoption lead asks IT to enrol Copilot champions, who try preview agents from the Agent Store and report back on what works before a wider rollout.",
-      "options": ["agent-builder", "copilot-wave-3", "copilot-success-kit"]
+      "options": ["agent-builder", "copilot-academy", "copilot-success-kit"]
     },
     {
       "id": "frontier-read-preview-terms",
@@ -2068,78 +2068,6 @@
       "options": ["copilot-prompt-gallery", "copilot-in-whiteboard", "copilot-memory"]
     },
     {
-      "id": "wave2-where-pages-came-from",
-      "feature": "copilot-wave-2",
-      "title": "Champion kickoff briefing",
-      "need": "I want to explain to new staff where Pages and agents came from, starting with Microsoft’s September 2024 Copilot announcements.",
-      "text": "A Copilot champion revisits the September 2024 announcements to explain to new staff where Pages and agents came from, in plain English.",
-      "options": ["wave-2-spring-release", "copilot-academy", "scenario-library"]
-    },
-    {
-      "id": "wave2-ga-vs-preview-timeline",
-      "feature": "copilot-wave-2",
-      "title": "Release-history review",
-      "need": "I’m building a timeline of what shipped when and need to separate what went generally available in September 2024 from previews announced alongside it.",
-      "text": "An IT lead builds a timeline of what shipped when, separating generally available items from previews announced alongside, such as Python in Excel and Prioritize my inbox.",
-      "options": ["copilot-wave-3", "frontier-program", "copilot-usage-reports"]
-    },
-    {
-      "id": "wave2-practice-exercises",
-      "feature": "copilot-wave-2",
-      "title": "Learning path refresh",
-      "need": "I want practice exercises built from the Excel, PowerPoint and Outlook upgrades Microsoft announced for Copilot on 16 September 2024.",
-      "text": "A trainer turns the announcement’s Excel, PowerPoint and Outlook upgrades into short practice exercises and adds them to the team’s Copilot learning path.",
-      "options": ["copilot-success-kit", "wave-2-spring-release", "copilot-prompt-gallery"]
-    },
-    {
-      "id": "spring-explain-april-2025",
-      "feature": "wave-2-spring-release",
-      "title": "Champion explainer session",
-      "need": "Staff keep mixing up Microsoft’s April 2025 Copilot announcements with the 2024 ones, and I want to explain what Search, Create and Notebooks arrived with.",
-      "text": "A Copilot champion explains what the April 2025 announcement promised: Search, Create, Notebooks and the Agent Store, so staff stop confusing it with the 2024 one.",
-      "options": ["copilot-wave-2", "champion-community", "copilot-academy"]
-    },
-    {
-      "id": "spring-researcher-analyst-path",
-      "feature": "wave-2-spring-release",
-      "title": "Trace the rollout path",
-      "need": "I want to trace how Researcher and Analyst moved from early preview to general availability, starting from Microsoft’s April 2025 Copilot announcements that featured them.",
-      "text": "An IT lead reviews the April 2025 announcement to trace how Researcher and Analyst moved from the Frontier program to general availability for licensed users.",
-      "options": ["copilot-wave-3", "agent-store", "copilot-usage-reports"]
-    },
-    {
-      "id": "spring-curriculum-rebuild",
-      "feature": "wave-2-spring-release",
-      "title": "Curriculum update",
-      "need": "I’m rebuilding our Copilot training around the app’s Search, Create, Notebooks and agents areas, plus memory, as Microsoft announced them in April 2025.",
-      "text": "A trainer rebuilds the Copilot curriculum around the app’s four areas, Search, Create, Notebooks and agents, and adds a module on memory and personalisation.",
-      "options": ["copilot-wave-3", "copilot-success-kit", "scenario-library"]
-    },
-    {
-      "id": "wave3-rollout-plan",
-      "feature": "copilot-wave-3",
-      "title": "Rollout plan refresh",
-      "need": "I’m updating our rollout plan around Microsoft’s March 2026 announcements, such as Cowork, agents in chat and in-app agentic editing, and choosing pilot teams.",
-      "text": "A Copilot champion rebuilds the rollout plan around Cowork, agents in chat and in-app agentic editing, deciding which teams to pilot first.",
-      "options": ["copilot-wave-2", "wave-2-spring-release", "copilot-usage-reports"]
-    },
-    {
-      "id": "wave3-it-admin-impact",
-      "feature": "copilot-wave-3",
-      "title": "Release notes review",
-      "need": "I want to work out what Microsoft’s March 2026 Copilot announcements need from IT, from Frontier access to Agent 365 and licensing.",
-      "text": "An IT lead reads the March 2026 announcement and later release notes to see what needs admin attention, from Frontier access to Agent 365 and licensing.",
-      "options": ["wave-2-spring-release", "m365-admin-agent", "copilot-dashboard"]
-    },
-    {
-      "id": "wave3-training-update",
-      "feature": "copilot-wave-3",
-      "title": "Training plan update",
-      "need": "I want our curriculum to cover what Microsoft announced in March 2026: Cowork, chat-first file creation and agent help inside Word, Excel and PowerPoint.",
-      "text": "A learning and development trainer updates the Copilot curriculum so staff learn Cowork, chat-first file creation and agent-assisted Word, Excel and PowerPoint, not just prompting basics.",
-      "options": ["copilot-wave-2", "champion-community", "copilot-prompt-gallery"]
-    },
-    {
       "id": "calldel-workshop-day",
       "feature": "intelligent-call-delegation",
       "title": "Workshop day",
@@ -2585,7 +2513,7 @@
       "title": "Brief the board",
       "need": "I want a day-in-the-life guide showing what practical AI help looks like at a nonprofit, to show our board.",
       "text": "A nonprofit’s fundraising manager browses Nonprofit scenarios and picks a day-in-the-life guide to show the board what practical AI help looks like.",
-      "options": ["copilot-wave-3", "copilot-dashboard", "frontier-program"]
+      "options": ["copilot-academy", "copilot-dashboard", "frontier-program"]
     },
     {
       "id": "scenlib-finance-agents-workshop",

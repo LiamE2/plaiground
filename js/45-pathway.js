@@ -16,29 +16,9 @@
   P.taken = () => !!FD.store.profile().assessment;
   P.current = () => ((FD.lib.stages || [])[P.stage()] || FD.lib.stages[0]).id;
   P.meta = (id) => FD.data.pathMeta(id || P.current());
-  /* the kind of work the player does: any number of the types in `work` (js/05-config.js). FD.work.of puts several together as one description of their work, which is what the Knowledge Check-in
-     and the packs read: the highest weight for each learning pathway, the most technical, every app, and a pathway beside the stages switched on if any of them switches it on. */
-  const W = (FD.work = {});
-  const NONE = { id: '', ids: [], name: '', pack: 'Your everyday toolkit', focus: 'your work', tech: 0.15, apps: ['outlook', 'word'], pathway: '', weights: { foundations: 1, everyday: 0.8, power: 0.6, agents: 0.4, studio: 0.2, it: 0 } };
-  W.list = () => FD.config.work || [];
-  W.get = (id) => W.list().find((w) => w.id === id) || null;
-  /* only real types, each once, in the order of the list */
-  W.clean = (ids) => { const set = new Set(Array.isArray(ids) ? ids : []); return W.list().filter((w) => set.has(w.id)).map((w) => w.id); };
-  W.mine = () => W.clean(FD.store.profile().work);
-  const listOf = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
-  W.of = (ids) => {
-    const sel = W.clean(ids).map(W.get);
-    if (!sel.length) return Object.assign({}, NONE, { ids: [], apps: NONE.apps.slice(), weights: Object.assign({}, NONE.weights) });
-    const weights = {};
-    Object.keys(NONE.weights).forEach((k) => { weights[k] = Math.max(...sel.map((w) => (w.weights && w.weights[k] != null ? w.weights[k] : 0))); });
-    return {
-      id: sel.length === 1 ? sel[0].id : sel.map((w) => w.id).join('+'), ids: sel.map((w) => w.id), name: listOf(sel.map((w) => w.name)),
-      pack: sel.length === 1 ? sel[0].pack : 'Made for your work', focus: listOf(sel.map((w) => w.focus)), tech: Math.max(...sel.map((w) => w.tech || 0)),
-      apps: Array.from(new Set(sel.flatMap((w) => w.apps || []))), pathway: sel.some((w) => w.pathway === 'it') ? 'it' : '', weights
-    };
-  };
-  /* the optional IT, admin and security pathway that sits beside the stages is switched on by the work (the "Managing and securing technology" type) */
-  P.itOn = () => W.of(FD.store.profile().work).pathway === 'it';
+  /* the optional IT, admin and security pathway that sits beside the stages (Governance & Security) is switched on by the player's access: it is on once the player has said (in the Knowledge Check-in or the Feature Library) that they can use the Admin Centres.
+     Until they have chosen it stays off (its features are in the games, but the check-in does not test it and the Library journey does not show it). When they say they cannot, FD.access locks the pathway the way it locks Copilot Studio. */
+  P.itOn = () => { const A = FD.access; return !!A && A.isSet() && A.get().includes('admin'); };
   /* how the player did on the Governance & Security questions of their last Knowledge Check-in, from the share they got right: 0 = not asked yet, then 1 Just starting, 2 Building up, 3 Confident
      (the same cut-offs as the stages: Confident at the pass mark, Just starting under the fail mark) */
   P.itLevels = ['Just starting', 'Building up', 'Confident'];

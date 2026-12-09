@@ -54,11 +54,11 @@
     return { spots };
   }
   /* this month's spotlight as a Home card: built like the Ways to play cards (a solid colour card with a white circle badge and a decorative circle, which lifts a little when pointed at), not like the row in Packs.
-     The whole card opens the pack: the Play button (View Pack once it is done) is the link, stretched over the card, so See updates and Browse all packs stay separate controls above it. All three are white pills. */
+     The whole card opens the pack: the Play button (View Pack once it is done) is a link, and a plain link behind the other controls covers the rest of the card, so See updates and Browse all packs stay separate controls above it. All three are white pills. */
   function spotCard(pk, thisMonth) {
     const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length, mon = monthName(pk.month);
     const play = empty ? html`<span class="muted small">Coming soon</span>` : html`<a class="spot-btn spot-play" href="#/pack/${encodeURIComponent(pk.id)}">${FD.icon(pr.complete ? 'eye' : 'play', { size: 18 })}${pr.complete ? 'View Pack' : 'Play'}<span class="sr-only"> ${pk.name}</span></a>`;
-    return html`<article class="spot-card c-${pk.color}${empty ? '' : ' is-link'}" aria-labelledby="hs-t">
+    return html`<article class="spot-card c-${pk.color}${empty ? '' : ' is-link'}" aria-labelledby="hs-t">${empty ? '' : html`<a class="spot-hit" href="#/pack/${encodeURIComponent(pk.id)}" tabindex="-1" aria-hidden="true"></a>`}
       <span class="spot-ic" aria-hidden="true"><strong>${mon.slice(0, 3)}</strong></span>
       <div class="spot-body">
         ${thisMonth ? '' : html`<p class="mode-kick">${mon} ${pk.year}</p>`}
@@ -137,8 +137,9 @@
   const monthKey = (pk) => `${pk.year}-${String(pk.month).padStart(2, '0')}`;
   const hasNews = (m) => { const c = FD.changelog && FD.changelog.data; return !!c && (c.microsoft || []).concat(c.microsoftEarlier || []).some((it) => it.month === m && FD.changelog.relevant(it)); };
   ui.actions['spot-news'] = (btn) => { ui.changelog({ month: btn.dataset.month, microsoftOnly: true }); };
+  ui.actions['ms-updates'] = () => { ui.changelog({ microsoftOnly: true }); };
 
-  /* a monthly spotlight: one long row for the month. Once every puzzle in it is done the row shrinks to a slim one (its name, the month and the buttons): no description, bar or counts. The See updates link sits above the buttons. */
+  /* a monthly spotlight: one long row for the month. Once every puzzle in it is done the row shrinks to a slim one (its name, the month and the buttons): no description, bar or counts. */
   function spotRow(pk, thisMonth) {
     const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length, done = !empty && pr.complete;
     return html`<li><article class="sp-row c-${pk.color} ${thisMonth ? 'is-now' : ''}${done ? ' is-done' : ''}" aria-labelledby="pk-${pk.id}">
@@ -148,7 +149,7 @@
         ${done ? '' : html`<p>${pk.blurb}</p>`}
         ${empty || done ? '' : progressBar(pk, pr)}
       </div>
-      <div class="sp-actions sp-stack">${hasNews(monthKey(pk)) ? html`<button class="btn btn-link sp-news" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}See updates<span class="sr-only"> for ${monthName(pk.month)} (opens What\u2019s New)</span></button>` : ''}<div class="sp-btns">${packButtons(pk, pr, empty)}</div></div>
+      <div class="sp-actions">${packButtons(pk, pr, empty)}</div>
     </article></li>`;
   }
   /* Brush Up: a row made for you, built exactly like every other pack (icon, name, why, progress bar, what it is made of and a Play button). It is the one pack that
@@ -184,7 +185,7 @@
   const stepOk = (dir) => { const ys = spotYears(), i = ys.indexOf(currentSpotYear()); return dir < 0 ? i > 0 : i >= 0 && i < ys.length - 1; };
   function yearStepper() {
     const btn = (dir, label, icon) => html`<button class="yr-btn" type="button" data-action="spot-year" data-dir="${dir}" aria-label="${label}"${FD.u.attrs({ 'aria-disabled': stepOk(dir) ? null : 'true' })}>${FD.icon(icon, { size: 20 })}</button>`;
-    return html`<div class="yr" role="group" aria-label="Spotlight year">${btn(-1, 'Previous year', 'left')}<strong class="yr-n" id="yr-n" aria-live="polite">${currentSpotYear()}</strong>${btn(1, 'Next year', 'right')}</div>`;
+    return html`<div class="pk-aside"><button class="pk-ms" type="button" data-action="ms-updates">${FD.icon('agent', { size: 18 })}See Microsoft Updates</button><div class="yr" role="group" aria-label="Spotlight year">${btn(-1, 'Previous year', 'left')}<strong class="yr-n" id="yr-n" aria-live="polite">${currentSpotYear()}</strong>${btn(1, 'Next year', 'right')}</div></div>`;
   }
   function spotList() {
     const y = currentSpotYear(), now = new Date(), { spots } = allPacks();

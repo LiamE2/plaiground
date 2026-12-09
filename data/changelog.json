@@ -1,12 +1,12 @@
 {
-  "version": "1.8.16",
-  "date": "2026-12-09",
-  "intro": "A new badge for changing your profile picture, a monthly spotlight with proper buttons that lifts when you point at it, and a tidier access question.",
+  "version": "1.8.18",
+  "date": "2026-12-10",
+  "intro": "One See Microsoft Updates link with a year and a month to choose, a simpler What\u2019s New, a still monthly spotlight and evenly sized pack rows.",
   "game": [
-    { "title": "A new badge: Fresh Face", "text": "Change your profile picture to earn it. That makes 51 badges in all." },
-    { "title": "A better monthly spotlight", "text": "The green card lifts when you point at it, like the Ways to play cards, and has white Play, See updates and Browse all packs buttons on the right." },
-    { "title": "A tidier access question", "text": "In the Knowledge Check-in, the four features are now a neat 2 by 2 grid, or a single column on a narrow screen." },
-    { "title": "About PLAIGROUND", "text": "The title on the About page is upright, with the AI extra bold." }
+    { "title": "See Microsoft Updates in Packs", "text": "One See Microsoft Updates button now sits beside the year on the Packs screen. Choose a year, then a month, to read that month\u2019s updates." },
+    { "title": "A simpler What\u2019s New", "text": "The Microsoft updates have the same year and month choices, set to this month, and show just a name and a description. The game updates show this version in blue boxes, with the earlier versions as bullet points." },
+    { "title": "A still monthly spotlight", "text": "The green card on Home no longer moves when you point at it, and Play turns navy with white text like the other two buttons." },
+    { "title": "Evenly sized pack rows", "text": "Every pack now has a progress bar, description and puzzle types of the same width, whether it has Play all or Play remaining too." }
   ],"microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -80,7 +80,6 @@
     { "name": "Delegate calls with Copilot", "feature": "intelligent-call-delegation", "description": "Intelligent Call Delegation lets Copilot handle calls for you in Teams, take a message and summarise what was said.", "when": "April 2026", "month": "2026-04", "link": "https://support.microsoft.com/en-us/office/what-s-new-in-microsoft-teams-d7092a6d-c896-424c-b362-a472d5f105de" },
     { "name": "Edit scheduled prompts", "feature": "copilot-chat", "description": "You can now edit the schedule of your Copilot prompts, giving you more control over recurring work.", "when": "April 2026", "month": "2026-04", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#april-7-2026" },
     { "name": "Admin setting for video generation", "feature": "copilot-controls", "description": "A new setting in the Microsoft 365 admin center lets admins control access to AI video generation in Copilot and supported apps.", "when": "April 2026", "month": "2026-04", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#april-21-2026" },
-    { "name": "Copilot Wave 3", "feature": "copilot-wave-3", "description": "Wave 3 moves Microsoft 365 Copilot from assistance to agentic work, with Copilot working inside Word, Excel, PowerPoint and Outlook and taking action from chat.", "when": "Announced March 2026", "month": "2026-03", "link": "https://www.microsoft.com/en-us/copilot/blog/2026/03/09/powering-frontier-transformation-with-copilot-and-agents/" },
     { "name": "Copilot Cowork", "feature": "copilot-cowork", "description": "An agentic mode of Copilot that plans and carries out multi-step work across Microsoft 365, pausing for your approval before anything sensitive.", "when": "March 2026", "month": "2026-03", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/cowork/" },
     { "name": "Edit with Copilot in Excel", "feature": "agent-mode-office-agent", "description": "Formerly called Agent Mode, it builds and changes workbooks using tables, charts, PivotTables and formulas so complex data tasks go faster.", "when": "March 2026", "month": "2026-03", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#march-10-2026" },
     { "name": "Work IQ tools in Copilot Studio", "feature": "copilot-studio", "description": "Connect agents to Work IQ so they can use real-time insights from your files, emails, meetings and chats.", "when": "In preview from March 2026", "month": "2026-03", "link": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new#march-2026" },
@@ -107,6 +106,8 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.17", "date": "2026-12-09", "notes": ["Admin Centres in the access question, no more Your work, and Wave 2, Wave 3 and Spring Release removed."] },
+    { "version": "1.8.16", "date": "2026-12-09", "notes": ["A Fresh Face badge for changing your picture, a monthly spotlight that lifts when you point at it, and a tidier access question."] },
     { "version": "1.8.15", "date": "2026-12-09", "notes": ["A calmer monthly spotlight, a Pack complete screen that matches the rest of the game, and Pip only tells you what is new."] },
     { "version": "1.8.14", "date": "2026-12-09", "notes": ["A one-click monthly spotlight, packs that keep missed puzzles, a finished pack that lists its features, What\u2019s New that only shows what is relevant to you, and Prompt Pick prompts without wrong requests."] },
     { "version": "1.8.13", "date": "2026-12-08", "notes": ["Tell the game what you can use at work, later Knowledge Check-ins that are all about your pathway, and a tidier Prompt Pick and Scenario Match."] },

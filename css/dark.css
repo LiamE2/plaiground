@@ -130,16 +130,15 @@ html[data-theme="dark"] {
 :where(html[data-theme="dark"]) .kt-msg { color: var(--red-t); }
 /* white surfaces: a card on the page, a box inside a card (recessed), a menu or a small control (raised) */
 :where(html[data-theme="dark"]) :is(.result-score, .recap, .fcard, .pl-item, .trk-feat) { background: var(--d-surface); }
-:where(html[data-theme="dark"]) :is(.lyr, .badge, .trk-detail, .pl-feat, .pl-example, .pl-recap-q, .pr-text, .lb-rank, .role-opt > span) { background: var(--d-well); }
+:where(html[data-theme="dark"]) :is(.lyr, .badge, .trk-detail, .pl-feat, .pl-example, .pl-recap-q, .pr-text, .lb-rank) { background: var(--d-well); }
 :where(html[data-theme="dark"]) :is(.suggest, .cal-btn, .lb-pg, .yr-btn, .pk-btn) { background: var(--d-pop); }
-:where(html[data-theme="dark"]) :is(.suggest, .role-opt > span, .kt-opt) { border-color: var(--ctl-line); }
+:where(html[data-theme="dark"]) :is(.suggest, .kt-opt) { border-color: var(--ctl-line); }
 :where(html[data-theme="dark"]) .kt-opt { background: var(--d-well); }
 :where(html[data-theme="dark"]) .fcard, :where(html[data-theme="dark"]) .pl-item { border-color: var(--ctl-line); }
 :where(html[data-theme="dark"]) .usecases li { background: var(--d-surface); }
 :where(html[data-theme="dark"]) .usecases-book li { background: var(--purple-10); }
 :where(html[data-theme="dark"]) .result-notes .next-daily { background: var(--d-surface); }
 :where(html[data-theme="dark"]) :is(.jr-node, .jr-tl-panel, .pg-btn) { background: var(--d-surface); }
-:where(html[data-theme="dark"]) .pf-work-edit { background: transparent; border-color: var(--ctl-line); }
 :where(html[data-theme="dark"]) .jr-here { color: var(--on-fill); }
 :where(html[data-theme="dark"]) :is(.jr-step.is-passed, .jr-step.is-now) .jr-node { background: var(--c); }
 :where(html[data-theme="dark"]) .tl-dot { stroke: var(--d-surface); }

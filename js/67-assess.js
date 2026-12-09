@@ -1,7 +1,7 @@
 /* PLAIGROUND · Knowledge Check-in: the engine (the screens are in js/98-view-assess.js, the questions in js/67-assess-bank.js, the setup in `assessment` in js/05-config.js).
    The check-in places the player on the Learning Pathway: a stage from 0 to 4, which are the five learning pathways in order (FD.lib.stages). Nothing is typed, and nothing says whether an answer is right
    while it is being answered (the result screen has a review, FD.assess.review, for looking back).
-   The questions, in order (the work the player does is never asked: it is the types of work on their profile, FD.work.mine()). Only the questions that tell something NEW are asked, so which ones come first depends
+   The questions, in order (the kind of work the player does is not asked at all). Only the questions that tell something NEW are asked, so which ones come first depends
    on the player (see `flow`):
      exp    the Copilot experiences they have used, as seven GROUPS that between them cover the five learning pathways (the first check-in), what is new since the last (a later check-in: nothing has to be ticked,
             what was ticked before stays ticked and greyed, and a group ticked before can be picked for another look, which is `again`: it stays in their experiences and counts as a topic to revisit), the same
@@ -13,7 +13,7 @@
    access what they can use at work (FD.access, js/21-access.js): ONLY in a FIRST check-in, after the experiences (and `self`), before the goals. One short screen of the access options, none ticked to start with (or exactly what the player already set): the player turns on what they can use, and may turn on nothing. The answer is applied (FD.access.set) the moment it is given, and everything after it (the ladder, the look back, the packs) leaves out
           what the player cannot use: a pathway that is closed is never asked about, never needed to finish, and never where they are placed, and a question about a feature they cannot use is never asked.
    goals  what they want most from it: ONLY in the player's first check-in (never more than `maxOffered` are shown, see goalsFor). Later check-ins keep the goals chosen then.
-     then scenarios from the bank, as many as it takes, and none about the stages for someone who is just getting started. Whoever's work switches on the IT pathway is also asked a few about
+     then scenarios from the bank, as many as it takes, and none about the stages for someone who is just getting started. Whoever says they can use the Admin Centres (which switches on the IT pathway) is also asked a few about
      Governance & Security, whatever the cap: how they did is its own result, and it never moves the stage. A player who has finished every learning pathway ("done": see isDone) is asked the HARDER questions of
      the bank (the ones marked `hard`), and a few more about every pathway they chose to look back at.
    The experiences (or how they use Copilot) set a ceiling, the "cap": a group has a gate (the stage it is evidence of having done), a player can be placed one stage past the highest gate they
@@ -54,7 +54,7 @@
   /* the name a "which feature" option shows: the library's own, so it can never drift from the Feature Library */
   const optName = (o) => (o.f && FD.lib && FD.lib.byId && FD.lib.byId[o.f] ? FD.lib.byId[o.f].name : o.t || o.f || '');
 
-  /* ---------- the stages, the work and the experiences ---------- */
+  /* ---------- the stages and the experiences ---------- */
   /* the full list of stages, whatever the player can use (FD.lib.stages holds only the open ones, once FD.access has applied): the numbers in the bank and in a saved check-in count from the full list */
   const stageList = () => (FD.lib && (FD.lib.allStages || FD.lib.stages)) || [];
   const lastStage = () => Math.max(0, stageList().length - 1);
@@ -88,8 +88,9 @@
   const nextOk = (i) => { const m = openStages(); for (let k = i + 1; k < m.length; k++) if (m[k]) return k; return -1; };
   const prevOk = (i) => { const m = openStages(); for (let k = i - 1; k >= 0; k--) if (m[k]) return k; return -1; };
   const govOk = () => pathOk('it');
-  /* the types of work as one description (FD.work.of, in js/45-pathway.js), whatever is in the list: it works for none at all */
-  const workOf = (ids) => FD.work.of(Array.isArray(ids) ? ids : []);
+  /* how much each learning pathway matters to the packs made for the player. The pathway beside the stages (Governance & Security) counts fully once the player can use the Admin Centres, and not at all before. */
+  const WEIGHTS = { foundations: 1, everyday: 0.8, power: 0.6, agents: 0.4, studio: 0.2 };
+  const adminOn = () => !!(FD.pathway && FD.pathway.itOn && FD.pathway.itOn() && govOk());
   /* a list of experiences, moved over to the ones that replaced the ids an earlier version had (`moved` in the config), each once */
   const moveExp = (x) => (Object.prototype.hasOwnProperty.call(cfg().moved || {}, x) ? cfg().moved[x] : x);
   const expIds = (v) => uniq((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string').map(moveExp).filter((x) => expOf(x)));
@@ -110,12 +111,12 @@
   /* the groups an earlier check-in already covered: a group is ticked when its own id was saved, or a legacy experience that goes into it was ("any", not "all": having met one thing of a group is enough
      to count the group as met, so a player is never asked again about what they said they have used) */
   const coveredOf = (exp) => groupList().filter((e) => exp.includes(e.id) || cfg().exp.some((l) => l.legacy && exp.includes(l.id) && (l.into || []).includes(e.id))).map((e) => e.id);
-  /* the pathways a player who has finished them all can choose to look back at (the stages they can use, and Governance & Security when their work switches it on and it is open to them), as their `look` entries of the config */
+  /* the pathways a player who has finished them all can choose to look back at (the stages they can use, and Governance & Security when they can use the Admin Centres), as their `look` entries of the config */
   const lookList = (itOn) => stageList().map((s, i) => (stOk(i) ? s.id : '')).filter(Boolean).concat(itOn && govOk() ? ['it'] : []).map((p) => cfg().exp.find((e) => e.look === p)).filter(Boolean);
   const stOfPath = (p) => (p === 'it' ? 'it' : stageList().findIndex((s) => s.id === p));
   const itLv = (t) => (t && t.n > 0 && FD.pathway && FD.pathway.itLevel ? FD.pathway.itLevel(t) : 0);
   /* whether the player has finished every learning pathway they can use: they were placed on the last of them, they got the questions of that stage right (on average, at the pass mark, in the check-in that put them there or the
-     last one), and, when their work switches on Governance & Security, they are Confident there. Such a player is asked the harder questions, and is offered a look back at the pathways. */
+     last one), and, when they can use the Admin Centres (Governance & Security), they are Confident there. Such a player is asked the harder questions, and is offered a look back at the pathways. */
   function isDone(b, itOn) {
     const end = lastOk();
     if (!b || b.stage < end || !Array.isArray(b.res)) return false;
@@ -132,19 +133,17 @@
   }
   /* where a goal that an earlier version offered went (`movedGoals` in the config), so an old saved tick is kept on the goal that replaced it */
   const moveGoal = (x) => (Object.prototype.hasOwnProperty.call(cfg().movedGoals || {}, x) ? cfg().movedGoals[x] : x);
-  /* The goals offered, never more than `maxOffered` (the question must fit a screen). A goal is offered when the player's work always offers it (`work`) or their cap is inside its window (`min` to `max`),
-     which cuts out agents for someone just starting out and so on. When that is still too many, the ones their work always offers stay, and the rest are ranked by how well they fit: the nearer the cap is
-     to the middle of the goal's own window, and the more its pathways matter in the player's work, the better (a goal meant for certain kinds of work, which this player's is not, comes last). A tie goes to the goal that comes first in the config. The same player at the same cap is
-     always offered the same goals, in the order of the config. */
+  /* The goals offered, never more than `maxOffered` (the question must fit a screen). A goal is offered when its access option, if it has one (`needs`), is one the player has said they can use, and their cap is inside its window (`min` to `max`),
+     which cuts out agents for someone just starting out and so on. When that is still too many, the rest are ranked by how well they fit: the nearer the cap is to the middle of the goal's own window, and the more its pathways matter
+     (WEIGHTS), the better. A tie goes to the goal that comes first in the config. The same player at the same cap is always offered the same goals, in the order of the config. */
   function goalsFor(S) {
-    const A = cfg(), end = lastStage(), max = Math.max(1, A.maxOffered || 8), wt = workOf(S.work).weights || {};
-    const always = (g) => (g.work || []).some((w) => S.work.includes(w));
-    const all = A.goals.filter((g) => always(g) || ((g.min == null || S.cap >= g.min) && (g.max == null || S.cap <= g.max)));
+    const A = cfg(), end = lastStage(), max = Math.max(1, A.maxOffered || 8), wt = Object.assign({}, WEIGHTS, { it: S.itOn ? 1 : 0 });
+    const has = (g) => !g.needs || (g.needs === 'admin' ? !!S.itOn : !!(FD.access && FD.access.isSet() && FD.access.get().includes(g.needs)));
+    const all = A.goals.filter((g) => has(g) && (g.min == null || S.cap >= g.min) && (g.max == null || S.cap <= g.max));
     if (all.length <= max) return all;
     const care = (g) => (g.paths || []).reduce((s, p) => s + (wt[p] != null ? wt[p] : 0.5), 0) / Math.max(1, (g.paths || []).length);
-    const fit = (g) => 1 - Math.abs(S.cap - ((g.min == null ? 0 : g.min) + (g.max == null ? end : g.max)) / 2) / (end + 1) + 0.5 * care(g) - (g.work ? 0.6 : 0);
-    const rank = (list) => list.map((g, i) => ({ g, i, s: fit(g) })).sort((x, y) => y.s - x.s || x.i - y.i).map((x) => x.g);
-    const must = rank(all.filter(always)).slice(0, max), keep = new Set(must.concat(rank(all.filter((g) => !always(g))).slice(0, max - must.length)).map((g) => g.id));
+    const fit = (g) => 1 - Math.abs(S.cap - ((g.min == null ? 0 : g.min) + (g.max == null ? end : g.max)) / 2) / (end + 1) + 0.5 * care(g);
+    const keep = new Set(all.map((g, i) => ({ g, i, s: fit(g) })).sort((x, y) => y.s - x.s || x.i - y.i).slice(0, max).map((x) => x.g.id));
     return all.filter((g) => keep.has(g.id));
   }
 
@@ -218,9 +217,10 @@
 
   /* ---------- where the player is: the state worked out from the answers ---------- */
   function newState(run) {
-    const b = run.base, work = workOf(run.work), itOn = work.pathway === 'it' && govOk(), done = isDone(b, itOn);
+    /* a later check-in knows from the start whether the Admin Centres are open to the player; a first one learns it from its answer to the access question */
+    const b = run.base, itOn = !!b && adminOn(), done = isDone(b, itOn);
     return {
-      first: !b, done, work: work.ids.slice(), itOn,
+      first: !b, done, itOn,
       prevStage: b ? Math.min(b.stage, lastOk()) : 0, prevRaw: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], covered: b ? coveredOf(b.exp) : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, prevSelf: b ? selfNorm(b.self) : '', prevIt: b ? b.it : null,
       allPrev: !!b && groupsOpen().every((e) => coveredOf(b.exp).includes(e.id)),
       /* where it starts: the experiences, for everyone (a later check-in never asks how they use Copilot or what they can use) */
@@ -236,7 +236,7 @@
     if (avg < L.fail) return 'fail';
     return n >= max ? (avg >= L.settle ? 'pass' : 'fail') : '';
   }
-  /* the learning pathway questions are skipped for someone just getting started or capped at the start, but the IT ones (only for whoever's work switches that pathway on) are asked whatever the cap.
+  /* the learning pathway questions are skipped for someone just getting started or capped at the start, but the IT ones (only for whoever can use the Admin Centres) are asked whatever the cap.
      A later check-in tests the player's own stage and the one below it (a failed own stage goes down one, so what slipped on a pathway already passed shows, and becomes a pack: never a lower stage). */
   function startLadder(S) {
     S.step = 'ladder';
@@ -294,7 +294,7 @@
     const want = new Set(S.goals.flatMap((g) => (byId(A.goals, g) || {}).sk || []));
     /* an experience they asked to look at again counts like a goal: questions about its features are favoured */
     const again = new Set(S.again.flatMap((id) => { const e = expOf(id); return !e ? [] : e.look ? featsOfPath(e.look) : e.feats.concat(e.also || []); }));
-    const apps = S.work.length ? workOf(S.work).apps.map((x) => (x === 'ppt' ? 'powerpoint' : x)) : [];
+
     /* the harder questions are for a player who has finished every pathway, and only for them (they come first, and the ordinary ones follow when the harder ones have all been asked); one not asked in an earlier check-in comes before one that was */
     const tiers = S.done ? [[true, false], [true, true], [false, false], [false, true]] : [[false, false], [false, true]];
     for (const [hard, again0] of tiers) {
@@ -306,7 +306,7 @@
         if (q.sk === prevSkill) w *= 0.3;
         if (want.has(q.sk)) w *= 1.4;
         if (again.size && (q.f || []).some((id) => again.has(id))) w *= 1.4;
-        if (apps.length && (q.f || []).some((id) => apps.some((x) => id.indexOf(x) >= 0))) w *= 1.25;
+
         w *= 0.9 + 0.2 * rnd();
         cands.push({ q, w }); if (w > top) top = w;
       });
@@ -366,6 +366,7 @@
       afterAbout(S);
     } else if (qid === 'access') {
       S.access = ids.includes(ALL) ? FD.access.OPTIONS.map((o) => o.id) : ids.slice();
+      S.itOn = S.access.includes('admin'); /* the Admin Centres open the Governance & Security pathway: it is asked about from here on */
       S.step = 'goals';
     } else if (qid === 'goals') {
       S.goals = ids.slice();
@@ -425,9 +426,9 @@
     const it = b.it && typeof b.it === 'object' && +b.it.n > 0 && Number.isFinite(+b.it.s) ? { n: Math.round(+b.it.n), s: +b.it.s, pass: !!b.it.pass } : null;
     return { stage: clamp(st, 0, lastStage()), exp: expIds(idList(b.exp)), asked: idList(b.asked, 80), self: typeof b.self === 'string' ? b.self.slice(0, 2) : '', at: Number.isFinite(+b.at) ? +b.at : 0, res, it, goals: uniq(idList(b.goals, 12).map(moveGoal).filter((g) => byId(cfg().goals, g))).slice(0, cfg().maxGoals || 3) };
   }
-  /* prev: the check-in before this one (what is saved as the player's assessment), or nothing for the first. The player's work is kept as it is now, so the questions do not change if they edit it half-way. */
+  /* prev: the check-in before this one (what is saved as the player's assessment), or nothing for the first. */
   function start(prev) {
-    return { v: 4, id: uid('a_'), at: Date.now(), base: baseOf(prev), work: FD.work.mine(), ans: [], cur: null, pre: null };
+    return { v: 4, id: uid('a_'), at: Date.now(), base: baseOf(prev), ans: [], cur: null, pre: null };
   }
   const idOk = (x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x);
   const samePerm = (a, b) => Array.isArray(a) && a.length === b.length && b.every((x) => a.includes(x));
@@ -438,10 +439,8 @@
     const drop = () => { delete p.active.assess; return null; };
     if (d.v !== 4 || !/^[\w-]{1,30}$/.test(String(d.id)) || !(Date.now() - (+d.at || 0) < MAX_AGE)) return drop();
     const optOk = (o) => typeof o === 'string' && /^[a-z0-9-]{1,24}$/.test(o);
-    /* the work the check-in was started for: a half-finished one saved before the player could choose several kinds of work holds a single `role`, which becomes the nearest kind of work (the same way the store does it) */
-    let work = Array.isArray(d.work) ? FD.work.clean(d.work) : d.role != null && FD.store && FD.store.cleanAssessment ? (FD.store.cleanAssessment({ v: 4, stage: 0, role: d.role }) || { work: [] }).work : null;
-    if (!work) work = FD.work.mine();
-    const run = { v: 4, id: String(d.id), at: +d.at, base: baseOf(d.base), work, ans: [], cur: null, pre: null };
+
+    const run = { v: 4, id: String(d.id), at: +d.at, base: baseOf(d.base), ans: [], cur: null, pre: null };
     /* an old check-in asked "focus" where this one asks "goals", listed experiences that the short list has since replaced, and offered goals that have since been folded into others: all are moved over so
        that the answers still count. (An experience a later check-in ticked that the check-in before it had is now "look at this again", which is a valid answer.) */
     const qOf = (id) => (id === 'focus' ? 'goals' : id);
@@ -570,7 +569,7 @@
     const now = S.it && S.it.n ? { n: S.it.n, s: r2(S.it.s), pass: !!S.it.pass } : null;
     const it = S.prevIt && itLv(S.prevIt) > itLv(now) ? { n: S.prevIt.n, s: r2(S.prevIt.s), pass: itLv(S.prevIt) >= 3 } : now;
     return {
-      v: 4, at: Date.now(), stage, work: S.work.slice(), exp: S.exp.slice(), newExp: S.newExp.slice(), again: S.again.slice(), self: S.self || S.prevSelf, goals: S.goals.slice(), focus: [], cap: Math.max(S.cap, stage),
+      v: 4, at: Date.now(), stage, exp: S.exp.slice(), newExp: S.newExp.slice(), again: S.again.slice(), self: S.self || S.prevSelf, goals: S.goals.slice(), focus: [], cap: Math.max(S.cap, stage),
       res: S.log.map((x) => ({ id: x.id, s: r2(x.sc), u: x.u })), asked: uniq(S.prevAsked.concat(S.asked)).slice(-60), why: whyOf(S, seen, { it }),
       it, prev: S.first ? null : { stage: S.prevRaw, at: S.prevAt }
     };
@@ -608,8 +607,8 @@
   /* ---------- the packs made for the player ---------- */
   /* Every feature gets a score for how much it is a gap: one the player has not tried (an experience they did not tick, or ticked to look at again), or one a question showed room to grow in, is a gap, and one they answered
      well is less of one. The score counts most on the player's own pathway, less on the next, and almost nothing elsewhere (unless a question there was missed). It is weighed by how much the pathway
-     matters in the player's work (the types of work they chose) and whether it is one of their goals (only the ones they chose in this check-in). Then the packs are cut from the gaps, and only where there is one: what the questions missed, what is left in their
-     own pathway, a taste of the next one (only when little is left in their own), the features for their work, and the IT ones for someone whose work switches that pathway on, one to four in all and never padded. A feature used
+     matters (WEIGHTS) and whether it is one of their goals (only the ones they chose in this check-in). Then the packs are cut from the gaps, and only where there is one: what the questions missed, what is left in their
+     own pathway, a taste of the next one (only when little is left in their own), and the IT ones for someone who can use the Admin Centres, one to three in all and never padded. A feature used
      by an earlier pack is not used twice. A little seeded noise breaks ties, so the same check-in always makes the same packs. A pack's description says what kind of content is in it, and never names a feature. */
   const ensure = (a) => {
     if (!a || typeof a !== 'object') return null;
@@ -619,7 +618,7 @@
   function packs(a0) {
     const a = ensure(a0);
     if (!a || !ready()) return [];
-    const A = cfg(), lib = FD.lib, M = FD.scenarios, P = FD.prompts, work = workOf(a.work), itOn = work.pathway === 'it' && govOk(), end = lastOk();
+    const A = cfg(), lib = FD.lib, M = FD.scenarios, P = FD.prompts, itOn = adminOn(), end = lastOk();
     const stage = clamp(Math.round(+a.stage) || 0, 0, end), cur = stageId(stage), nxt = nextOk(stage) >= 0 ? stageId(nextOk(stage)) : '';
     const noise = (tag, id) => seeded('mfy|' + a.at + '|' + tag + '|' + id)();
     const again = new Set(Array.isArray(a.again) ? a.again.filter((id) => a.exp.includes(id)) : []);
@@ -654,9 +653,7 @@
       if (i === nextOk(stage)) return 0.6;
       return i < stage ? (miss[f.id] ? 0.7 : 0.12) : (miss[f.id] ? 0.5 : 0.05);
     };
-    const care = (f) => (work.weights && work.weights[f.pathway] != null ? work.weights[f.pathway] : 0.5), weight = (f) => 0.55 + 0.45 * care(f);
-    const topics = new Set((work.apps || []).flatMap((x) => A.appTopics[x] || []).concat(work.tech >= 0.5 ? A.appTopics.tech : [], itOn ? A.appTopics.it : []));
-    const fit = (f) => 1 + Math.min(0.45, 0.15 * (f.tags || []).filter((x) => topics.has(x)).length);
+    const care = (f) => (f.pathway === 'it' ? (itOn ? 1 : 0) : WEIGHTS[f.pathway] != null ? WEIGHTS[f.pathway] : 0.5), weight = (f) => 0.55 + 0.45 * care(f);
     const ranked = lib.features.filter((f) => featOk(f.id)).map((f) => { const g = gap(f); return { f, g, s: g * prox(f) * weight(f) * (want.has(f.pathway) ? 1.2 : 1) + 0.12 * noise('f', f.id) }; })
       .sort((x, y) => y.s - x.s || (x.f.id < y.f.id ? -1 : 1));
     const used = new Set(), pick = (where, n, min, key) => { const l = ranked.filter((x) => !used.has(x.f.id) && x.g >= min && where(x)); return (key ? l.sort((x, y) => key(y) - key(x)) : l).slice(0, n); };
@@ -730,10 +727,7 @@
     if (own.length >= 2) make(2, 'mfy-now', broad ? `Start with ${here.name}` : `Build up ${here.name}`, broad ? 'A first look at the features in your own pathway.' : `Features in your own pathway that ${fresh(own) ? 'you haven\u2019t tried yet' : 'deserve a second look'}.`, here.color, here.icon, own, promptsFor(feats(own), stage <= 1 ? 2 : 1, 'np'));
     /* 3. a taste of the next pathway, once there is little left in their own */
     if (nxt && inPath <= 4) { const rows = pick((x) => x.f.pathway === nxt, 5, 0.5); if (rows.length >= 2) make(3, 'mfy-next', `A taste of ${next.name}`, 'A first look at the next learning pathway, {mix}.', next.color, next.icon, rows, promptsFor(feats(rows), 1, 'xp')); }
-    /* 4. the features for their work and goals */
-    const job = pick((x) => x.f.pathway !== 'it' && (x.f.pathway === cur || x.f.pathway === nxt) && care(x.f) >= 0.4, 5, 0.4, (x) => x.s * fit(x.f));
-    if (job.length >= 3) make(4, 'mfy-role', work.pack, `Features that suit the kind of work you do${a.goals.length ? ' and the goals you chose' : ''}.`, 'purple', 'user', job, promptsFor(feats(job), 1, 'rp'));
-    /* 5. the IT, security and admin features, for someone whose work switches that pathway on */
+    /* 4. the IT, security and admin features, for someone who can use the Admin Centres */
     if (itOn) { const rows = pick((x) => x.f.pathway === 'it', 5, 0.5); if (rows.length >= 2) make(5, 'mfy-it', 'Govern Copilot with confidence', `Features for managing, securing and governing Copilot, ${fresh(rows) ? 'most of them new to you' : 'worth a closer look'}.`, pathOf('it').color, pathOf('it').icon, rows, []); }
 
     let list = defs;

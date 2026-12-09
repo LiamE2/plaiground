@@ -76,10 +76,6 @@ html[data-theme="dark"] .kt-opt.is-locked .kt-opt-line, html[data-theme="dark"] 
   .kt-opts.is-goals .kt-opt { padding: .45rem .8rem; gap: .65rem; }
 }
 
-/* the access question (first check-in): four options with a line each, in a 2 by 2 grid on a wide screen and one column of four on a narrow one (never two side by side with the rest below) */
+/* the access question (first check-in): five options with a line each, in one column of five (never two side by side with the rest below) */
 .kt-opts.is-access { gap: .4rem; }
 .kt-opts.is-access .kt-opt { padding: .5rem .9rem; }
-@media (min-width: 761px) {
-  .kt-opts.is-access { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kt-opts.is-access .kt-opt { padding: .45rem .8rem; gap: .65rem; }
-}

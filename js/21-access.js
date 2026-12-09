@@ -18,7 +18,8 @@
     { id: 'cowork', label: 'Copilot Cowork', desc: 'Hand a multi-step piece of work to Copilot and let it plan and carry it out across your apps.' },
     { id: 'autopilot', label: 'Autopilot', desc: 'A named digital teammate that keeps working on tasks for you in the background.' },
     { id: 'code', label: 'Code', desc: 'Copilot for writing, reading and fixing code.' },
-    { id: 'studio', label: 'Copilot Studio', desc: 'Build and connect your own agents, with connectors, MCP, agent flows and the developer tools.' }
+    { id: 'studio', label: 'Copilot Studio', desc: 'Build and connect your own agents, with connectors, MCP, agent flows and the developer tools.' },
+    { id: 'admin', label: 'Admin Centres', desc: 'The Microsoft 365 and Copilot admin centres, for managing, securing and governing Copilot. It switches on the Governance & Security learning pathway.' }
   ];
   /* ACCESS:END */
   const IDS = OPTIONS.map((o) => o.id);

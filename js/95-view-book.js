@@ -51,7 +51,7 @@
   /* ---------- your learning pathway: the journey, the Knowledge Check-in that found it, and how it has moved ---------- */
   const when = (t) => { try { return new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const whenShort = (t, withYear) => { try { return new Date(t).toLocaleDateString('en-AU', withYear ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
-  /* The journey is a progress bar through the stages, filled up to where the player is. The optional Governance & Security pathway (switched on by the player's work) is not on it: it sits to the
+  /* The journey is a progress bar through the stages, filled up to where the player is. The optional Governance & Security pathway (switched on by the player's access to the Admin Centres) is not on it: it sits to the
      right, past a gap and a vertical line, with a bar of its own that fills with how they did on its questions in the last Knowledge Check-in. */
   function journeyHtml() {
     const p = FD.store.profile(), stages = FD.lib.stages, taken = FD.pathway.taken(), cur = FD.pathway.stage(), a = p.assessment, now = FD.pathway.meta();

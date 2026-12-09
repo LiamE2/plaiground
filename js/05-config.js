@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.16',
+    version: '1.8.18',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -88,7 +88,6 @@
          experiences they have tried (everything ticked before stays ticked, in grey and locked, and "Nothing new for now" is a valid answer; a group ticked before can be picked for another look through the box
          under the list), or, when every group was ticked before, "Do you want to relook at any specific Copilot experiences again?"; a player who has finished every learning pathway is asked instead
          "Do you want to look back at any Copilot learning pathways?" (each pathway is a choice) and gets the harder questions of the bank. Then the questions.
-       Their work is never asked: it is the types of work on their profile.
        Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in Outlook, Teams and the apps, 2 for research, analysis and
        ready-made agents, 3 for building agents, 4 for connecting and extending them), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
        Each `self` answer has a `cap` of its own; when it is asked it replaces the experiences' cap. Correct answers can never lift a player above the cap. A LATER check-in always allows the stage after the
@@ -96,7 +95,7 @@
        Whoever cannot move (the cap is where they already are) is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with a few questions from the bank that are about
        that stage, and passed or failed, and the player is placed one stage past the highest stage they pass, never past the cap. The first check-in starts a stage below the cap and moves up or down; a later
        one starts a stage below the player's own (so that a pathway they have already passed that now goes wrong gets a "Touch up" pack) and moves up. THE STAGE NEVER GOES DOWN: what is saved is the better of
-       the player's earlier stage and the result. Whoever's work switches on the IT, admin and security pathway is also asked a few scenarios about it (whatever the cap), which never changes the stage, and
+       the player's earlier stage and the result. Whoever says they can use the Admin Centres (which switches on the IT, admin and security pathway) is also asked a few scenarios about it (whatever the cap), which never changes the stage, and
        its level never goes down either. Everything is worked out again from the list of answers, so a half-finished check-in can resume.
        What comes out is the stage, the "why" (only from what was asked), and the packs under "Made for you" (one to four, made from the gaps the answers showed; a "Touch up" pack for a pathway already passed
        whose questions went wrong, or a "Look back" pack for the pathways chosen, counts as one of the four). */
@@ -106,7 +105,7 @@
       /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
       maxOffered: 8,
       /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`).
-         `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone whose work switches it on). `back` is how many questions a pathway chosen
+         `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone who can use the Admin Centres). `back` is how many questions a pathway chosen
          to look back at gets (asked after the rest, never changes the stage) */
       ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3, back: 2 },
       /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and a group ticked in an earlier check-in can be picked again to ask for another
@@ -208,10 +207,10 @@
         { id: 'e', name: 'I build, manage or automate agents with Copilot', cap: 4, start: 2, legacy: true, into: 's2' }
       ],
       /* what they want most. `paths` are the learning pathways it points at (the packs weigh them), `sk` the skills (see below) the check-in leans towards when picking questions, `min` and `max` the caps
-         it is offered between (so nobody just starting out is offered agents), and `work` the types of work it is always offered to. A goal is worded as an imperative that starts with a verb, because the
+         it is offered between (so nobody just starting out is offered agents), and `needs` an access option (see FD.access) it needs, so it is only offered to a player who has it. A goal is worded as an imperative that starts with a verb, because the
          "why" reads it back as "you most want to ..." (my and our become your).
-         The question shows at most `maxOffered` of them (see goalsFor in js/67-assess.js): first the goals the player's work always offers, then the others that fit their cap, best fit first (the middle of the
-         goal's own window of caps, and how much its pathways matter in their work), the same goals every time for the same player at the same cap. The list is short on purpose, so a goal that overlapped another was
+         The question shows at most `maxOffered` of them (see goalsFor in js/67-assess.js):          the goals that fit their cap, best fit first (the middle of the
+                  goal's own window of caps), the same goals every time for the same player at the same cap. The list is short on purpose, so a goal that overlapped another was
          folded into it: `movedGoals` says where a goal that an earlier version offered went (a saved check-in that chose it keeps the tick on the goal that replaced it). */
       goals: [
         { id: 'basics', name: 'Feel confident and get better answers', paths: ['foundations', 'everyday', 'power'], sk: ['prompt', 'check', 'limits', 'safe'] },
@@ -220,10 +219,10 @@
         { id: 'data', name: 'Make sense of documents, data and research', paths: ['everyday', 'power'], sk: ['research', 'apps'] },
         { id: 'mobile', name: 'Use Copilot on the go, by voice or on my phone', paths: ['foundations', 'power'], sk: ['choose'] },
         { id: 'workflows', name: 'Hand multi-step jobs to Copilot and agents', paths: ['agents', 'power'], sk: ['agents', 'reason'], min: 2 },
-        { id: 'agents', name: 'Build my own agents', paths: ['agents', 'studio'], sk: ['build', 'agents'], min: 2, work: ['build'] },
-        { id: 'extend', name: 'Connect Copilot to our data and tools', paths: ['studio', 'agents'], sk: ['extend', 'build'], min: 3, work: ['build', 'it'] },
-        { id: 'adopt', name: 'Help my team get the most from Copilot', paths: ['foundations', 'it'], sk: ['choose', 'safe'], work: ['lead', 'champion', 'it'] },
-        { id: 'secure', name: 'Keep Copilot safe and well governed', paths: ['it'], sk: ['gov', 'safe'], work: ['it'] }
+        { id: 'agents', name: 'Build my own agents', paths: ['agents', 'studio'], sk: ['build', 'agents'], min: 2 },
+        { id: 'extend', name: 'Connect Copilot to our data and tools', paths: ['studio', 'agents'], sk: ['extend', 'build'], min: 3 },
+        { id: 'adopt', name: 'Help my team get the most from Copilot', paths: ['foundations', 'it'], sk: ['choose', 'safe'] },
+        { id: 'secure', name: 'Keep Copilot safe and well governed', paths: ['it'], sk: ['gov', 'safe'], needs: 'admin' }
       ],
       movedGoals: { prompts: 'basics' },
       /* what each skill is called in the "why" (a question is tagged with one in the bank) */
@@ -249,37 +248,8 @@
         'You haven\u2019t used Copilot in Outlook, Teams or the Microsoft 365 apps yet',
         'You haven\u2019t tried Researcher, Analyst or Cowork yet',
         'You haven\u2019t built an agent yet'
-      ],
-      /* the topics (the tags on features) that suit the apps the player's work lives in and how technical it is, for the pack made for their work */
-      appTopics: { outlook: ['email'], word: ['creation'], ppt: ['creation'], excel: ['data', 'analysis', 'analytics'], teams: ['teams', 'meetings', 'collaboration'], tech: ['builders', 'developers', 'extensibility', 'automation', 'build'], it: ['admin', 'governance', 'security'] }
+      ]
     },
-    /* What kind of work the player does (chosen after their name on the first welcome, and editable on Your profile). It is the kind of work, never the industry, and a player can choose as many
-       as fit. The Knowledge Check-in reads it to pick examples and to build packs; several choices are combined into one description by FD.work.of in js/45-pathway.js (the highest `weights`
-       for each learning pathway, the highest `tech`, every app in `apps`). `weights` says how much each learning pathway matters in that work (0 to 1), `tech` how technical it is (0 to 1),
-       `apps` which apps it lives in, and `pathway` switches on an optional pathway beside the stages (the IT, admin and security one). */
-    work: [
-      { id: 'write', name: 'Writing and communicating', blurb: 'Emails, documents, reports and messages', pack: 'Made for writers and communicators', focus: 'writing and communicating', tech: 0.05, apps: ['outlook', 'word'],
-        weights: { foundations: 1, everyday: 1, power: 0.6, agents: 0.3, studio: 0.1, it: 0 } },
-      { id: 'present', name: 'Presenting and persuading', blurb: 'Pitches, slides, proposals and campaigns', pack: 'Made for presenters', focus: 'presenting and persuading', tech: 0.1, apps: ['ppt', 'outlook'],
-        weights: { foundations: 0.9, everyday: 1, power: 0.7, agents: 0.5, studio: 0.2, it: 0 } },
-      { id: 'data', name: 'Working with data and numbers', blurb: 'Spreadsheets, budgets, reports and analysis', pack: 'Made for analysts', focus: 'analysis and reporting', tech: 0.25, apps: ['excel'],
-        weights: { foundations: 0.8, everyday: 1, power: 0.9, agents: 0.5, studio: 0.4, it: 0.1 } },
-      { id: 'research', name: 'Researching and advising', blurb: 'Reading, finding facts and giving advice', pack: 'Made for researchers and advisers', focus: 'research and advice', tech: 0.1, apps: ['word', 'outlook'],
-        weights: { foundations: 0.9, everyday: 0.9, power: 0.8, agents: 0.4, studio: 0.1, it: 0.1 } },
-      { id: 'lead', name: 'Leading people and projects', blurb: 'Planning, running meetings and keeping work moving', pack: 'Made for team leads', focus: 'leading a team', tech: 0.15, apps: ['teams', 'outlook'],
-        weights: { foundations: 0.9, everyday: 1, power: 0.7, agents: 0.5, studio: 0.1, it: 0 } },
-      { id: 'support', name: 'Supporting, teaching or caring for people', blurb: 'Customers, students, patients and colleagues', pack: 'Made for people-focused work', focus: 'supporting people', tech: 0.1, apps: ['teams', 'outlook', 'word'],
-        weights: { foundations: 1, everyday: 0.9, power: 0.5, agents: 0.3, studio: 0.1, it: 0.1 } },
-      { id: 'field', name: 'Hands-on or on-the-move work', blurb: 'On the floor, in the field or away from a desk', pack: 'Made for frontline work', focus: 'frontline work', tech: 0.05, apps: ['teams'],
-        weights: { foundations: 1, everyday: 0.6, power: 0.3, agents: 0.3, studio: 0, it: 0 } },
-      { id: 'build', name: 'Building solutions', blurb: 'Creating agents, apps, automations and code', pack: 'Made for builders', focus: 'building agents and solutions', tech: 0.9, apps: ['word', 'teams'],
-        weights: { foundations: 0.4, everyday: 0.4, power: 0.5, agents: 1, studio: 1, it: 0.4 } },
-      { id: 'it', name: 'Managing and securing technology', blurb: 'IT, security, admin and governance', pack: 'Made for IT and security', focus: 'IT, security and administration', tech: 0.55, apps: ['teams', 'outlook'], pathway: 'it',
-        weights: { foundations: 0.6, everyday: 0.5, power: 0.5, agents: 0.7, studio: 0.6, it: 1 } },
-      { id: 'champion', name: 'Helping others use Copilot', blurb: 'Training, coaching and driving adoption', pack: 'Made for champions', focus: 'helping others adopt Copilot', tech: 0.2, apps: ['teams', 'word', 'ppt'],
-        weights: { foundations: 1, everyday: 0.8, power: 0.7, agents: 0.6, studio: 0.3, it: 0.3 } }
-    ],
-
     /* Locks for new players (turned off by the test page). Play opens once the player has attempted their first Daily Challenge (on a weekend, when there is no Daily, and for anyone who has already
        played, it is open); the Feature Library and the Leaderboard open once the player has finished `unlockPuzzles` puzzles. */
     gates: { enabled: true, unlockPuzzles: 5 },

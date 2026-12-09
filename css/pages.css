@@ -394,10 +394,6 @@
 .sp-month { font: 800 1.1rem var(--font-head); color: var(--navy); }
 .sp-title { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; margin: 0 0 .1rem; }
 .sp-title h3 { margin: 0; }
-.sp-news { min-height: 0; padding: .15rem 0; font-size: .92rem; gap: .35rem; }
-/* a spotlight's buttons stack under its See updates link, which sits above them on the right */
-.sp-actions.sp-stack { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: .35rem; }
-.sp-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
 /* a finished spotlight is a slim row, like Brush Up */
 .sp-row.is-done { padding-block: .7rem; }
 .sp-row.is-done .sp-title { margin: 0; }
@@ -406,7 +402,7 @@
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
 /* Brush Up has nothing under its text (no progress bar), so it keeps no spare space below it, and the text sits in the middle of the row, level with the icon and the button */
 .rv-row .sp-body > :last-child { margin-bottom: 0; }
-.sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 8rem; }   /* the same width in every row, so the lines of text beside it end level (Play 2 and Play 10 are not the same width) */
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 18.5rem; }   /* the same width in every row, whether it holds one button or two, so every progress bar and line of text beside it ends level */
 .sp-row .btn-dark, .rv-row .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
 .rv-row .sp-actions .btn { min-width: 7rem; justify-content: center; }   /* "Play 2" and "Play 10" are the same size in every row made for you */
 .sp-row .btn-dark:hover, .rv-row .btn-dark:hover { background: var(--navy); color: #fff; }
@@ -417,6 +413,11 @@
 .yr { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem; background: var(--blue-10); border-radius: var(--r-pill); }
 /* a heading with one of these beside it is centred on it, not sat on its bottom edge: the first heading on the Packs screen then starts no further below the mode selector than it needs to */
 .section-head:has(.yr) { align-items: center; }
+/* See Microsoft Updates sits to the left of the year selector and is as tall as it */
+.pk-aside { display: inline-flex; align-items: stretch; gap: .75rem; flex-wrap: wrap; }
+.pk-ms { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: 0 1.25rem; border: 0; border-radius: var(--r-pill); background: var(--blue-10); color: var(--navy); font: 700 .95rem var(--font-head); cursor: pointer; }
+.pk-ms:hover { background: var(--navy); color: #fff; }
+.pk-ms:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .yr-n { min-width: 3.6rem; text-align: center; font: 800 1.05rem var(--font-head); font-variant-numeric: tabular-nums; color: var(--navy); }
 .yr-btn, .pk-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--navy); cursor: pointer; }
 .yr-btn:hover, .pk-btn:hover { background: var(--navy); color: #fff; }
@@ -468,9 +469,7 @@
   .sp-row, .rv-row { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
   .sp-month { font-size: .8rem; text-transform: uppercase; letter-spacing: .09em; color: var(--grey); }
   .sp-actions { justify-content: flex-start; min-width: 0; }
-  .sp-actions.sp-stack { align-items: flex-start; }
-  .sp-btns { justify-content: flex-start; }
-  .coll-grid { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+      .coll-grid { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .coll-bars { justify-self: stretch; }
   .lb-row { padding-right: .8rem; }
   .cb, .trk-levels .cb { grid-template-columns: minmax(0, 1fr) auto; }

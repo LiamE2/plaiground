@@ -28,7 +28,7 @@
   await waitFor(() => appReady(W));
   const FD = W.FD, go = async (h) => { W.location.hash = h; await sleep(300); };
   /* &access=studio-off | all-off | m365,agents,... : what the player can use (the Access profile); applied after the scene is built, or before a Knowledge Check-in starts (after any earlier check-in is recorded) */
-  const accessIds = () => { const v = p.get('access'); if (!v) return null; if (v === 'studio-off') return FD.access.IDS.filter((x) => x !== 'studio'); if (v === 'all-off') return []; return v.split(',').filter(Boolean); };
+  const accessIds = () => { const v = p.get('access'), a = p.get('admin') ? ['admin'] : []; if (!v) return p.get('admin') ? FD.access.IDS.slice() : null; if (v === 'studio-off') return FD.access.IDS.filter((x) => x !== 'studio').concat(a); if (v === 'all-off') return a; return v.split(',').filter(Boolean).concat(a); };
   const setAccess = async () => { const ids = accessIds(); if (ids) { FD.access.set(ids, 'scene'); await sleep(500); } };
   const typeInto = (v) => { const i = q('#guess-input'); i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
   const submit = () => q('#guess-form').requestSubmit();
@@ -53,13 +53,12 @@
   const pkTarget = (scn, how) => { const o = scn.order.slice(); if (how === 'exact') return o; if (how === 'miss') return o.reverse(); [o[2], o[3]] = [o[3], o[2]]; return o; };
   /* giving up is only offered on the last hint, so take the nudges first */
   const giveUpNow = async () => { for (let i = 0; i < 5 && !q('[data-act="giveup"]') && q('[data-act="nudge"]'); i++) { q('[data-act="nudge"]').click(); await sleep(150); } q('[data-act="giveup"]').click(); };
-  /* Pip's welcome (the first-run one, asking for a name; &name=Sam answers it, to show the question about your work, and &work=lead,it (a comma list of kinds of work, or &work=skip) answers that too, to show "Here's what you can do") */
+  /* Pip's welcome (the first-run one, asking for a name; &name=Sam answers it, to show "Here's what you can do") */
   if (what === 'welcome') {
     FD.store.resetAll(); FD.ui.welcome(); await sleep(400);
     if (p.get('name')) {
       q('#wn-input').value = p.get('name'); q('#welcome-name').requestSubmit(); await sleep(400);
-      if (p.get('work') === 'skip') { q('[data-skip-role]').click(); await sleep(400); }
-      else if (p.get('work')) { p.get('work').split(',').filter(Boolean).forEach((w) => q('input[name="work"][value="' + w + '"]').click()); q('#welcome-role').requestSubmit(); await sleep(400); }
+
     }
   }
   if (what === 'mid' || what === 'win' || what === 'lose' || what === 'nudge') {
@@ -82,13 +81,13 @@
   if (what === 'book') { FD.store.resetAll(); FD.store.setOnboarded(); seed(10); await go('#/library'); await sleep(400); }
   if (what === 'bookdetail') { FD.store.resetAll(); FD.store.setOnboarded(); seed(10); await go('#/library'); await sleep(400); q('.fcard.is-collected').click(); await sleep(400); }
   if (what === 'tracker') { FD.store.resetAll(); FD.store.setOnboarded(); seed(14); await go('#/library'); await sleep(400); q('.mtile').click(); await sleep(400); }
-  /* the Feature Library's learning pathway (do=journey): &n=1..5 check-ins so far (a stage each: 0, 1, 1, 2, 3), &work=it,lead the player's kinds of work (the default has the Governance & Security one on), &open=1 shows the timeline */
+  /* the Feature Library's learning pathway (do=journey): &n=1..5 check-ins so far (a stage each: 0, 1, 1, 2, 3), &admin=0 leaves the Admin Centres out of what the player can use (the default has them, so Governance & Security is on), &open=1 shows the timeline */
   if (what === 'journey') {
     FD.store.resetAll(); FD.store.setOnboarded(); seed(+(p.get('feats') || 14));
-    const work = (p.get('work') != null ? p.get('work') : 'it,lead').split(',').filter(Boolean);
-    FD.store.updateProfile({ name: 'Sam', work });
+    const admin = p.get('admin') !== '0';
+    FD.store.updateProfile({ name: 'Sam' }); if (admin) FD.access.set(FD.access.IDS, 'scene');
     const days = ['2026-08-03', '2026-09-07', '2026-10-05', '2026-11-02', '2026-12-01'], stages = [0, 1, 1, 2, 3], n = Math.max(0, Math.min(5, +(p.get('n') != null ? p.get('n') : 4)));
-    for (let i = 0; i < n; i++) FD.store.recordAssessment({ v: 4, at: Date.parse(days[i] + 'T09:30:00'), stage: stages[i], cap: 4, work, exp: [], goals: [], res: [], asked: [], why: [], it: work.includes('it') && i === n - 1 ? { n: 3, s: p.get('it') ? +p.get('it') : 1.8, pass: false } : null }, days[i]);
+    for (let i = 0; i < n; i++) FD.store.recordAssessment({ v: 4, at: Date.parse(days[i] + 'T09:30:00'), stage: stages[i], cap: 4, exp: [], goals: [], res: [], asked: [], why: [], it: admin && i === n - 1 ? { n: 3, s: p.get('it') ? +p.get('it') : 1.8, pass: false } : null }, days[i]);
     await go('#/library'); await sleep(500);
     if (p.get('open')) { q('#jr-tl-btn').click(); await sleep(400); }
     if (p.get('page')) { const b = q('.pg-btn[data-page="' + p.get('page') + '"]'); if (b) { b.click(); await sleep(400); } }
@@ -184,12 +183,12 @@
      &stage=0..4 picks the player: the Copilot experiences they tick (0 has never used Copilot, so there are no scenarios; 4 builds agents; the default is 2, and 0 with &beginner=1), or choose the answers yourself with
      &tried=chat,comms (the group ids to tick NOW: chat, comms, docs, researcher, cowork, agent-builder, extend, none) &self=s2 (s1 or s2: a first check-in offers only these) &goals=meetings,time (&never=1: "I haven't used Copilot yet", and just getting started unless &self= says otherwise).
      &how=best|worst|mixed is how the knowledge questions are answered (the default is best; mixed gets every other one wrong).
-     &work=it,lead (a comma list of kinds of work: write, present, data, research, lead, support, field, build, it, champion) sets the player's work first (it switches the Governance & Security pathway on; the default is lead).
+     &admin=1 says the player can use the Admin Centres (it switches the Governance & Security pathway on: the access question then ticks it, and an earlier check-in is Confident there); without it the Admin Centres are left out.
      The EARLIER check-in of a later one: &second=1 records one first that put the player on stage 1 (&second=3: stage 3), so this is a later one: its experiences question shows the earlier groups already ticked, in grey and locked (tagged "Already ticked"), with
      "Nothing new for now" and a box under the list, "I'd like another look at something I've already tried" (see &look=). &groups=chat,comms says which groups that earlier check-in ticked (the default is what a player of that stage ticks);
      &allcov=1 is an earlier check-in that ticked EVERY group (so this one asks "Do you want to relook at any specific Copilot experiences again?", with every group offered for another look);
      &beginner=1 is an earlier check-in that left the player just getting started (&prevself=s2 is the answer they gave to "how do you use Copilot", set as given in the save: s1, s2, or an old a to e / s3 to s5, which are read as s1 or s2; a later check-in does not show it again);
-     &done=1 is two earlier check-ins that put the player on the last pathway with the answers of that pathway right (and, with an IT kind of work, Confident on Governance & Security): they have finished every pathway, so this check-in asks the look-back question
+     &done=1 is two earlier check-ins that put the player on the last pathway with the answers of that pathway right (and, with &admin=1, Confident on Governance & Security): they have finished every pathway, so this check-in asks the look-back question
      (&look=foundations,power ticks those pathways in it: foundations, everyday, power, agents, studio, it; the default is "No, nothing for now"), then the harder questions;
      &slip=1 is an earlier check-in at stage 3 and then every knowledge question answered wrongly (so the result never drops the player and says "Here is a pack to touch it up", with a "Touch up: ..." pack first).
      &tick=chat,docs ticks those choices (a locked one is skipped), &look=1 ticks the "another look" box of a later check-in's experiences question to show its list (&look=docs,chat also picks those from the list), &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one) and &miss=1 adds two missed puzzles (a Brush Up row in Packs). */
@@ -214,7 +213,7 @@
     const mine = (list, fresh) => list.filter((id) => d.opts.some((x) => x.id === id && !(fresh && x.prev)));
     if (d.id === 'exp') { if (d.paths) { const pids = (o.look || []).map((x) => 'look-' + String(x).replace(/^look-/, '')).filter((id) => d.opts.some((x) => x.id === id)); return pids.length ? pids : ['none']; } const ids = mine(o.tried || KT_AT[at].exp, !o.tried); return ids.length ? ids : ['none']; }
     if (d.id === 'self') { const want = o.self || (o.tried && o.tried[0] === 'none' ? 's1' : KT_AT[at].self); return [d.opts.some((x) => x.id === want) ? want : d.opts[0].id]; } /* an answer that is not offered (the first check-in offers s1 and s2 only) falls back to the first one that is */
-    if (d.id === 'access') { const all = d.opts.filter((x) => x.id !== 'notsure').map((x) => x.id), keep = o.access || (Array.isArray(d.pick) && d.pick.length ? d.pick : all); return keep.filter((id) => all.includes(id)).length ? keep.filter((id) => all.includes(id)) : all; } /* what they set (or all of it); an empty answer is not allowed, so all */
+    if (d.id === 'access') { const all = d.opts.filter((x) => x.id !== 'notsure' && (x.id !== 'admin' || p.get('admin'))).map((x) => x.id), keep = o.access || (Array.isArray(d.pick) && d.pick.length ? d.pick : all); return keep.filter((id) => all.includes(id)).length ? keep.filter((id) => all.includes(id)) : all; } /* what they set (or all of it); an empty answer is not allowed, so all */
     if (d.id === 'goals') return mine(o.goals || KT_AT[at].goals).slice(0, FD.config.assessment.maxGoals);
     return how === 'worst' || (how === 'mixed' && nth % 2 === 0) ? ktWorst(d.id) : FD.assess.best(d.id);
   };
@@ -227,7 +226,7 @@
   };
   const ktEarlier = (at) => ktRecord('best', '2026-10-05', at == null ? 1 : at);
   if (what === 'kt') {
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam', work: (p.get('work') != null ? p.get('work') : 'lead').split(',').filter(Boolean) });
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam' });
     const E = FD.assess, step = p.get('step') || 'intro', how = p.get('how') || (p.get('slip') ? 'worst' : 'best'), at = Math.max(0, Math.min(4, +(p.get('stage') || (p.get('beginner') ? 0 : 2)))), list = (k, d) => (p.get(k) || d).split(',').filter(Boolean);
     const opts = { tried: p.get('never') ? ['none'] : p.get('tried') ? list('tried', '') : null, self: p.get('self') || '', goals: p.get('goals') != null ? list('goals', '') : null, look: list('look', '').filter((x) => x !== '1') };
     const click = async (s) => { q(s).click(); await sleep(250); }, val = async (v) => { const b = q('input[name="kt-v"][value="' + v + '"]'); if (b && !b.disabled) b.click(); await sleep(80); };
@@ -306,10 +305,12 @@
     for (let i = 0; i < +(p.get('at') || 0); i++) { const b = D().querySelector('[data-demo="next"]'); if (!b) break; b.click(); await sleep(300); }
   }
   if (what === 'changelog') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); FD.ui.changelog(); await sleep(400); }
+  /* do=msupdates: the Microsoft updates popup from Packs (nothing chosen), or open on a month with &month=2026-06 */
+  if (what === 'msupdates') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/packs'); await sleep(300); FD.ui.changelog(p.get('month') ? { microsoftOnly: true, month: p.get('month') } : { microsoftOnly: true }); await sleep(400); }
   /* the "Sam" profile behind the README screenshots: scenario.html?w=1280&h=1100&do=sam&hash=/free  (&meta={"free":{"rounds":3}} presets a screen's remembered choices) */
   if (what === 'sam') {
     const pr = FD.store.profile(), lib = FD.lib, now = Date.now(), byName = (n) => lib.features.find((x) => x.name === n);
-    pr.name = 'Sam'; pr.color = 'blue'; pr.xp = 5600; pr.work = ['lead'];
+    pr.name = 'Sam'; pr.color = 'blue'; pr.xp = 5600;
     const hunt = (x, hints = 2) => { pr.collection[x.id] = { solved: 1, seen: 0, bestHints: hints, first: now, last: { won: true, hints, t: now } }; };
     const scen = (x, n) => FD.scenarios.scenarios.filter((s) => s.feature === x.id).slice(0, n).forEach((s) => { pr.match.seen[s.id] = { n: 1, firstTry: 1, last: now - 3600000, won: 1 }; });
     const prom = (x, n) => FD.prompts.scenarios.filter((s) => s.feature === x.id).slice(0, n).forEach((s) => { pr.prompts.seen[s.id] = { n: 1, firstTry: 1, last: now - 3600000, won: 1 }; });
@@ -368,7 +369,7 @@
   /* &text=1.25 picks the Text size (1, 1.125, 1.25 ...); the seeded "Sam" scenario applies it before its fresh load */
   if (what !== 'sam' && p.get('text')) { FD.store.setSetting('textScale', Number(p.get('text'))); await sleep(400); }
   if (what !== 'sam' && p.get('theme')) { FD.store.setSetting('theme', p.get('theme')); await sleep(400); }
-  if (['welcome', 'monthly', 'changelog', 'more'].includes(what)) { await sleep(300); D().getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* an endless one */ } }); await sleep(100); }
+  if (['welcome', 'monthly', 'changelog', 'msupdates', 'more'].includes(what)) { await sleep(300); D().getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* an endless one */ } }); await sleep(100); }
   if (what !== 'sam' && what !== 'kt') await setAccess();
   document.title = 'READY ' + what;
   /* &rect=selector writes that element's box (x y width height, in screenshot pixels) into the title, for cropping (read it with shot.ps1 -Dom) */

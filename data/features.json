@@ -646,6 +646,7 @@
         "Agent inventory"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["agents", "governance", "admin"],
       "months": ["2026-04"],
       "hints": [
@@ -672,6 +673,7 @@
         "AI Champions"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["adoption", "learning"],
       "daily": false,
       "hints": [
@@ -771,6 +773,7 @@
       "name": "Copilot Control System",
       "aliases": ["Copilot controls", "CCS", "Microsoft Copilot Control System"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["governance", "admin"],
       "daily": false,
       "months": ["2026-01"],
@@ -823,6 +826,7 @@
         "Microsoft Copilot Dashboard"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["analytics", "adoption", "admin"],
       "months": ["2026-02", "2026-04", "2026-05", "2026-09", "2026-10"],
       "hints": [
@@ -1314,6 +1318,7 @@
         "Copilot Chat usage report"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["analytics", "admin", "adoption"],
       "months": ["2026-10", "2026-11"],
       "hints": [
@@ -1413,6 +1418,7 @@
       "name": "Agent 365",
       "aliases": ["Microsoft Agent 365", "Agent365", "Agent 365 control plane"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["governance", "security", "agents", "admin"],
       "introduced": "2025-11",
       "months": ["2026-02", "2026-05", "2026-08", "2026-11"],
@@ -1435,6 +1441,7 @@
       "name": "Entra Agent ID",
       "aliases": ["Microsoft Entra Agent ID", "Agent ID", "Agent identity"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance", "agents", "developers"],
       "introduced": "2025-05",
       "months": ["2026-04", "2026-05", "2026-06", "2026-07", "2026-11"],
@@ -1480,6 +1487,7 @@
       "name": "Data Access Governance Reports",
       "aliases": ["DAG reports", "Data access governance", "Oversharing reports", "DAG"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance", "files", "admin"],
       "months": ["2026-10"],
       "hints": [
@@ -1501,6 +1509,7 @@
       "name": "Data Security Posture Management",
       "aliases": ["DSPM", "DSPM for AI", "Purview DSPM", "Data Security Posture Management for AI"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance"],
       "daily": false,
       "months": ["2026-04", "2026-05"],
@@ -1722,6 +1731,7 @@
         "Enterprise Data Protection for Copilot Chat"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["privacy", "security", "essentials"],
       "hints": [
         "I’m a promise, not a switch, so there’s no button to hunt for.",
@@ -1990,78 +2000,7 @@
       "why": "Describe the result you want and let Copilot do the fiddly formatting, formulas and layout work, so you spend your time steering and checking instead of building every step by hand.",
       "prompt": "In this workbook, turn the raw sales data on the Data sheet into a table, add a PivotTable of revenue by region and month, chart the top five regions, and summarise what you changed so I can review it.",
       "learnMore": "https://learn.microsoft.com/en-us/microsoft-365/copilot/wordexcelppt-agents",
-      "learnLabel": "Microsoft Learn: Word, Excel and PowerPoint Agents",
-      "related": ["copilot-wave-3"]
-    },
-    {
-      "id": "copilot-wave-2",
-      "name": "Copilot Wave 2",
-      "aliases": ["Wave 2", "Microsoft 365 Copilot Wave 2", "M365 Copilot Wave 2"],
-      "pathway": "foundations",
-      "tags": ["wave", "learning"],
-      "introduced": "2024-09",
-      "hints": [
-        "I’m a label, not a product: nothing to install and nothing to switch on.",
-        "My opening line framed ‘web + work + Pages’ as a new design system for knowledge work.",
-        "My announcement post carried a banner: Business Chat is now Microsoft 365 Copilot Chat.",
-        "A spring 2025 follow-up shared my label, so it’s easy to confuse us.",
-        "Announced 16 September 2024 as ‘Pages, Python in Excel, and agents’, I’m the one numbered two."
-      ],
-      "description": "Microsoft’s 16 September 2024 bundle of Copilot announcements: Copilot Pages, upgrades across the Microsoft 365 apps (such as Copilot in Excel going generally available) and Copilot agents with an agent builder. The theme was web + work + Pages.",
-      "why": "Pages, agent building and the Copilot Chat name were all announced here, so knowing it helps champions explain where many Copilot features came from.",
-      "prompt": "Summarise what Microsoft announced for Microsoft 365 Copilot on 16 September 2024 (Wave 2): Pages, Excel and PowerPoint upgrades, Outlook and agents. Then build a one-page briefing for our champions on what each item means for our teams today.",
-      "learnMore": "https://www.microsoft.com/en-us/copilot/blog/2024/09/16/microsoft-365-copilot-wave-2-pages-python-in-excel-and-agents/",
-      "learnLabel": "Microsoft Copilot blog: Wave 2 announcement",
-      "related": ["wave-2-spring-release", "copilot-wave-3"]
-    },
-    {
-      "id": "wave-2-spring-release",
-      "name": "Wave 2 Spring Release",
-      "aliases": [
-        "Spring release",
-        "Copilot spring release 2025",
-        "Wave 2 spring",
-        "Microsoft 365 Copilot Wave 2 spring release"
-      ],
-      "pathway": "foundations",
-      "tags": ["wave", "learning"],
-      "introduced": "2025-04",
-      "hints": [
-        "I’m the sequel that never earned a new number.",
-        "I came with an updated app ‘designed to power the next era of human-agent collaboration’.",
-        "One of my features turns your notes, documents and meeting recordings into a two-host podcast-style audio overview.",
-        "I rebuilt Microsoft’s Copilot app around Search, Create, Notebooks and an Agent Store.",
-        "My name has ‘spring’ in it, and Researcher and Analyst began early access with me in April 2025."
-      ],
-      "description": "Microsoft’s 23 April 2025 bundle of Copilot announcements, mostly rolling out from late May: an updated Copilot app built around Search, Create, Notebooks and an Agent Store, with Researcher and Analyst reasoning agents, memory and personalisation, and the Skills agent.",
-      "why": "Search, Create, Notebooks, the Agent Store and the Researcher and Analyst agents were all announced here, so knowing this release helps champions explain where features came from and avoid mixing it up with Wave 2.",
-      "prompt": "Summarise what Microsoft announced in the Microsoft 365 Copilot ‘Wave 2 spring release’ on 23 April 2025: Search, Create, Notebooks, the Agent Store, Researcher and Analyst. Then draft a short plan for teaching each one to our team.",
-      "learnMore": "https://www.microsoft.com/en-us/copilot/blog/2025/04/23/microsoft-365-copilot-built-for-the-era-of-human-agent-collaboration/",
-      "learnLabel": "Microsoft Copilot blog: Wave 2 spring release",
-      "related": ["copilot-wave-2", "copilot-wave-3"]
-    },
-    {
-      "id": "copilot-wave-3",
-      "name": "Copilot Wave 3",
-      "aliases": ["Wave 3", "Microsoft 365 Copilot Wave 3", "Frontier Transformation"],
-      "pathway": "foundations",
-      "tags": ["wave", "learning"],
-      "introduced": "2026-03",
-      "daily": false,
-      "months": ["2026-03"],
-      "hints": [
-        "I’m the moment Microsoft said it was moving ‘beyond assistance’.",
-        "I made chat ‘the entry point for chat-first creation and execution’.",
-        "Excel and Word came first; PowerPoint and Outlook were promised ‘over the coming months’.",
-        "One of my new arrivals can work for ‘minutes or hours’ and was built closely with Anthropic.",
-        "Announced 9 March 2026 alongside a Frontier Transformation event, I’m the one numbered three."
-      ],
-      "description": "Microsoft’s 9 March 2026 bundle of Copilot announcements, moving beyond assistance to AI that acts inside your apps: Copilot Cowork, agentic Word, Excel, PowerPoint and Outlook, agents in chat, Claude alongside OpenAI models, plus Agent 365 and Microsoft 365 E7.",
-      "why": "Knowing what Wave 3 brought helps champions and IT leads plan training, governance and licensing for AI that does tasks for people, and makes sense of the names and features appearing since.",
-      "prompt": "Summarise what Microsoft announced for Microsoft 365 Copilot on 9 March 2026 (Wave 3): Cowork, agentic Word, Excel, PowerPoint and Outlook, agents in chat, Claude and Agent 365. Then suggest how a champion should plan a phased rollout, in a table by audience.",
-      "learnMore": "https://www.microsoft.com/en-us/copilot/blog/2026/03/09/powering-frontier-transformation-with-copilot-and-agents/",
-      "learnLabel": "Microsoft Copilot blog: Wave 3 announcement",
-      "related": ["copilot-wave-2", "wave-2-spring-release", "agent-mode-office-agent"]
+      "learnLabel": "Microsoft Learn: Word, Excel and PowerPoint Agents"
     },
     {
       "id": "intelligent-call-delegation",
@@ -2278,6 +2217,7 @@
       "name": "Microsoft 365 Admin Agent",
       "aliases": ["Admin agent", "Microsoft 365 Admin", "M365 Admin agent"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["agents", "admin"],
       "hints": [
         "I’m the help desk’s own help desk: built for the people who keep everyone else’s tools running.",
@@ -2386,6 +2326,7 @@
         "Purview for Microsoft 365 Copilot"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance", "privacy"],
       "months": ["2026-06", "2026-07"],
       "hints": [
@@ -2412,6 +2353,7 @@
         "Site access restriction"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance", "admin", "files"],
       "hints": [
         "I’m a bouncer: a ticket alone won’t get you in; you must also be on my list.",
@@ -2437,6 +2379,7 @@
         "Restricted content discoverability"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance", "admin", "search"],
       "hints": [
         "I draw the curtains, but I never change who holds the keys.",
@@ -2457,6 +2400,7 @@
       "name": "Restricted SharePoint Search",
       "aliases": ["RSS", "Restricted SharePoint Search allow list", "Restricted search"],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["governance", "admin", "search"],
       "daily": false,
       "hints": [
@@ -2504,6 +2448,7 @@
         "Microsoft Graph semantic index"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["knowledge", "search", "admin"],
       "hints": [
         "No admin switches me on, and no admin can switch me off.",
@@ -2528,6 +2473,7 @@
         "SharePoint Advanced Management standalone"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["admin", "governance", "security", "files"],
       "months": ["2026-10"],
       "hints": [
@@ -2554,6 +2500,7 @@
         "Data access governance site access review"
       ],
       "pathway": "it",
+      "needs": "admin",
       "tags": ["security", "governance", "admin", "files"],
       "hints": [
         "I’m IT handing the clipboard to whoever actually knows what’s in each room.",

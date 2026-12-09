@@ -125,10 +125,10 @@
       function intro() {
         const a = profile().assessment, first = !a, now = a ? stageOf(stageShown(a.stage)) : null, xpDue = S().checkinXpDue(), fl = E2.flow(a);
         const back = lockOf('/library') ? ['#/', 'Back home'] : ['#/library', 'Back to the Feature Library'];
-        const gov = FD.pathway && FD.pathway.itOn && FD.pathway.itOn() ? ` Your work includes managing and securing technology, so you\u2019ll also get a few scenarios on ${(FD.lib.pathById.it || {}).name || 'Governance & Security'}.` : '';
+        const gov = FD.pathway && FD.pathway.itOn && FD.pathway.itOn() ? ` You said you can use the Admin Centres, so you\u2019ll also get a few scenarios on ${(FD.lib.pathById.it || {}).name || 'Governance & Security'}.` : '';
         /* the first bullet follows what this player is asked (see `flow` in js/67-assess.js): one question about them, never two that say the same thing */
         const about = first
-          ? li('user', 'About your Copilot use.', `Which Copilot experiences you\u2019ve tried (they come in groups, like Word, PowerPoint or Excel), and what you want most from Copilot. ${fl.access ? 'Say which Copilot extras you can use at work, so we only show you what is relevant. ' : ''}If you haven\u2019t used Copilot yet, I\u2019ll also ask how you use it. Just pick your answers, there\u2019s nothing to type.`)
+          ? li('user', 'About your Copilot use.', `Which Copilot experiences you\u2019ve tried (they come in groups, like Word, PowerPoint or Excel), and what you want most from Copilot. ${fl.access ? 'Say which of the features you can use at work (Cowork, Autopilot, Code, Copilot Studio and the Admin Centres), so we only show you what is relevant. ' : ''}If you haven\u2019t used Copilot yet, I\u2019ll also ask how you use it. Just pick your answers, there\u2019s nothing to type.`)
           : fl.done
             ? li('refresh', 'Look back, if you like.', 'You\u2019ve finished every learning pathway. Pick any pathway you\u2019d like to look back at, or choose none. The questions are a step harder now.')
             : fl.all

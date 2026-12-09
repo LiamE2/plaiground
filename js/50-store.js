@@ -19,7 +19,7 @@
      A scenario that has been met is { n: times played, firstTry, last: when, won: times solved, miss: 1 while the latest try was a miss (it is in Brush Up) }. */
   const newQuizStats = () => ({ questions: 0, firstTry: 0, correct: 0, points: 0, runs: 0, bestRun: 0, perfectRuns: 0, seen: {} });
   const newProfile = (name, color) => ({
-    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, work: [], seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', access: null, checkin: dateKey().slice(0, 7),
+    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', access: null, checkin: dateKey().slice(0, 7),
     stats: { played: 0, won: 0, lost: 0, totalScore: 0, bestScore: 0, hist: [0, 0, 0, 0, 0], fails: 0, totalTimeMs: 0, fastestMs: null },
     daily: { streak: 0, max: 0, last: null, results: {} },
     collection: {}, badges: {}, active: {}, counters: {}, packs: {}, history: [], roundsBest: 0, prompts: newQuizStats(), match: newQuizStats()
@@ -48,12 +48,7 @@
     }
     return out;
   }
-  /* the kinds of work, each once and in the order of the list; the single job an earlier version asked for becomes the nearest kind of work */
-  const WORK_OF_OLD_ROLE = { everyday: 'write', lead: 'lead', customer: 'present', data: 'data', education: 'support', health: 'support', legal: 'research', hr: 'support', frontline: 'field', it: 'it', maker: 'build', champion: 'champion' };
-  const cleanWork = (ids) => { const set = new Set(Array.isArray(ids) ? ids : []); return (cfg.work || []).filter((w) => set.has(w.id)).map((w) => w.id); };
-  const oldRole = (r) => (typeof r === 'string' && WORK_OF_OLD_ROLE[r] ? [WORK_OF_OLD_ROLE[r]] : []);
-  /* What the Knowledge Check-in learned about the player (see js/67-assess.js): the stage of their Learning Pathway (0 to 4: the five pathways in order, see FD.lib.stages), the kinds of work it was
-     made for, the Copilot experiences they have used (the new ones the last check-in added, and the ones they asked to look at again: `again`, always among the ones they have used), how they use Copilot, what they want from it (only what they chose in that check-in: earlier goals do not
+  /* What the Knowledge Check-in learned about the player (see js/67-assess.js): the stage of their Learning Pathway (0 to 4: the five pathways in order, see FD.lib.stages), the Copilot experiences they have used (the new ones the last check-in added, and the ones they asked to look at again: `again`, always among the ones they have used), how they use Copilot, what they want from it (only what they chose in that check-in: earlier goals do not
      carry over, and `focus` is kept only as an empty list), how each question went, why they were placed where they are (what the Feature Library shows), which questions were asked (so a later check-in
      leans towards new ones), how the IT questions went, and where the check-in before this one put them.
      It is read back from storage or a backup, so only what is expected survives, and nothing it does not understand can stop a save from loading. A record from an earlier version (v 2 or 3:
@@ -83,7 +78,7 @@
     /* a goal that was folded into another (`movedGoals`) keeps its tick on the one that replaced it */
     const goals = pickIds((Array.isArray(v.goals) ? v.goals : []).map((x) => (typeof x === 'string' && A.movedGoals && Object.prototype.hasOwnProperty.call(A.movedGoals, x) ? A.movedGoals[x] : x)), ids(A.goals), 12);
     return {
-      v: 4, at: whole(v.at), stage, cap: cap == null ? stage : cap, work: cleanWork(Array.isArray(v.work) ? v.work : oldRole(v.role)),
+      v: 4, at: whole(v.at), stage, cap: cap == null ? stage : cap,
       exp, newExp: old ? [] : expIds(v.newExp), again: old ? [] : pickIds(expIds(v.again), exp, 7),
       self: ids(A.self).includes(v.self) ? v.self : '', goals, focus: [],
       res, asked: (Array.isArray(v.asked) ? v.asked : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x) && a.indexOf(x) === i).slice(0, 60),
@@ -100,13 +95,11 @@
     p.name = String(p.name == null ? '' : p.name).trim().slice(0, 24) || 'Player';
     p.color = COLORS.includes(p.color) ? p.color : 'blue';
     p.avatar = FD.cleanPic(p.avatar); /* a ready-made avatar or a small photo of the player's own, or nothing (the initials) */
-    p.work = cleanWork(Array.isArray(p.work) ? p.work : oldRole(p.role)); /* the kinds of work the player does, as many as fit (see `work` in js/05-config.js) */
-    delete p.role; /* the one job an earlier version asked for: it is moved to the nearest kind of work above */
+    delete p.work; delete p.role; /* the kinds of work (and, before them, the one job) that earlier versions asked for are gone: an old save simply drops them */
     p.seenHowTo = p.seenHowTo && typeof p.seenHowTo === 'object' ? Object.fromEntries(Object.keys(p.seenHowTo).filter((k) => p.seenHowTo[k] === true).slice(0, 12).map((k) => [String(k).slice(0, 24), true])) : {}; /* the game modes whose how-to has been shown */
     p.assessment = cleanAssessment(p.assessment); /* what the Knowledge Check-in learned, or nothing if it has not been taken */
     p.assessHistory = cleanHistory(p.assessHistory); /* where each check-in put the player, oldest first (the timeline on the Feature Library) */
     if (p.assessment && !p.assessHistory.length) p.assessHistory = [{ at: p.assessment.at || Number(p.created) || Date.now(), stage: p.assessment.stage }]; /* a check-in made before the timeline existed is its first point */
-    if (p.assessment && !p.assessment.work.length) p.assessment.work = p.work.slice(); /* a record moved over from an earlier version has no work of its own: it takes the one on the profile */
     p.assessXpMonth = monthOk(p.assessXpMonth) ? p.assessXpMonth : ''; /* the month its XP was last given: it is given once a month, however often it is taken */
     delete p.assessXp; /* the first versions gave their XP once, ever */
     p.access = FD.access && FD.access.clean ? FD.access.clean(p.access) : null; /* what the player said they can use at work ({ ids, at, by }), or null while they have not said (everything is available) */
@@ -208,9 +201,8 @@
       const won = !pic || pic.kind !== 'preset' || FD.avatarUnlocked(p).includes(pic.id) || (cur && cur.kind === 'preset' && cur.id === pic.id);
       if (won) p.avatar = pic;
     }
-    if (Object.prototype.hasOwnProperty.call(o, 'work')) p.work = cleanWork(o.work);
     changed();
-    return { name: p.name, avatar: p.avatar, work: p.work.slice() };
+    return { name: p.name, avatar: p.avatar };
   }
 
   /* ---------- Knowledge Check-in: finishing it saves what it learned and gives its XP, once a month (a retake in the same month gives none). It adds no Feature Library cards, stats or history,

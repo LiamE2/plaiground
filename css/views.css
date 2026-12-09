@@ -345,18 +345,6 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .jr-intro p { margin: 0; }
 .trk-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 /* Your profile: Your work, one short row (the name, a pencil and the chosen kinds as chips) */
-.pf-work { margin: 1rem 0; padding: .8rem 1.25rem; }
-.pf-work-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
-.pf-work-row h2 { margin: 0; font-size: 1.1rem; }
-.pf-work-edit { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid var(--navy-10); border-radius: 50%; background: #fff; color: var(--navy); cursor: pointer; transition: border-color .15s; }
-.pf-work-edit:hover { border-color: var(--blue); }
-.pf-work-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
-.pf-work-chips .chip { white-space: normal; }
-.pf-work-none { margin: 0; color: var(--grey); }
-.pf-work-form { flex: 1 1 100%; display: grid; gap: .75rem; min-width: 0; }
-.pf-work-set { min-width: 0; margin: 0; padding: 0; border: 0; }
-.pf-work .pill-radio input:checked + span::before { content: "\2713"; font-weight: 900; }
-.pf-work-actions { margin: 0; }
 /* the journey: a progress bar through the stages, filled up to where the player is; Governance & Security (when their work switches it on) sits past a gap and a line, with a bar of its own */
 .jr-prog { display: flex; align-items: stretch; gap: 1.25rem; margin-top: 1.1rem; }
 .jr-track { --node: 38px; --here: 2rem; list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-width: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
@@ -449,19 +437,6 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 @media (max-width: 520px) { .howto { grid-template-columns: 1fr; } .howto-pip { display: none; } }
 
 /* the welcome's one question about work, and the same question on Your profile */
-.welcome-role { display: grid; gap: .75rem; padding: 1rem 1.1rem; border-radius: var(--r-md); background: var(--blue-10); }
-.welcome-role legend { padding: 0; margin: 0 0 .5rem; font: 700 1rem var(--font-head); color: var(--navy); }
-.welcome-role .field-hint { margin: 0; color: var(--navy); }
-.welcome-role fieldset .field-hint { margin: 0 0 .6rem; }
-.role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.role-opt { position: relative; display: block; }
-.role-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.role-opt > span { display: grid; align-content: center; gap: .1rem; min-height: 56px; padding: .6rem .8rem; border: 2px solid var(--navy-10); border-radius: var(--r-md); background: #fff; }
-.role-opt strong { font: 700 .92rem/1.25 var(--font-head); color: var(--navy); }
-.role-opt small { font: 400 .78rem/1.3 var(--font-body); color: var(--grey); }
-.role-opt input:checked + span { border-color: var(--blue); background: var(--blue-10); box-shadow: inset 0 0 0 1px var(--blue); }
-.role-opt input:focus-visible + span { outline: 3px solid var(--navy); outline-offset: 2px; }
-@media (max-width: 520px) { .role-grid { grid-template-columns: 1fr; } }
 
 /* badges that count something up show how far along they are */
 .bdg-prog { display: flex; align-items: center; gap: .5rem; }
@@ -479,9 +454,10 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); }
 .spot-card::after { content: ""; position: absolute; right: -46px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
 .spot-card > * { position: relative; z-index: 1; }
-/* the card lifts 4px when pointed at, like the Ways to play cards, and nothing else about it changes. The whole card is the Play link (its ::after covers the card), the other two buttons sit above it. */
-.spot-card.is-link { cursor: pointer; transition: transform .2s ease; }
-.spot-card.is-link:hover { transform: translateY(-4px); }
+/* the card does not move when pointed at. A plain link (.spot-hit) covers the card so it opens the pack anywhere, and the three white buttons sit above it. */
+.spot-card.is-link { cursor: pointer; }
+.spot-card > .spot-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.spot-card > .spot-ic, .spot-card > .spot-body { pointer-events: none; }
 .spot-ic { display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); text-align: center; line-height: 1.05; }
 .spot-ic strong { font: 800 1.45rem var(--font-head); text-transform: uppercase; }
 .spot-card > .spot-body { min-width: 0; }
@@ -496,10 +472,8 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .spot-btn { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 40px; padding: .5rem 1.15rem; border: 0; border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 700 .9rem/1.2 var(--font-head); text-decoration: none; text-align: center; cursor: pointer; box-shadow: var(--shadow-sm); transition: background .15s, color .15s; }
 .spot-btn:hover { background: var(--navy); color: #fff; }
 .spot-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
-/* Play is the link over the whole card: it does not change when the card is pointed at, and the card gets the focus ring */
-.spot-play { position: static; z-index: auto; min-height: 46px; padding-inline: 1.5rem; font-size: 1rem; }
-.spot-play:hover { background: #fff; color: var(--navy); }
-.spot-play::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+/* Play is a white pill like the others and goes navy with white text when pointed at, and the card gets the focus ring */
+.spot-play { min-height: 46px; padding-inline: 1.5rem; font-size: 1rem; }
 .spot-card:has(.spot-play:focus-visible) { outline: 3px solid var(--navy); outline-offset: 3px; }
 .spot-play:focus-visible { outline: none; }
 @media (max-width: 860px) { .spot-card { grid-template-columns: auto minmax(0, 1fr); } .spot-card > .spot-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .spot-btn { flex: 1 1 auto; } }
