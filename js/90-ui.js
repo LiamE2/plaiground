@@ -372,7 +372,7 @@
   const NAV = [
     { href: '#/', label: 'Home', icon: 'home', re: /^\/$/ },
     { href: '#/daily', label: 'Daily', icon: 'calendar', re: /^\/daily/ },
-    { href: '#/free', label: 'Play', icon: 'shuffle', area: 'play', re: /^\/(hunt|match|prompts|free|speed|packs|pack|knowledge|team|play|c)(\/|$)/ },
+    { href: '#/free', label: 'Play', icon: 'shuffle', area: 'play', re: /^\/(hunt|match|prompts|free|speed|packs|pack|team|play|c)(\/|$)/ },
     { href: '#/library', label: 'Feature Library', short: 'Library', icon: 'book', area: 'library', re: /^\/(library|book|ask)(\/|$)/ },
     { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy', area: 'leaderboard', re: /^\/leaderboard/ }
   ];
@@ -666,12 +666,13 @@
     const msItem = (it) => { const name = it.name || it.title, desc = it.description || it.text, when = it.when || (it.date ? fmtMonth(it.date) : '');
       const link = it.link && /^https:\/\//i.test(it.link) ? html`<a class="cl-more" href="${it.link}" target="_blank" rel="noopener noreferrer">Read more<span class="sr-only"> about ${name} (opens in a new tab)</span></a>` : '';
       return html`<li><div class="cl-ms-top"><strong>${name}</strong>${link || when ? html`<span class="cl-ms-meta">${link}${when ? html`<span class="chip cl-when">${FD.icon('calendar', { size: 14 })}${when}</span>` : ''}</span>` : ''}</div>${desc ? html`<span>${desc}</span>` : ''}</li>`; };
-    const ms = (c.microsoft || []).map(msItem);
+    const rel = FD.changelog.relevant;
+    const ms = (c.microsoft || []).filter(rel).map(msItem);
     const history = (c.history || []);
     const msHead = html`<h3 id="cl-ms">${FD.icon('agent', { size: 20 })}Microsoft updates</h3>`;
-    /* every Microsoft update there is, by month (an update with no month sits under "Earlier"): the month picker shows one month at a time */
+    /* every Microsoft update that is relevant to this player, by month (an update with no month sits under "Earlier"): the month picker shows one month at a time */
     const everything = []; const seen = new Set();
-    (c.microsoft || []).concat(c.microsoftEarlier || []).forEach((it) => { const k = (it.name || it.title) + '|' + (it.month || ''); if (!seen.has(k)) { seen.add(k); everything.push(it); } });
+    (c.microsoft || []).concat(c.microsoftEarlier || []).filter(rel).forEach((it) => { const k = (it.name || it.title) + '|' + (it.month || ''); if (!seen.has(k)) { seen.add(k); everything.push(it); } });
     const months = Array.from(new Set(everything.map((it) => it.month).filter(Boolean))).sort().reverse();
     const hasLoose = everything.some((it) => !it.month);
     const forMonth = (m) => everything.filter((it) => (it.month || 'earlier') === m);

@@ -262,7 +262,7 @@
     const rankBefore = FD.scoring.rank(p.xp).index;
     const out = { won: !!r.won, expired: !!r.expired, feature: f, hints: r.hintsUsed, timeMs: r.timeMs, breakdown: null, xp: 0, levelUp: null, newBadges: [], firstTime: false, dailyStreak: null, bonusXp: [] };
     const entry = p.collection[f.id] || (p.collection[f.id] = { solved: 0, seen: 0, bestHints: null, first: null });
-    const lookBefore = FD.scoring.needsLook(entry);
+    const lookBefore = FD.scoring.needsLook(entry), packMiss = r.mode === 'pack' && !r.won;
     s.played++;
     if (r.mode) p.counters['played_' + r.mode] = (p.counters['played_' + r.mode] || 0) + 1; /* how many games in each way to play (daily, free, hunt, pack) */
 
@@ -278,11 +278,11 @@
       entry.solved++; entry.bestHints = entry.bestHints == null ? r.hintsUsed : Math.min(entry.bestHints, r.hintsUsed);
       entry.first = entry.first || Date.now();
     } else {
-      s.lost++; s.fails++; entry.seen++;
+      s.lost++; s.fails++; if (!packMiss) entry.seen++;
     }
 
-    /* Brush Up follows the latest try: a miss puts the feature on the list, getting it right (in any number of hints) takes it off */
-    entry.last = { won: !!r.won, hints: r.hintsUsed, t: Date.now() };
+    /* Brush Up follows the latest try: a miss puts the feature on the list, getting it right (in any number of hints) takes it off. A miss inside a pack does not touch it: the puzzle stays in the pack to be tried again. */
+    if (!packMiss) entry.last = { won: !!r.won, hints: r.hintsUsed, t: Date.now() };
     const lookAfter = FD.scoring.needsLook(entry);
     out.review = lookAfter ? (lookBefore ? 'stays' : 'added') : (lookBefore ? 'cleared' : null);
     if (out.review === 'cleared') p.counters.reviewCleared = (p.counters.reviewCleared || 0) + 1;
@@ -424,11 +424,12 @@
   const qcfg = (kind) => (kind === 'match' ? cfg.scenarioMatch : cfg.promptPick);
   const KIND_NAME = { hunt: 'Feature Hunt', match: 'Scenario Match', prompt: 'Prompt Pick' };
   /* note a question as played in its stats: met once more, solved or missed. Returns 'added', 'stays', 'cleared' or null (the Brush Up change). */
-  function markSeen(p, s, id, solved, first) {
+  function markSeen(p, s, id, solved, first, inPack) {
     const e = s.seen[id] || (s.seen[id] = { n: 0, firstTry: 0, last: 0, won: 0 });
     const missBefore = !!e.miss;
-    e.n++; if (first) e.firstTry++; e.last = Date.now();
-    if (solved) { e.won = (e.won || 0) + 1; delete e.miss; } else e.miss = 1;
+    e.n++; if (first) e.firstTry++; if (solved || !inPack) e.last = Date.now(); /* a miss inside a pack leaves the question as it was (it must not count as done) */
+    /* a miss inside a pack is not added to Brush Up (the question stays in the pack until it is solved); one that was already there stays */
+    if (solved) { e.won = (e.won || 0) + 1; delete e.miss; } else if (!inPack) e.miss = 1;
     const review = e.miss ? (missBefore ? 'stays' : 'added') : (missBefore ? 'cleared' : null);
     if (review === 'cleared') p.counters.reviewCleared = (p.counters.reviewCleared || 0) + 1;
     return review;
@@ -440,7 +441,7 @@
     const out = { kind, solved, points: pts, xp: pts, firstTry: first, review: null, levelUp: null, newBadges: [] };
     s.questions++; s.points += pts; if (solved) s.correct++; if (first) s.firstTry++;
     if (solved && isWeekend(dateKey())) tallyDay(p, 'weekendDays');
-    out.review = markSeen(p, s, it.id, solved, first);
+    out.review = markSeen(p, s, it.id, solved, first, ctx.mode === 'pack');
     p.xp += out.xp;
     if (first) { const c = kind === 'match' ? 'matchFirstTry' : 'promptFirstTry'; p.counters[c] = (p.counters[c] || 0) + 1; }
     p.counters['played_' + way] = (p.counters['played_' + way] || 0) + 1;

@@ -21,7 +21,7 @@
 .reel-item { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: .55rem; padding: .3rem .4rem .3rem 0; color: #fff; font: 700 1.02rem var(--font-head); text-decoration: none; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(100%); transition: transform .5s ease, opacity .5s ease, visibility 0s .5s; }
 .reel-item.is-on { opacity: 1; visibility: visible; transform: none; transition: transform .5s ease, opacity .5s ease, visibility 0s; }
 .reel-item.is-out { opacity: 0; transform: translateY(-100%); }
-.reel-item:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.reel-item:hover, .reel-item:focus-visible { color: #fff; } .reel-item:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .reel-next { display: grid; place-items: center; width: 40px; height: 40px; margin-left: .15rem; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; transition: background .15s, color .15s; }
 .reel-next:hover { background: #fff; color: var(--blue); }
 .hero-pill .reel-next:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
@@ -73,10 +73,12 @@
 .countdown strong { font-variant-numeric: tabular-nums; color: var(--navy); }
 
 /* six tiles in a 3 x 2 grid: Free Play, the three game modes, Packs and the Feature Library */
+/* the Ways to play cards and the monthly spotlight under them are the same height */
+:root { --tile-h: 210px; }
 .mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 @media (max-width: 900px) { .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .mode-grid { grid-template-columns: minmax(0, 1fr); } }
-.mode-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: .45rem; min-height: 190px; padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); text-decoration: none; transition: transform .2s ease; }
+.mode-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: .45rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); text-decoration: none; transition: transform .2s ease; }
 /* The tiles take their text colour from the brand colour roles in base.css: white on red, purple, blue and navy, and navy on orange, yellow and green. */
 .mode-card::after { content: ""; position: absolute; right: -46px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .2); }
 /* On hover a tile lifts 4px, and that is all. Keep it that way so the text stays sharp: tilting or scaling the card (even half a degree) re-draws its
@@ -180,11 +182,11 @@ body:has(.home-page) .site-footer { margin-top: 2.25rem; }
 .x-new { margin-left: auto; padding: .1rem .6rem; border-radius: var(--r-pill); background: var(--pink); color: #000; font: 700 .72rem var(--font-head); }
 .x-lock { color: var(--grey); font-size: .88rem; font-weight: 500; }
 .x-row .name-tiles { --tw: 1.7rem; margin-bottom: .1rem; }
-/* a long word shrinks its tiles to fit the card (and wraps as a last resort), so Pip's Hints never grows wider than its column */
+/* a long word shrinks its tiles to fit the card and is never split over two lines (that would read as two words), so Pip's Hints never grows wider than its column */
 @supports (width: 1cqw) {
   .x-row { container-type: inline-size; }
-  .x-row .name-tiles { --tw: max(1.25rem, min(1.7rem, calc((100cqw - (var(--ml, 1) - 1) * .25rem) / var(--ml, 1)))); }
-  .x-row .name-word { flex-wrap: wrap; row-gap: .25rem; }
+  .x-row .name-tiles { --tw: max(.8rem, min(1.7rem, calc((100cqw - (var(--ml, 1) - 1) * .25rem) / var(--ml, 1)))); }
+  .x-row .name-word { flex-wrap: nowrap; }
 }
 .extras small { color: var(--grey); }
 .result-host { margin: 1.5rem 0; scroll-margin-top: calc(var(--header-h) + .5rem); }
@@ -327,7 +329,7 @@ input, textarea, select, [contenteditable="true"], .selectable, .pr-text, pre, c
 /* a closed area wears a small lock; the Leaderboard says Coming soon */
 .lock-ic { display: inline-flex; align-items: center; margin-left: .35rem; vertical-align: -2px; opacity: .75; }
 .nav-link.is-locked, .bn-item.is-locked { color: var(--grey); }
-.nav-link[aria-current="page"] .lock-ic { opacity: 1; }
+.nav-link[aria-current="page"] .lock-ic { opacity: 1; } .nav-link.is-locked[aria-current="page"] { color: #fff; } .bn-item.is-locked[aria-current="page"] { color: var(--blue); }
 .soon-tag { display: inline-block; margin-left: .45rem; padding: .2rem .5rem; border-radius: var(--r-pill); background: var(--yellow); color: var(--navy); font: 800 .62rem/1 var(--font-head); letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; white-space: nowrap; }
 .soon-tag-lg { margin-left: .75rem; padding: .3rem .65rem; font-size: .72rem; vertical-align: .6em; }
 button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
@@ -472,27 +474,34 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
   .play.is-typing .hint-pip { display: none; }
 }
 /* the monthly spotlight on Home: a solid colour card like the Ways to play cards, with a white circle badge, a white progress track and white buttons */
-.spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.75rem; padding: 1.6rem 1.9rem; border-radius: var(--r-xl); background: var(--c); color: var(--c-ink); }
-.spot-card::after { content: ""; position: absolute; right: -60px; top: -70px; width: 210px; height: 210px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
+.spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); transition: transform .2s ease; }
+.spot-card::after { content: ""; position: absolute; right: -46px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
 .spot-card > * { position: relative; z-index: 1; }
+/* white text needs a deeper green than the brand green (which only works with navy text) */
+.spot-card.c-green { background: var(--green-deep); color: #fff; --c-ink: #fff; }
+.spot-card.is-link:hover { transform: translateY(-4px); }
 .spot-ic { display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); text-align: center; line-height: 1.05; }
 .spot-ic small { font: 700 .72rem var(--font-head); letter-spacing: .06em; opacity: .75; }
 .spot-ic strong { font: 800 1.45rem var(--font-head); text-transform: uppercase; }
-.spot-body { min-width: 0; }
-.spot-card h3 { margin: .2rem 0 .3rem; color: inherit; font-size: 1.5rem; }
-.spot-blurb { margin: 0 0 .85rem; max-width: 60ch; font-size: .98rem; line-height: 1.5; }
-.spot-prog { max-width: 34rem; }
-.spot-bar { height: 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .85); overflow: hidden; }
+/* the title is the link, stretched over the whole card; the controls beside it sit above it */
+.spot-card > .spot-body { position: static; z-index: auto; min-width: 0; }
+.spot-go { color: inherit; text-decoration: none; }
+.spot-go::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.spot-go:focus-visible { outline: none; }
+.spot-go:focus-visible::after { outline: 3px solid var(--navy); outline-offset: -5px; }
+.spot-card.c-green .spot-go:focus-visible::after { outline-color: #fff; }
+.spot-card h3 { margin: .2rem 0 .3rem; color: inherit; font-size: 1.25rem; }
+.spot-blurb { margin: 0 0 .85rem; max-width: 60ch; font-size: .92rem; line-height: 1.45; }
+.spot-prog { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; max-width: 40rem; }
+.spot-bar { flex: 1 1 10rem; height: 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .85); overflow: hidden; }
 .spot-bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--navy); }
-.spot-meta { margin: .4rem 0 0; font-size: .88rem; }
-.spot-mix { opacity: .9; }
-.spot-actions { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; min-width: 11.5rem; }
+.spot-more { margin: 0; font-size: .82rem; line-height: 1.3; font-weight: 600; }
+.spot-actions { z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: .5rem; min-width: 11.5rem; }
 .spot-actions .btn { justify-content: center; }
-.spot-card .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
-.spot-card .btn-dark:hover { background: var(--navy); color: #fff; }
 .spot-card .btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
 .spot-card .btn-ghost:hover { background: #fff; color: var(--navy); border-color: #fff; }
 .spot-card .btn-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .spot-card a:focus-visible, .spot-card button:focus-visible { outline-color: var(--navy); }
+.spot-card.c-green .btn:focus-visible { outline-color: #fff; }
 @media (max-width: 860px) { .spot-card { grid-template-columns: auto minmax(0, 1fr); } .spot-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .spot-actions .btn { flex: 1 1 auto; } }
 @media (max-width: 520px) { .spot-card { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.25rem; } .spot-ic { width: 68px; height: 68px; } .spot-ic strong { font-size: 1.2rem; } }

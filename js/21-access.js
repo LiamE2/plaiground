@@ -15,27 +15,13 @@
 
   /* ACCESS:START */
   const OPTIONS = [
-    { id: 'm365', label: 'Copilot in Microsoft 365 apps', desc: 'Copilot inside Word, Excel, PowerPoint, Outlook and Teams. It needs a Microsoft 365 Copilot licence.' },
-    { id: 'agents', label: 'Ready-made agents', desc: 'Agents from Microsoft that you can use or add, such as Researcher, Analyst, Facilitator and the Agent Store.' },
-    { id: 'builder', label: 'Agent Builder', desc: 'Build a simple agent of your own by describing it in chat.' },
     { id: 'cowork', label: 'Copilot Cowork', desc: 'Hand a multi-step piece of work to Copilot and let it plan and carry it out across your apps.' },
-    { id: 'autopilot', label: 'Autopilot', desc: 'A named digital teammate that keeps working on tasks for you in the background.' },
-    { id: 'studio', label: 'Copilot Studio and extensibility', desc: 'Copilot Studio, plus connectors, MCP, agent flows, the developer tools and everything else for building and connecting agents.' }
+    { id: 'autopilot', label: 'Autopilot and Code', desc: 'A named digital teammate that keeps working on tasks for you in the background, and Copilot for writing code.' },
+    { id: 'studio', label: 'Copilot Studio', desc: 'Build and connect your own agents, with connectors, MCP, agent flows and the developer tools.' }
   ];
   /* ACCESS:END */
   const IDS = OPTIONS.map((o) => o.id);
   const ALL = new Set(IDS);
-
-  /* Which Knowledge Check-in experience groups (see `assessment.exp` in js/05-config.js) imply which options. Ticking a group only suggests: the player still sees and can change the list. */
-  const SUGGEST = {
-    chat: [], none: [],
-    comms: ['m365'], docs: ['m365'],
-    researcher: ['m365', 'agents'],
-    cowork: ['cowork', 'agents'],
-    'agent-builder': ['builder', 'studio'],
-    extend: ['studio'],
-    word: ['m365'], excel: ['m365'], powerpoint: ['m365'], 'teams-meet': ['m365']
-  };
 
   const A = (FD.access = { OPTIONS, IDS });
 
@@ -78,12 +64,6 @@
   A.hiddenPathways = () => (lib().allPathways || lib().pathways || []).filter((p) => !A.pathwayOk(p.id));
   /* how many features would be hidden if only these options were ticked (for the dialog's live count) */
   A.countHidden = (ids) => { const set = new Set((Array.isArray(ids) ? ids : []).filter((id) => ALL.has(id))); return everyFeature().filter((f) => !okFor(f, set)).length; };
-  /* the options that ticking these Knowledge Check-in experience groups implies (in the order of OPTIONS), for pre-ticking the question */
-  A.suggest = (groupIds) => {
-    const out = new Set();
-    (Array.isArray(groupIds) ? groupIds : []).forEach((g) => { if (typeof g === 'string' && own(SUGGEST, g)) SUGGEST[g].forEach((id) => out.add(id)); });
-    return IDS.filter((id) => out.has(id));
-  };
   /* a saved record read back from storage or a backup: only real option ids survive, and nothing it does not understand can throw */
   A.clean = (v) => {
     if (!v || typeof v !== 'object' || Array.isArray(v) || !Array.isArray(v.ids)) return null;
@@ -170,8 +150,7 @@
     let saved = false;
     const d = ui.dialog({
       title: 'What can you use at work?', cls: 'dlg-access',
-      body: html`<p class="muted">Anything you can\u2019t use is hidden from your games and your progress. You can change this whenever your access changes.</p>
-        <button class="btn btn-ghost btn-sm acc-all" type="button" id="acc-all">${FD.icon('check', { size: 16 })}Not sure? Show me everything</button>
+      body: html`<p class="muted">Tick what you can use at work. Anything you leave unticked is hidden from your games and your progress. You can change this whenever your access changes.</p>
         <fieldset class="acc-set"><legend class="sr-only">What you can use at work. Tick everything you can use.</legend>
           <ul class="acc-list">${OPTIONS.map(row)}</ul></fieldset>
         <p class="acc-note" id="acc-note" role="status" aria-live="polite">${        hiddenWords(A.countHidden([...draft]))}</p>`,
@@ -195,12 +174,6 @@
       if (!el || el.name !== 'acc') return;
       if (el.checked) draft.add(el.value); else draft.delete(el.value);
       say();
-    });
-    d.querySelector('#acc-all').addEventListener('click', () => {
-      IDS.forEach((id) => draft.add(id));
-      d.querySelectorAll('input[name="acc"]').forEach((el) => { el.checked = true; });
-      note.textContent = 'Everything is ticked. ' + hiddenWords(0);
-      const first = d.querySelector('input[name="acc"]'); if (first) first.focus();
     });
     const first = d.querySelector('input[name="acc"]');
     if (first) first.focus();

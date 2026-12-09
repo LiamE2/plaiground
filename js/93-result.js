@@ -109,7 +109,7 @@
       d.review === 'added' ? FD.quizUI.reviewNote({ review: 'added' }) : '',
       d.review === 'stays' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })} Still on your Brush Up list. Get it right next time and it comes off.</p>` : '',
       streakNote(d, won),
-      pk ? html`<p class="note c-purple">${FD.icon('package', { size: 18 })}<span>${pk.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve completed everything in it.` : html`${pk.name}: <strong>${pk.done} of ${pk.total}</strong> completed`}</span></p>` : '',
+      pk ? html`<p class="note c-purple">${FD.icon('package', { size: 18 })}<span>${pk.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve completed everything in it.` : html`${pk.missed ? 'Not solved yet, so it stays in the pack for another try. ' : ''}${pk.name}: <strong>${pk.done} of ${pk.total}</strong> completed`}</span></p>` : '',
       d.mode === 'daily' ? html`<p class="next-daily">${FD.icon('calendar', { size: 18 })} Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong></p>` : ''
     ].filter(Boolean);
 

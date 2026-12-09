@@ -140,11 +140,12 @@
     const want = FD.u.selList(v), list = lib.pathways.map((p) => p.id).filter((id) => want.includes(id));
     return list.length >= lib.pathways.length ? [] : list;
   };
-  /* the features of a monthly spotlight. A theme with a tag (and a plain tag string, for older callers) takes the features that carry that tag;
+  /* the features of a monthly spotlight. A theme with a eatures list of feature ids takes exactly those; a theme with a tag (and a plain tag string, for older callers) takes the features that carry that tag;
      a theme without one takes the features Microsoft released or updated in that theme's month (the "YYYY-MM" values in a feature's months) */
   const themeFeatures = (theme) => {
     if (typeof theme === 'string') return lib.features.filter((f) => f.tags.includes(theme));
     if (!theme) return [];
+    if (Array.isArray(theme.features)) return lib.features.filter((f) => theme.features.includes(f.id)); /* a theme can name its features itself (a short pack, for testing) */
     if (theme.tag) return lib.features.filter((f) => f.tags.includes(theme.tag));
     const key = theme.year + '-' + String(theme.month).padStart(2, '0');
     return lib.features.filter((f) => f.months.includes(key));

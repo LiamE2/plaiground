@@ -59,6 +59,8 @@
   const submit = () => q('#guess-form').requestSubmit();
   /* giving up is only offered on the last hint (it is the nudge button's last form), so a test takes the nudges first */
   const giveUp = async () => { for (let i = 0; i < 5 && !q('[data-act="giveup"]') && q('[data-act="nudge"]'); i++) { q('[data-act="nudge"]').click(); await sleep(160); } q('[data-act="giveup"]').click(); await sleep(450); };
+  /* solves the Feature Hunt on screen on its first hint: the feature is the one whose first hint is on screen */
+  const winHunt = async () => { const h = q('.hint-text').textContent.trim(), f = Object.values(FD.lib.byId).find((x) => x.hints[0].trim() === h); typeInto(f.name); submit(); await sleep(1100); };
   const checkedIn = (stage = 0) => { const P = FD.store.profile(); P.assessment = { v: 4, at: Date.now() - 86400000, stage, cap: stage, why: [] }; P.assessHistory = [{ at: P.assessment.at, stage }]; };   /* a player who has taken a Knowledge Check-in (so Pip has no "find your learning pathway" bubble) */
   const closeDialogs = async () => { qa('dialog[open] [data-close]').forEach((b) => b.click()); await sleep(120); };
   const BRUSH_ADDED = /Added to your Brush Up pack\. Play it from Packs whenever you like\./;
@@ -509,19 +511,20 @@
   {
     const monthKey = (t) => t.year + '-' + String(t.month).padStart(2, '0');
     const t26 = FD.lib.themes.filter((t) => t.year === 2026).sort((a, b) => a.month - b.month);
-    const EXP = [['new-year-prompts', 'Agents take shape', 15], ['meetings-that-matter', 'Better recaps, richer agents', 12], ['data-day', 'Copilot starts doing the work', 15], ['agent-season', 'Agents get identities', 14], ['build-season', 'Agent 365 goes live', 13], ['inbox-zero', 'Context meets autonomy', 16], ['collaboration-summer', 'Share what works', 20], ['back-to-learning', 'Coaching and smarter context', 18], ['wave-riders', 'New ways to ask', 15], ['secure-and-sound', 'Governance and reports', 17], ['everyday-automation', 'Ignite announcements', 16], ['greatest-hits', 'Agents join the workflow', 6]];
-    const members = (t) => FD.lib.features.filter((f) => f.months.includes(monthKey(t)));
+    const EXP = [['new-year-prompts', 'Agents take shape', 15], ['meetings-that-matter', 'Better recaps, richer agents', 2], ['data-day', 'Copilot starts doing the work', 15], ['agent-season', 'Agents get identities', 14], ['build-season', 'Agent 365 goes live', 13], ['inbox-zero', 'Context meets autonomy', 16], ['collaboration-summer', 'Share what works', 20], ['back-to-learning', 'Coaching and smarter context', 18], ['wave-riders', 'New ways to ask', 15], ['secure-and-sound', 'Governance and reports', 17], ['everyday-automation', 'Ignite announcements', 16], ['greatest-hits', 'Agents join the workflow', 6]];
+    const members = (t) => (Array.isArray(t.features) ? FD.lib.features.filter((f) => t.features.includes(f.id)) : FD.lib.features.filter((f) => f.months.includes(monthKey(t))));
+    const inPack = (f, t) => (Array.isArray(t.features) ? t.features.includes(f.id) : f.months.includes(monthKey(t)));
     ok(t26.length === 12 && t26.map((t) => t.month).join() === '1,2,3,4,5,6,7,8,9,10,11,12' && EXP.every((e, i) => t26[i].id === e[0] && t26[i].title === e[1]), 'spotlights: the twelve themes of 2026 are January to December, titled for what was released (Agents take shape \u2026 Agents join the workflow)', t26.map((t) => t.title).join(' | '));
     const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     ok(t26.every((t) => !MONTH_NAMES.some((m) => new RegExp('\\b' + m + '\\b', 'i').test(t.title)) && !/^New in/.test(t.blurb) && !/releases?$/i.test(t.title) && t.blurb.length > 30), 'spotlights: no 2026 spotlight title names a month (or ends in \u201creleases\u201d), and no blurb starts with \u201cNew in\u201d', t26.filter((t) => MONTH_NAMES.some((m) => new RegExp('\\b' + m + '\\b', 'i').test(t.title)) || /^New in/.test(t.blurb)).map((t) => t.id).join());
     ok(FD.lib.themes.every((t) => FD.packs.find('spot-' + t.id) && FD.packs.find('spot-' + t.id).name === t.title) && t26.every((t) => !!FD.packs.find('spot-' + t.id)), 'spotlights: the pack ids are still spot-<theme id>, and each pack is named like its theme');
-    ok(t26.every((t) => !t.tag && !('tag' in t && t.tag)) && t26.every((t) => members(t).length >= 3) && EXP.every((e, i) => members(t26[i]).length === e[2]), 'spotlights: no 2026 theme has a tag, and each holds at least three features (the counts are ' + EXP.map((e) => e[2]).join(', ') + ')', t26.map((t) => t.id + ':' + members(t).length).join(' '));
+    ok(t26.every((t) => !t.tag && !('tag' in t && t.tag)) && t26.every((t) => members(t).length >= (Array.isArray(t.features) ? 2 : 3)) && EXP.every((e, i) => members(t26[i]).length === e[2]), 'spotlights: no 2026 theme has a tag, and each holds at least three features, or at least two when it names them itself (February, a short pack for testing; the counts are ' + EXP.map((e) => e[2]).join(', ') + ')', t26.map((t) => t.id + ':' + members(t).length).join(' '));
     ok(FD.lib.features.every((f) => Array.isArray(f.months) && f.months.every((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) && new Set(f.months).size === f.months.length && f.months.join() === f.months.slice().sort().join()), 'spotlights: every feature\u2019s "months" are well-formed "YYYY-MM" values, each once, in order', FD.lib.features.filter((f) => !f.months.every((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m))).map((f) => f.id).join());
     const packOf = (t) => FD.packs.find('spot-' + t.id);
     ok(t26.every((t) => { const pk = packOf(t), want = members(t).map((f) => f.id); return pk && pk.items.filter((i) => i.kind === 'feature').map((i) => i.id).join() === want.join() && FD.data.themeFeatures(t).map((f) => f.id).join() === want.join(); }), 'spotlights: each month\u2019s pack holds exactly the features whose months include that month, one Feature Hunt puzzle each', t26.filter((t) => { const pk = packOf(t); return !pk || pk.nFeatures !== members(t).length; }).map((t) => t.id).join());
     ok(t26.every((t) => { const pk = packOf(t), have = new Set(members(t).map((f) => f.id)); return pk.items.filter((i) => i.kind !== 'feature').every((i) => have.has(i.feature)) && pk.items.filter((i) => i.kind === 'match').length === members(t).filter((f) => FD.scenarios.scenarios.some((s) => s.feature === f.id)).length && pk.items.filter((i) => i.kind === 'prompt').length === FD.prompts.scenarios.filter((s) => s.feature && have.has(s.feature)).length; }), 'spotlights: each pack also holds the Scenario Match question and the Prompt Pick questions of its member features, and none about another feature');
     const multi = FD.lib.features.filter((f) => f.months.filter((m) => /^2026-/.test(m)).length >= 2);
-    ok(multi.length > 0 && multi.every((f) => t26.every((t) => !!packOf(t).items.find((i) => i.kind === 'feature' && i.id === f.id) === f.months.includes(monthKey(t)))), 'spotlights: a feature released in several months appears in the pack of each of them, and in no other month\u2019s pack', multi.slice(0, 3).map((f) => f.id + ' ' + f.months.join('/')).join('; '));
+    ok(multi.length > 0 && multi.every((f) => t26.every((t) => !!packOf(t).items.find((i) => i.kind === 'feature' && i.id === f.id) === inPack(f, t))), 'spotlights: a feature released in several months appears in the pack of each of them, and in no other month\u2019s pack', multi.slice(0, 3).map((f) => f.id + ' ' + f.months.join('/')).join('; '));
     const one = FD.lib.features.find((f) => f.months.filter((m) => /^2026-/.test(m)).length === 1 && !f.months.includes('2026-02'));
     ok(!!one && !packOf(t26[1]).items.some((i) => i.id === one.id) && FD.data.themeFeatures(t26[1]).every((f) => f.id !== one.id), 'spotlights: a feature that was not released in a month is not in that month\u2019s pack (' + (one ? one.id : '?') + ' is not in February)');
     /* the two ways a theme names its features */
@@ -637,14 +640,19 @@
     const card = hs && hs.querySelector('article.spot-card'), more = card && card.querySelector('.spot-actions a.btn.btn-ghost[href="#/packs"]');
     ok(!!hs && q('.home-page').contains(hs) && hs.getAttribute('aria-labelledby') === 'spot-h' && norm(q('#spot-h').textContent) === 'Monthly spotlight' && qa('section.home-spot').length === 1 && hs.querySelectorAll('article.spot-card').length === 1 && !!card && card.getAttribute('aria-labelledby') === 'hs-t' && card.querySelector('h3#hs-t') === q('#hs-t'), 'home: the Monthly spotlight section (h2 "Monthly spotlight") holds one spotlight card, named by its own heading');
     ok(!hs.querySelector('ul.sp-list') && !hs.querySelector('.sp-row') && !hs.querySelector('li') && !hs.querySelector('.home-spot-more') && !q('.home-page .sp-row') && !hs.querySelector('.sp-month') && !hs.querySelector('.chip'), 'home: the Packs-style row (ul.sp-list, article.sp-row, the "This month" chip) and the separate Browse all packs button below it are gone');
-    ok(!!want && !!card && card.classList.contains('c-' + want.color) && card.querySelector('.spot-ic small').textContent.trim() === String(want.year) && card.querySelector('.spot-ic strong').textContent.trim() === MONS[want.month - 1].slice(0, 3) && card.querySelector('.spot-ic').getAttribute('aria-hidden') === 'true' && norm(card.querySelector('h3').textContent) === want.name && norm(card.querySelector('p.mode-kick').textContent) === (want.year === y && want.month === m ? 'This month' : MONS[want.month - 1] + ' ' + want.year) && String(FD.packs.homeSpot()).includes(want.name), 'home: the card is this month\u2019s spotlight (the latest one so far when this month has none): its colour, a year and month badge, "This month" above its title', want && want.name + ' / ' + (card && norm(card.querySelector('h3').textContent)));
+    const isNow = !!want && want.year === y && want.month === m, kickEl = card.querySelector('p.mode-kick'), go = card.querySelector('h3#hs-t a.spot-go'), srOf = (e) => (e && e.querySelector('.sr-only') ? e.querySelector('.sr-only').textContent : '');
+    ok(!!want && !!card && card.classList.contains('c-' + want.color) && card.querySelector('.spot-ic small').textContent.trim() === String(want.year) && card.querySelector('.spot-ic strong').textContent.trim() === MONS[want.month - 1].slice(0, 3) && card.querySelector('.spot-ic').getAttribute('aria-hidden') === 'true' && !!go && norm(go.textContent.replace(srOf(go), '')) === want.name && (isNow ? !kickEl : !!kickEl && norm(kickEl.textContent) === MONS[want.month - 1] + ' ' + want.year) && !/This month/.test(card.textContent) && String(FD.packs.homeSpot()).includes(want.name), 'home: the card is this month\u2019s spotlight (the latest one so far when this month has none): its colour, a year and month badge, and no "This month" label above its title', want && want.name + ' / ' + (card && norm(card.querySelector('h3').textContent)));
     {
-      const pr = FD.store.packProgress(want.id, want.ids), bar = card.querySelector('.spot-prog > .spot-bar'), meta = card.querySelector('.spot-prog > p.spot-meta');
-      ok(norm(card.querySelector('p.spot-blurb').textContent) === norm(want.blurb) && !!bar && bar.getAttribute('role') === 'progressbar' && bar.getAttribute('aria-valuenow') === String(pr.pct) && bar.getAttribute('aria-valuemin') === '0' && bar.getAttribute('aria-valuemax') === '100' && !!bar.getAttribute('aria-label') && bar.firstElementChild.tagName === 'SPAN' && !!meta && norm(meta.textContent) === pr.count + ' of ' + pr.total + ' completed \u00B7 ' + FD.packs.mixParts(want).join(' + '), 'home: the card has its blurb, a progress bar (a progressbar with its value) and "<n> of <total> completed \u00B7 mix" under it', meta && norm(meta.textContent));
+      const pr = FD.store.packProgress(want.id, want.ids), bar = card.querySelector('.spot-prog > .spot-bar'), moreNote = card.querySelector('.spot-prog > .spot-more');
+      ok(norm(card.querySelector('p.spot-blurb').textContent) === norm(want.blurb) && !!bar && bar.getAttribute('role') === 'progressbar' && bar.getAttribute('aria-valuenow') === String(pr.pct) && bar.getAttribute('aria-valuemin') === '0' && bar.getAttribute('aria-valuemax') === '100' && !!bar.getAttribute('aria-label') && bar.firstElementChild.tagName === 'SPAN' && !card.querySelector('.spot-meta, .spot-mix') && !/ of \d+ completed|Feature Hunt|Scenario Match|Prompt Pick/.test(card.textContent), 'home: the card has its blurb and only a progress bar under it (no "<n> of <total> completed" or mix text)', norm(card.querySelector('.spot-prog').textContent));
+      ok(!!moreNote === (pr.complete && isNow) && (!moreNote || (norm(moreNote.textContent) === 'More updates may still be added this month.' && moreNote.previousElementSibling === bar)), 'home: a spotlight that is finished before the month ends says more updates may still be added this month, beside its progress bar', moreNote && norm(moreNote.textContent));
     }
     {
       const acts = card.querySelector('.spot-actions'), btns = Array.from(acts.querySelectorAll('.btn')).map((b) => norm(b.textContent));
-      ok(/^(Play all|Play remaining|View Pack|Resume)/.test(btns[0]) && btns[btns.length - 1] === 'Browse all packs' && !!more && more.parentElement === acts && more.getAttribute('href') === '#/packs' && follows(q('.mode-card').closest('section'), hs) && follows(q('.daily-card'), hs) && card.contains(more), 'home: the card\u2019s buttons are the pack buttons (Play all / Play remaining / View Pack) and "Browse all packs" (to #/packs), all inside the card, after the daily card and the ways to play', btns.join(' | '));
+      ok(btns[btns.length - 1] === 'Browse all packs' && !btns.some((b) => /^(Play all|Play remaining|View Pack|Resume|Replay)/.test(b)) && !!more && more.parentElement === acts && more.getAttribute('href') === '#/packs' && follows(q('.mode-card').closest('section'), hs) && follows(q('.daily-card'), hs) && card.contains(more), 'home: the card has no Play all / Play remaining buttons; it keeps See updates (when there are any) and "Browse all packs" (to #/packs), after the daily card and the ways to play', btns.join(' | '));
+      const cr = card.getBoundingClientRect(), tile = q('.mode-card').getBoundingClientRect(), stretch = go ? W().getComputedStyle(go, '::after') : null, hit = stretch && stretch.position === 'absolute' && stretch.top === '0px' && stretch.left === '0px' && stretch.right === '0px' && stretch.bottom === '0px';
+      ok(!!go && go.getAttribute('href') === '#/pack/' + encodeURIComponent(want.id) && card.querySelectorAll('a[href^="#/pack/"]').length === 1 && hit, 'home: the whole card opens the pack (its title is the link, stretched over the card)', go && go.getAttribute('href') + ' stretch ' + (stretch && stretch.position));
+      ok(Math.abs(cr.height - tile.height) < 1.5, 'home: the monthly spotlight card is as tall as the Ways to play cards', Math.round(cr.height) + ' / ' + Math.round(tile.height));
     }
     ok(!q('.peek-grid') && !q('.peek-card') && !q('.peek') && !q('.peek-ring') && !/Your journey/i.test(q('#main').textContent) && !qa('#main a').some((a) => /^Your profile$/.test(a.textContent.trim())) && !q('.hero-cta a[href="#/profile"]'), 'home: Your journey (Rank, Collection, Puzzles solved, Badges) and its Your profile link are gone from Home');
     const upBtn = card && card.querySelector('.spot-actions button.btn-link.spot-news[data-action="spot-news"]'), mk = want ? want.year + '-' + String(want.month).padStart(2, '0') : '';
@@ -664,7 +672,7 @@
       FD.ui.render(); await sleep(150);
       const c2 = q('section.home-spot article.spot-card'), k2 = c2 && norm(c2.querySelector('p.mode-kick').textContent);
       W().Date = RealDate; FD.ui.render(); await sleep(150);
-      ok(!!lastSp && !!c2 && k2 === MONS[lastSp.month - 1] + ' ' + lastSp.year && norm(c2.querySelector('h3').textContent) === lastSp.name && !/This month/.test(c2.textContent), 'home: a spotlight from an earlier month (none for the current one) is labelled with its month and year, not "This month"', k2 + ' / ' + (lastSp && lastSp.name));
+      ok(!!lastSp && !!c2 && k2 === MONS[lastSp.month - 1] + ' ' + lastSp.year && norm(c2.querySelector('h3 a.spot-go').textContent.replace(c2.querySelector('h3 .sr-only').textContent, '')) === lastSp.name && !/This month/.test(c2.textContent), 'home: a spotlight from an earlier month (none for the current one) is labelled with its month and year, not "This month"', k2 + ' / ' + (lastSp && lastSp.name));
     }
     const keepHome = FD.packs.homeSpot; FD.packs.homeSpot = () => null; FD.ui.render(); await sleep(150);
     const alone = q('section.home-spot');
@@ -1316,17 +1324,17 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(norm(q('.mh.is-on .lede').textContent) === 'Curated bundles that mix all three game modes together.' && !/one you.ve played|until you finish the pack|Themed sets that mix/.test(q('.mh.is-on').textContent), 'packs: the description reads "Curated bundles that mix all three game modes together."', q('.mh.is-on .lede').textContent);
   ok(!q('#pk-made') && !q('.rv-row') && !/Brush Up|Made for you/.test(q('#main').textContent) && qa('#main section h2').map((h) => h.textContent.trim()).join('|') === 'Monthly spotlights', 'packs: with nothing missed (and no Knowledge Check-in) there is no "Made for you" section and no Brush Up row at all');
   ok(qa('.sp-row').every((c) => /Play/.test(c.querySelector('.sp-actions').textContent)) && !/Resume|Start again/.test(q('#main').textContent), 'packs: an unstarted spotlight only offers Play');
-  ok(qa('.sp-row').every((r) => r.querySelector('.sp-actions').textContent.trim() === 'Play all') && qa('.sp-month').map((m) => m.textContent.trim()).join(',') === 'January,February,March,April,May,June,July,August,September,October,November,December', 'packs: each spotlight row has its month, its title and a "Play all" button, January to December');
+  ok(qa('.sp-row').every((r) => r.querySelector('.sp-actions .sp-btns').textContent.trim() === 'Play all') && qa('.sp-month').map((m) => m.textContent.trim()).join(',') === 'January,February,March,April,May,June,July,August,September,October,November,December', 'packs: each spotlight row has its month, its title and a "Play all" button, January to December');
     {
       /* each spotlight row links to that month's Microsoft updates (What's New in Microsoft-only mode) */
       const cdt = FD.changelog.data, everyMs = cdt.microsoft.concat(cdt.microsoftEarlier || []), seenMs = new Set(), uniqMs = [];
       everyMs.forEach((it) => { const k = it.name + '|' + it.month; if (!seenMs.has(k)) { seenMs.add(k); uniqMs.push(it); } });
       const MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
       const wantM = spots26.map((p) => '2026-' + String(p.month).padStart(2, '0'));
-      const newsBtns = qa('.sp-row .sp-title > button.btn.btn-link.sp-news[data-action="spot-news"]');
+      const newsBtns = qa('.sp-row .sp-actions > button.btn.btn-link.sp-news[data-action="spot-news"]');
       const rtBox = (el) => { const r = D().createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
       ok(newsBtns.length === 12 && !qa('p.sp-news').length && newsBtns.map((b) => b.dataset.month).join() === wantM.join() && newsBtns.every((b, i) => b.closest('.sp-row').querySelector('.sp-month').textContent.trim() === MN[i] && norm(b.textContent) === 'See updates for ' + MN[i] + ' (opens What\u2019s New)' && norm(b.textContent.replace(b.querySelector('.sr-only').textContent, '')) === 'See updates' && b.closest('.sp-row').querySelectorAll('.sp-news').length === 1), 'spotlights: all twelve 2026 rows have a "See updates" button for their own month (and the old "Read the Microsoft updates for <Month>" line is gone)', newsBtns.map((b) => b.dataset.month + '=' + norm(b.textContent)).join(' | '));
-      ok(newsBtns.every((b) => { const h = b.closest('.sp-title').querySelector('h3'), hb = rtBox(h), bb = b.getBoundingClientRect(); return h.nextElementSibling === b && bb.left >= hb.right - 1 && Math.abs((bb.top + bb.bottom) / 2 - (hb.top + hb.bottom) / 2) < 24; }), 'spotlights: the "See updates" button sits to the right of the pack title, on the same line', newsBtns.slice(0, 2).map((b) => { const hb = rtBox(b.closest('.sp-title').querySelector('h3')), bb = b.getBoundingClientRect(); return Math.round(hb.right) + '/' + Math.round(bb.left) + ' y' + Math.round(hb.top) + '/' + Math.round(bb.top); }).join(' | '));
+      ok(newsBtns.every((b) => { const row = b.closest('.sp-row'), btns = row.querySelector('.sp-btns'), br = b.getBoundingClientRect(), pr = btns.getBoundingClientRect(), rr = row.getBoundingClientRect(); return b.nextElementSibling === btns && br.bottom <= pr.top + 1 && rr.right - br.right < 60 && Math.abs(br.right - pr.right) < 24 && !row.querySelector('.sp-title .sp-news'); }), 'spotlights: the "See updates" button sits on the right, above the Play all button', newsBtns.slice(0, 2).map((b) => { const pr = b.nextElementSibling.getBoundingClientRect(), br = b.getBoundingClientRect(); return 'b ' + Math.round(br.bottom) + '/' + Math.round(pr.top) + ' r ' + Math.round(br.right) + '/' + Math.round(pr.right); }).join(' | '));
       ok(wantM.every((m) => { const n = uniqMs.filter((it) => it.month === m).length; return n >= 6 && n <= 8; }), 'spotlights: every month of 2026 has 6 to 8 Microsoft updates behind its link', wantM.map((m) => m + ':' + uniqMs.filter((it) => it.month === m).length).join(' '));
       const seenKeep = FD.store.changelogSeen(); FD.store.setChangelogSeen('0.0'); const seenSet = FD.store.changelogSeen();
       newsBtns[5].focus(); newsBtns[5].click(); await sleep(450);
@@ -1349,7 +1357,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       const pk = FD.packs.find(el.getAttribute('aria-labelledby').replace(/^pk-/, ''));
       const mixText = el.querySelector('.pk-mixtext').textContent.trim(), played = el.querySelector('.pk-n').textContent.trim();
       if (!pk || mixText !== FD.packs.mixParts(pk).join(' + ') || played !== '0 of ' + pk.ids.length + ' completed') bad.push(el.getAttribute('aria-labelledby') + ': ' + played + ' / ' + mixText);
-      if (el.querySelector('.sp-actions').textContent.trim() !== 'Play all') bad.push(el.getAttribute('aria-labelledby') + ' button ' + el.querySelector('.sp-actions').textContent.trim());
+      if (el.querySelector('.sp-btns').textContent.trim() !== 'Play all') bad.push(el.getAttribute('aria-labelledby') + ' button ' + el.querySelector('.sp-btns').textContent.trim());
     }
     ok(bad.length === 0 && qa('.sp-row').length > 0, 'packs: every spotlight says how many puzzles it holds ("0 of N completed") and what they are, and its button says Play all', bad.join('; '));
     const ORDERED = ['Feature Hunt', 'Scenario Match', 'Prompt Pick'];
@@ -1383,7 +1391,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const eb = norm((isFeature ? q('.play-title .eyebrow') : q('.pl-head .eyebrow')).textContent);
     ok(!!trk() && trk().n === 'Puzzle ' + (i + 1) + ' of ' + w3n && trk().pts === null && eb.startsWith(w3pk.name) && !/\d+ of \d+/.test(eb) && eb.endsWith(isFeature ? 'Feature Hunt' : FD.puzzles.name(act0.kind)), 'pack: puzzle ' + (i + 1) + ' of ' + w3n + ' is the one on screen: the round tracker says "Puzzle ' + (i + 1) + ' of ' + w3n + '" and the heading names the pack and its game mode (' + (isFeature ? 'Feature Hunt' : FD.puzzles.name(act0.kind)) + ')', eb + ' | ' + JSON.stringify(trk()));
     if (isFeature) {
-      await giveUp(); await waitFor(() => !!q('.result'), 6000);
+      await winHunt(); await waitFor(() => !!q('.result'), 6000);
       const btns = qa('#learn-host .result-actions .btn').map((b) => b.textContent.trim());
       if (/Play again/i.test(btns.join('|'))) noAgain = false;
       if (i < w3n - 1) {
@@ -1442,12 +1450,12 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!q('#pk-done') && norm(q('#pk-done').closest('section').textContent).includes('You\u2019ve completed all ' + w3n + ' puzzles in this pack (' + FD.packs.mixParts(w3pk).join(', ') + ')'), 'pack: opening a finished pack shows Pack complete, with how much you played of each game mode', q('#pk-done').closest('section').textContent.replace(/\s+/g, ' ').slice(0, 200));
   await go('#/packs'); await sleep(400);
   const w3card = q('.sp-row[aria-labelledby="pk-' + w3pk.id + '"]');
-  ok(!/Completed/.test(w3card.textContent) && Array.from(w3card.querySelectorAll('.chip')).every((c) => /This month/.test(c.textContent)) && Array.from(w3card.querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim()).join('|') === 'View Pack|Replay Pack' && w3card.querySelector('.bar').getAttribute('aria-valuenow') === '100' && new RegExp('^' + w3n + ' of ' + w3n + ' completed').test(w3card.querySelector('.pk-n').textContent), 'packs: a finished pack has no Completed tag: a full bar, View Pack and Replay Pack');
+  ok(!/Completed/.test(w3card.textContent) && w3card.classList.contains('is-done') && Array.from(w3card.querySelectorAll('.chip')).every((c) => /This month/.test(c.textContent)) && Array.from(w3card.querySelectorAll('.sp-btns .btn')).map((b) => b.textContent.trim()).join('|') === 'View Pack|Replay Pack' && !w3card.querySelector('.bar') && !w3card.querySelector('.pk-n, .pk-mixtext') && !w3card.querySelector('.sp-body p') && !!w3card.querySelector('.sp-body h3'), 'packs: a finished spotlight shrinks to a slim row (its name, View Pack and Replay Pack): no description, progress bar, completed count or mix text');
 
   await go('#/pack/' + featPk.id); await sleep(500);
-  await giveUp(); await waitFor(() => !!q('.result'), 6000);
+  await winHunt(); await waitFor(() => !!q('.result'), 6000);
   await go('#/packs'); await sleep(400);
-  const bcard = q('.sp-row[aria-labelledby="pk-' + featPk.id + '"]'), bbtns = Array.from(bcard.querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
+  const bcard = q('.sp-row[aria-labelledby="pk-' + featPk.id + '"]'), bbtns = Array.from(bcard.querySelectorAll('.sp-btns .btn')).map((b) => b.textContent.trim());
   ok(bbtns.join('|') === 'Play remaining|Play all' && bcard.querySelector('.bar').getAttribute('aria-valuenow') === String(Math.round(100 * FD.store.packProgress(featPk.id, featPk.ids).count / featPk.ids.length)) && FD.store.packProgress(featPk.id, featPk.ids).count >= 1, 'packs: a started pack shows its progress with "Play remaining" and "Play all"', bbtns.join('|') + ' / bar ' + bcard.querySelector('.bar').getAttribute('aria-valuenow') + ' of ' + featPk.ids.length + ' items');
   const realPick = FD.u.pick; FD.u.pick = (a) => (Array.isArray(a) && a.find((it) => it && it.kind === 'feature')) || realPick(a); /* a pack opens on any puzzle that is open: make it a Feature Hunt one */ bcard.querySelector('[data-action="pack-restart"]').click(); await sleep(300);
   ok(!!D().querySelector('dialog[open]'), 'packs: "Play all" asks before wiping progress');
@@ -1462,7 +1470,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   await go('#/packs'); await sleep(300);
   ok(!!FD.store.getActive(PKB).pausedAt, 'packs: leaving a pack pauses the feature you were on');
   const packMs = FD.Game.restore(FD.store.getActive(PKB)).activeMs;
-  const bb2 = Array.from(q('.sp-row[aria-labelledby="pk-' + featPk.id + '"]').querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
+  const bb2 = Array.from(q('.sp-row[aria-labelledby="pk-' + featPk.id + '"]').querySelectorAll('.sp-btns .btn')).map((b) => b.textContent.trim());
   ok(bb2.join('|') === 'Play remaining|Play all', 'packs: a pack with a feature left half-played shows "Play remaining" and "Play all"', bb2.join('|'));
   skewClock(180000); await sleep(300);
   await go('#/pack/' + featPk.id); await sleep(1400);
@@ -1473,7 +1481,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   await giveUp(); await waitFor(() => !!q('.result'), 6000);
   ok(!!q('[data-action="pack-next"]') && !/Play again/i.test(q('#learn-host .result-actions').textContent) && /Next puzzle/.test(q('[data-action="pack-next"]').textContent), 'packs: a spotlight also continues with "Next puzzle" and has no "Play again"');
   await go('#/packs'); await sleep(400);
-  const srow = q('.sp-row[aria-labelledby="pk-spot-' + spot.id + '"]'), sbtns = Array.from(srow.querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
+  const srow = q('.sp-row[aria-labelledby="pk-spot-' + spot.id + '"]'), sbtns = Array.from(srow.querySelectorAll('.sp-btns .btn')).map((b) => b.textContent.trim());
   ok(sbtns.join('|') === 'Play remaining|Play all' && +srow.querySelector('.bar').getAttribute('aria-valuenow') > 0 && FD.store.packProgress(spotPk.id, spotPk.ids).count >= 1 && norm(srow.querySelector('.pk-n').textContent).startsWith(FD.store.packProgress(spotPk.id, spotPk.ids).count + ' of ' + spotPk.ids.length + ' completed'), 'packs: a started spotlight row shows its progress bar, "Play remaining" and "Play all"', sbtns.join('|') + ' / bar ' + srow.querySelector('.bar').getAttribute('aria-valuenow') + ' / ' + norm(srow.querySelector('.pk-n').textContent));
 
   /* a pack's progress follows what you have done anywhere: a puzzle solved in Free Play, a game mode of its own or another pack counts in every pack that holds it (Brush Up does not) */
@@ -1491,7 +1499,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     S.recordQuizRound('prompt', { id: w3p.id, points: 0, solved: false, tries: 3 }, FD.lib.byId[w3p.feature], { mode: 'prompt' });
     ok(pr().count === 2 && pr().done.includes('match:' + w3m.id) && !pr().done.includes('prompt:' + w3p.id), 'packs: a Scenario Match question solved on its own counts too, and a Prompt Pick question that was missed does not (it is on Brush Up instead)', pr().done.join());
     await go('#/packs', 450);
-    const card = q('.sp-row[aria-labelledby="pk-' + w3.id + '"]'), cbtn = Array.from(card.querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
+    const card = q('.sp-row[aria-labelledby="pk-' + w3.id + '"]'), cbtn = Array.from(card.querySelectorAll('.sp-btns .btn')).map((b) => b.textContent.trim());
     ok(norm(card.querySelector('.pk-n').textContent) === '2 of ' + w3.ids.length + ' completed' && card.querySelector('.bar').getAttribute('aria-valuenow') === String(Math.round(200 / w3.ids.length)) && cbtn.join('|') === 'Play remaining|Play all' && /^\d+ of \d+ completed$/.test(norm(q('.sp-row[aria-labelledby="pk-' + other.id + '"] .pk-n').textContent)) && !/\bplayed\b/.test(q('#pk-themes').textContent), 'packs: the card says "2 of N completed" (every spotlight says "completed", never "played"), with the bar and Play remaining', norm(card.querySelector('.pk-n').textContent));
     /* playing the pack goes straight to what is left, and the tracker counts what is done */
     await go('#/pack/' + w3.id, 500);
@@ -1524,11 +1532,11 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(pr().complete && pr().count === w3.ids.length, 'packs: when every puzzle in a pack has been done somewhere, the pack is complete');
     await go('#/packs', 450);
     const doneCard = q('.sp-row[aria-labelledby="pk-' + w3.id + '"]');
-    ok(!/Completed/.test(doneCard.textContent) && norm(doneCard.querySelector('.pk-n').textContent) === w3.ids.length + ' of ' + w3.ids.length + ' completed' && /View Pack/.test(doneCard.textContent) && /Replay Pack/.test(doneCard.textContent), 'packs: and its card has a full count, View Pack and Replay Pack (no Completed tag)', norm(doneCard.querySelector('.pk-n').textContent));
+    ok(!/Completed/.test(doneCard.textContent) && !doneCard.querySelector('.pk-n') && doneCard.classList.contains('is-done') && /View Pack/.test(doneCard.textContent) && /Replay Pack/.test(doneCard.textContent), 'packs: and its card shrinks to a slim row with View Pack and Replay Pack (no Completed tag)', norm(doneCard.textContent));
     /* a pack made for you (from the Knowledge Check-in) comes off the Made for you list once its puzzles are done elsewhere */
     {
       const EA = FD.assess, given = { exp: ['chat', 'comms', 'docs'], goals: ['time'] }, arun = EA.start(null);
-      for (let i = 0; i < 30 && !EA.finished(arun); i++) { const d = EA.question(arun); EA.answer(arun, given[d.id] || (d.id === 'access' ? d.pick : EA.best(d.id))); }
+      for (let i = 0; i < 30 && !EA.finished(arun); i++) { const d = EA.question(arun); EA.answer(arun, given[d.id] || (d.id === 'access' ? d.opts.map((o) => o.id) : EA.best(d.id))); }
       S.recordAssessment(EA.result(arun), FD.u.dateKey());
       await sleep(40);
       const mk = FD.packs.mine(), mk0 = mk[0];
@@ -1558,7 +1566,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     await rkSet(mv1); await sleep(100);
     ok(FD.store.getActive(KEY).live.join() === mv1.join() && !q('#pk-head') && !(FD.store.profile().packs['spot-tmp-q'] && FD.store.profile().packs['spot-tmp-q'].done.length), 'packs: moving the prompts on a question is saved as the order they are in now (nothing is checked or counted yet)');
     await go('#/packs'); await sleep(400);
-    const tqBtns = Array.from(q('.sp-row[aria-labelledby="pk-spot-tmp-q"]').querySelectorAll('.sp-actions .btn')).map((b) => b.textContent.trim());
+    const tqBtns = Array.from(q('.sp-row[aria-labelledby="pk-spot-tmp-q"]').querySelectorAll('.sp-btns .btn')).map((b) => b.textContent.trim());
     ok(tqBtns.join('|') === 'Play remaining|Play all' && /^0 of 2 completed/.test(q('.sp-row[aria-labelledby="pk-spot-tmp-q"] .pk-n').textContent) && q('.sp-row[aria-labelledby="pk-spot-tmp-q"] .pk-mixtext').textContent.trim() === '2 Prompt Pick', 'packs: leaving a question half-ordered makes its pack offer "Play remaining" and "Play all", and a pack of questions says so ("2 Prompt Pick")', tqBtns.join('|'));
     await go('#/pack/spot-tmp-q'); await sleep(500);
     ok(cur().id === s1.id && rkOrder().join() === mv1.join() && !q('#pk-head') && trk() && trk().n === 'Puzzle 1 of 2', 'packs: coming back shows the same question with the prompts in the order you left them', rkOrder().join() + ' / ' + mv1.join());
@@ -1570,9 +1578,12 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const mp0 = FD.store.profile(), mxp = mp0.xp, mq0 = mp0.prompts.questions, mc0 = mp0.prompts.correct, mn0 = mp0.counters.played_pack || 0, m2 = rkMiss(s2), m2pts = FD.prompts.score(s2, m2).points;
     await rkCheck(m2, 600);
     const mp1 = FD.store.profile(), ms2 = mp1.prompts.seen[s2.id];
-    ok(!!q('#pk-head.is-miss') && q('#pk-reveal-h').textContent === 'Not this time, here is the right order' && norm(q('#pk-head .pl-pts').textContent) === '+' + m2pts + ' points' && mp1.xp === mxp + m2pts && mp1.prompts.questions === mq0 + 1 && mp1.prompts.correct === mc0 && ms2.miss === 1 && mp1.history[0].mode === 'pack' && mp1.history[0].won === false && mp1.counters.played_pack === mn0 + 1 && mp1.packs['spot-tmp-q'].done.includes('prompt:' + s2.id) && BRUSH_ADDED.test(q('.pk-foot .pl-note').textContent), 'packs: the strongest prompt not first on a question in a pack is a miss: the rank points are kept as XP, the right order is shown, "Added to Brush Up", and it still counts as played in the pack', q('#pk-reveal-h') && q('#pk-reveal-h').textContent);
-    ok(/complete/i.test(q('.pk-note').textContent) && q('#pl-next').dataset.action === 'pack-next' && /Finish pack/.test(q('#pl-next').textContent) && !q('[data-action="pack-restart"]') && !FD.store.getActive(KEY), 'packs: the last question (a missed one too) says the pack is complete and offers "Finish pack"', q('.pk-note').textContent);
-    delete ms2.miss;
+    ok(!!q('#pk-head.is-miss') && q('#pk-reveal-h').textContent === 'Not this time, here is the right order' && norm(q('#pk-head .pl-pts').textContent) === '+' + m2pts + ' points' && mp1.xp === mxp + m2pts && mp1.prompts.questions === mq0 + 1 && mp1.prompts.correct === mc0 && !ms2.miss && mp1.history[0].mode === 'pack' && mp1.history[0].won === false && mp1.counters.played_pack === mn0 + 1 && !mp1.packs['spot-tmp-q'].done.includes('prompt:' + s2.id) && !FD.scoring.lookItems(mp1, FD.lib).some((it) => it.key === 'prompt:' + s2.id) && !q('.pk-foot .brush-note') && /Not solved yet, so it stays in the pack/.test(q('.pk-note').textContent) && /1 of 2 completed/.test(q('.pk-note').textContent), 'packs: the strongest prompt not first on a question in a pack is a miss: the rank points are kept as XP and the right order is shown, but it is not added to Brush Up and it does not tick off the pack', q('#pk-reveal-h') && q('#pk-reveal-h').textContent);
+    ok(q('#pl-next').dataset.action === 'pack-next' && /Try it again/.test(q('#pl-next').textContent) && !/Finish pack/.test(q('#pl-next').textContent) && !q('[data-action="pack-restart"]') && !FD.store.getActive(KEY) && !FD.store.packProgress('spot-tmp-q', FD.packs.find('spot-tmp-q').ids).complete, 'packs: when the missed question is all that is left, the button says "Try it again" and the pack is not complete', q('.pk-note').textContent);
+    q('#pl-next').click(); await sleep(500);
+    ok(cur().id === s2.id && trk() && trk().n === 'Puzzle 2 of 2' && !!q('#pk-list') && !q('#pk-head'), 'packs: the missed question comes back for another try', q('.pl-head .eyebrow') && q('.pl-head .eyebrow').textContent);
+    await rkCheck(s2.order, 450);
+    ok(!!q('#pk-head.is-exact') && !FD.scoring.lookItems(FD.store.profile(), FD.lib).some((it) => it.key === 'prompt:' + s2.id) && /complete/i.test(q('.pk-note').textContent) && q('#pl-next').dataset.action === 'pack-next' && /Finish pack/.test(q('#pl-next').textContent) && !q('[data-action="pack-restart"]') && !FD.store.getActive(KEY), 'packs: solving it on the second try completes the pack: the note says so and the button offers "Finish pack"', q('.pk-note').textContent);
     await closeDialogs();
     await go('#/pack/spot-tmp-q'); await sleep(400);
     ok(!!q('#pk-done') && /all 2 puzzles in this pack \(2 Prompt Pick\)/.test(q('#pk-done').closest('section').textContent) && !/Feature Hunt/.test(q('#pk-done').closest('section').textContent), 'packs: a finished pack of questions says "You\u2019ve completed all 2 puzzles in this pack (2 Prompt Pick)."', q('#pk-done').closest('section').textContent.replace(/\s+/g, ' ').slice(0, 140));
@@ -1584,14 +1595,14 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(rkOrder().join() === rw.join() && !q('#pk-head'), 'packs: a saved question opens with its unchecked order, not the starting one');
     await rkCheck(null, 600);
     const rpp = FD.store.profile();
-    ok(!!q('#pk-head.is-miss') && rpp.xp === rxp0 + rwPts && rpp.prompts.seen[s1.id].miss === 1 && rpp.packs['spot-tmp-q'].done.join() === 'prompt:' + s1.id && /1 of 2/.test(q('.pk-note').textContent), 'packs: checking it is a miss when the strongest prompt is not first (rank points kept as XP, marked missed, ticked off the pack)', q('#pk-reveal-h') && q('#pk-reveal-h').textContent);
-    ok(!FD.store.getActive(KEY) && rpp.prompts.seen[s1.id].miss === 1 && rpp.prompts.questions === rq00 + 1, 'packs: the saved question is cleared once it is checked and counted once', JSON.stringify({ saved: FD.store.getActive(KEY), miss: rpp.prompts.seen[s1.id].miss, questions: rpp.prompts.questions - rq00 }));
+    ok(!!q('#pk-head.is-miss') && rpp.xp === rxp0 + rwPts && !rpp.prompts.seen[s1.id].miss && !rpp.packs['spot-tmp-q'].done.length && /0 of 2/.test(q('.pk-note').textContent), 'packs: checking it is a miss when the strongest prompt is not first (rank points kept as XP, not added to Brush Up, not ticked off the pack)', q('#pk-reveal-h') && q('#pk-reveal-h').textContent);
+    ok(!FD.store.getActive(KEY) && !rpp.prompts.seen[s1.id].miss && rpp.prompts.questions === rq00 + 1, 'packs: the saved question is cleared once it is checked and counted once', JSON.stringify({ saved: FD.store.getActive(KEY), miss: rpp.prompts.seen[s1.id].miss, questions: rpp.prompts.questions - rq00 }));
     await go('#/packs'); await sleep(400);
     const tqDone = q('.sp-row[aria-labelledby="pk-spot-tmp-q"]');
-    ok(/^1 of 2 completed/.test(tqDone.querySelector('.pk-n').textContent) && !FD.store.getActive(KEY) && !!tqDone.querySelector('a[href="#/pack/spot-tmp-q"]'), 'packs: its card says 1 of 2 completed, with nothing saved half-ordered', tqDone.querySelector('.pk-n').textContent);
+    ok(/^0 of 2 completed/.test(tqDone.querySelector('.pk-n').textContent) && !FD.store.getActive(KEY) && !!tqDone.querySelector('a[href="#/pack/spot-tmp-q"]'), 'packs: its card still says 0 of 2 completed (the missed question stays in the pack), with nothing saved half-ordered', tqDone.querySelector('.pk-n').textContent);
     await go('#/pack/spot-tmp-q'); await sleep(500);
-    ok(!q('#pk-head') && !!FD.store.getActive(KEY) && cur().id === s2.id && trk() && trk().n === 'Puzzle 2 of 2' && FD.store.profile().prompts.seen[s1.id].miss === 1 && FD.store.profile().prompts.questions === rq00 + 1, 'packs: opening the pack again goes on to the next question: the missed one is not shown again or counted a second time', q('.pl-head .eyebrow').textContent);
-    delete rpp.prompts.seen[s1.id].miss; FD.store.clearActive(KEY);
+    ok(!q('#pk-head') && !!FD.store.getActive(KEY) && FD.store.profile().prompts.questions === rq00 + 1 && !!q('#pk-list') && trk() && /^Puzzle 1 of 2$/.test(trk().n), 'packs: opening the pack again offers a question to play: the missed one is not counted a second time', q('.pl-head .eyebrow').textContent);
+    FD.store.clearActive(KEY);
     FD.lib.themes.pop();
   }
 
@@ -4760,7 +4771,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     /* the check-in badges: Checked In for finishing one, Moving Up for being placed on a higher stage than the check-in before it, Steady Progress for the third */
     {
       const EA = FD.assess, S2 = FD.store;
-      const mk = (given) => { const run = EA.start(null), g = Object.assign({ goals: ['time'] }, given); for (let i = 0; i < 30 && !EA.finished(run); i++) { const d = EA.question(run); EA.answer(run, g[d.id] || (d.id === 'access' ? d.pick : EA.best(d.id))); } return EA.result(run); };
+      const mk = (given) => { const run = EA.start(null), g = Object.assign({ goals: ['time'] }, given); for (let i = 0; i < 30 && !EA.finished(run); i++) { const d = EA.question(run); EA.answer(run, g[d.id] || (d.id === 'access' ? d.opts.map((o) => o.id) : EA.best(d.id))); } return EA.result(run); };
       const low = mk({ exp: ['none'], self: ['s1'] }), high = mk({ exp: ['chat', 'comms', 'docs'] });
       const at = (d) => new Date(d + 'T12:00:00').getTime(), rec = (res, d) => S2.recordAssessment(Object.assign({}, res, { at: at(d) }), d);
       S2.resetAll(); S2.setOnboarded();
@@ -5339,8 +5350,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['Tell the game what you can use', 'Change it any time from the Feature Library', 'Later check-ins are all about your pathway', 'Tidier Prompt Pick answers', 'A neater Scenario Match wrong answer'], histExp = '1.8.12:1,1.8.11:1,1.8.10:1,1.8.9:1,1.8.8:1,1.8.7:1,1.8.6:1,1.8.5:1,1.8.4:1,1.8.3:1';
-      ok(FD.config.version === '1.8.13' && FD.changelog.data.version === '1.8.13' && FD.changelog.data.date === '2026-12-08' && clTitles.length === 5 && new Set(clTitles).size === 5 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 5 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.13' && norm(cd.querySelector('.cl-intro').textContent) === FD.changelog.data.intro && /^You can now tell PLAIGROUND what you can use at work, so the game only shows what is relevant to you/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.13 (8 December 2026) lists its five game updates (Tell the game what you can use; Change it any time from the Feature Library; Later check-ins are all about your pathway; Tidier Prompt Pick answers; A neater Scenario Match wrong answer), shows the introduction, and 1.8.12 (1 note), 1.8.11 (1 note), 1.8.10 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['A simpler monthly spotlight on Home', 'Packs no longer fill Brush Up', 'See what a finished pack covered', 'Finished spotlights shrink', 'What can you use at work, turned around', 'What’s New is more relevant', 'Prompt Pick has no wrong requests', 'Smaller fixes'], histExp = '1.8.13:1,1.8.12:1,1.8.11:1,1.8.10:1,1.8.9:1,1.8.8:1,1.8.7:1,1.8.6:1,1.8.5:1,1.8.4:1';
+      ok(FD.config.version === '1.8.14' && FD.changelog.data.version === '1.8.14' && FD.changelog.data.date === '2026-12-09' && clTitles.length === 8 && new Set(clTitles).size === 8 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 8 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.14' && norm(cd.querySelector('.cl-intro').textContent) === FD.changelog.data.intro && /^The monthly spotlight on Home is now one click/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.14 (9 December 2026) lists its eight game updates, shows the introduction, and 1.8.13 (1 note), 1.8.12 (1 note), 1.8.11 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const msList = cd.querySelector('#cl-ms') && cd.querySelector('section:has(#cl-ms) > ul.cl-ms'), msOld = cd.querySelector('details.cl-ms-old'), gameSec = cd.querySelector('section:has(#cl-game)'), verOld = Array.from(cd.querySelectorAll('details.cl-history')).find((d) => !d.classList.contains('cl-ms-old'));
@@ -5364,8 +5375,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(juneNames.length === 8 && everyItem.filter((it) => it.month === '2026-06').map((it) => it.name).join('|') === juneNames.join('|') && ['Autopilot', 'Work IQ', 'Microsoft IQ', 'Teams Phone Agent', 'Copilot Cowork is generally available'].every((n) => juneNames.includes(n)) && !out.hidden && cs(out).display !== 'none', 'What\u2019s new: choosing June 2026 lists its 8 updates (Autopilot, Work IQ, Microsoft IQ, Teams Phone Agent, Copilot Cowork generally available ...)', juneNames.join(' | '));
       ok(Array.from(out.querySelectorAll('ul > li')).every((li) => !!li.querySelector('.cl-ms-top strong') && !!li.querySelector('.cl-when') && !!li.querySelector(':scope > span')), 'What\u2019s new: each update picked from a month is laid out like the ones above (name, when and description)');
       let monthsOk = true, monthWhy = '';
-      for (const m of monthKeys) { pickMonth(m); const n = out.querySelectorAll('ul.cl-list.cl-ms > li').length, want = everyItem.filter((it) => it.month === m).length; if (n !== want || n < 6) { monthsOk = false; monthWhy += m + ':' + n + '/' + want + ' '; } }
-      ok(monthsOk && monthKeys.length === 12, 'What\u2019s new: every month of the picker lists all of its updates (at least 6 each, none twice)', monthWhy);
+      for (const m of monthKeys) { pickMonth(m); const n = out.querySelectorAll('ul.cl-list.cl-ms > li').length, want = everyItem.filter((it) => it.month === m && FD.changelog.relevant(it)).length; if (n !== want || n < 3) { monthsOk = false; monthWhy += m + ':' + n + '/' + want + ' '; } }
+      ok(monthsOk && monthKeys.length === 12, 'What\u2019s new: every month of the picker lists all of its updates that are relevant to the player (at least 3 each, none twice)', monthWhy);
       pickMonth('2026-12'); await sleep(50);
       ok(Array.from(out.querySelectorAll('li .cl-ms-top strong')).map((e) => norm(e.textContent)).join('|') === ms.map((m) => m.name).join('|') && out.querySelectorAll('li').length === ms.length, 'What\u2019s new: December 2026, which is also shown above the picker, is listed once in it (the two lists are not added together)');
       pickMonth(''); await sleep(50);
@@ -6063,7 +6074,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         seq.push(d.id); lasts.push(d.last);
         let r;
         if (d.kind === 'scenario') r = given[d.id] ? E.answer(run, given[d.id]) : how === 'unsure' ? E.answer(run, [], true) : E.answer(run, how === 'worst' ? worstOf(d.id) : how === 'mixed' ? (i % 2 ? worstOf(d.id) : E.best(d.id)) : how === 'half' ? halfOf(d.id) : E.best(d.id));
-        else r = E.answer(run, given[d.id] || (d.id === 'self' ? ['s2'] : d.id === 'exp' ? ['none'] : d.id === 'access' ? d.pick : []));
+        else r = E.answer(run, given[d.id] || (d.id === 'self' ? ['s2'] : d.id === 'exp' ? ['none'] : d.id === 'access' ? d.opts.map((o) => o.id) : []));
         if (!r || r.error) errs.push(d.id + ':' + (r && r.error));
       }
       return { run, seq, errs, lasts, res: E.result(run), asked: seq.filter((id) => bq[id]) };
@@ -6115,7 +6126,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         ['paths', A.ask.expPaths.q === 'Do you want to look back at any Copilot learning pathways?' && A.ask.expPaths.hint === 'Tick any pathway you would like another look at, or choose none.'],
         ['look', A.ask.expLook.box === 'I\u2019d like another look at something I\u2019ve already tried' && A.ask.expLook.which === 'Which ones would you like another look at?' && A.ask.expLook.none === 'Choose which ones you\u2019d like another look at, or untick the box.'],
         ['self', A.ask.self.q === 'Which best describes how you use Copilot at the moment?' && A.ask.self.hint === 'Choose the one that fits best. It is fine to say you have not used it much yet.' && A.ask.self.hintFirst === undefined && A.ask.self.hintPrev === undefined],
-        ['access', A.ask.access.q === 'What can you use at work?' && A.ask.access.hint === 'Untick anything you cannot use at work. Anything unticked is hidden from your games and progress. You can change this any time in the Feature Library.' && A.ask.access.none === 'I\u2019m not sure, show me everything' && A.ask.access.error === 'Tick at least one, or choose I\u2019m not sure.'],
+        ['access', A.ask.access.q === 'What can you use at work?' && /^Turn on what you can use at work\. Copilot in Microsoft 365 apps, ready-made agents and Agent Builder are there for everyone/.test(A.ask.access.hint) && A.ask.access.none === undefined && A.ask.access.error === undefined],
         ['tags', A.tags.done === 'Already ticked' && A.tags.doneSr === ' in an earlier check-in' && A.tags.before === undefined && A.tags.last === undefined && A.tags.again === 'Look at this again' && A.tags.since === undefined],
         ['goals', A.ask.goals.q === 'What do you want most from Copilot?' && A.ask.goals.hint === 'Choose up to 3, or skip this one.' && A.ask.focus === undefined],
         ['keys', Object.keys(A.ask).join() === 'exp,expPaths,expNew,expAgain,expLook,self,access,goals'],
@@ -6161,16 +6172,17 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         /* what can you use at work: asked in the first check-in after the experiences, everything ticked to start with, and the answer is applied the moment it is given */
         const AC = FD.access, AO = AC.OPTIONS, accSaved = ST.profile().access; ST.profile().access = null; AC.apply();
         const qA = E.question(er);
-        ok(qA.id === 'access' && qA.kind === 'profile' && qA.type === 'multi' && qA.access === true && qA.q === 'What can you use at work?' && qA.hint === A.ask.access.hint && qA.last === false && qA.opts.length === 7 && qA.opts.slice(0, 6).map((o) => o.id).join() === AO.map((o) => o.id).join() && qA.opts.slice(0, 6).every((o, i) => o.name === AO[i].label && o.text === AO[i].desc && !o.exclusive) && qA.opts[6].id === 'notsure' && qA.opts[6].name === 'I\u2019m not sure, show me everything' && !qA.opts[6].exclusive && qA.pick.join() === AO.map((o) => o.id).join() && !qA.optional, 'check-in engine: the access question lists the six things from FD.access.OPTIONS (each with its description) and "I\u2019m not sure, show me everything", and with nothing set EVERYTHING is ticked to start with (it is not optional)', qA.opts.map((o) => o.id).join() + ' | ' + qA.pick.join());
-        ok(ans([]) === 'none' && ans(['nope']) === 'bad' && ans(['none']) === 'bad' && ans(['m365', 'm365']) === 'bad' && ans(['b']) === 'bad' && E.answered(er) === 1 && !AC.isSet() && E.question(er).id === 'access', 'check-in engine: the access question needs at least one thing ticked (nothing, a made-up id, "none" and a repeat are all refused) and saves nothing when it is refused');
-        ok(ans(['notsure']) === 'ok' && AC.isSet() && AC.get().join() === AO.map((o) => o.id).join() && ST.profile().access.by === 'checkin' && E.accessOf(er).join() === AO.map((o) => o.id).join() && E.answered(er) === 2 && !ST.profile().assessment && E.question(er).id === 'goals' && E.question(er).n === 3, 'check-in engine: choosing "I\u2019m not sure" counts as everything ticked; FD.access.set(ids, \u201Ccheckin\u201D) is called at once (before the check-in ends: nothing is saved as an assessment yet), the access is known to FD.assess.accessOf, and the goals come next (question 3)', JSON.stringify(ST.profile().access));
+        ok(qA.id === 'access' && qA.kind === 'profile' && qA.type === 'multi' && qA.access === true && qA.q === 'What can you use at work?' && qA.hint === A.ask.access.hint && qA.last === false && qA.opts.length === 3 && qA.opts.map((o) => o.id).join() === AO.map((o) => o.id).join() && qA.opts.every((o, i) => o.name === AO[i].label && o.text === AO[i].desc && !o.exclusive) && qA.pick.length === 0 && qA.optional === true, 'check-in engine: the access question lists the three things from FD.access.OPTIONS (each with its description), nothing is ticked to start with, and ticking nothing is allowed (it is optional)', qA.opts.map((o) => o.id).join() + ' | ' + qA.pick.join());
+        ok(ans(['nope']) === 'bad' && ans(['none']) === 'bad' && ans(['cowork', 'cowork']) === 'bad' && ans(['m365']) === 'bad' && ans(['notsure']) === 'bad' && ans(['b']) === 'bad' && E.answered(er) === 1 && !AC.isSet() && E.question(er).id === 'access', 'check-in engine: the access question refuses a made-up id, "none", a repeat, a retired option (Microsoft 365 apps) and the old "not sure" choice, and saves nothing when it is refused');
+        ok(ans(['cowork', 'studio']) === 'ok' && AC.isSet() && AC.get().join() === 'cowork,studio' && ST.profile().access.by === 'checkin' && E.accessOf(er).join() === 'cowork,studio' && E.answered(er) === 2 && !ST.profile().assessment && E.question(er).id === 'goals' && E.question(er).n === 3, 'check-in engine: FD.access.set(ids, "checkin") is called at once (before the check-in ends: nothing is saved as an assessment yet), the access is known to FD.assess.accessOf, and the goals come next (question 3)', JSON.stringify(ST.profile().access));
+        { const e2 = E.start(null); E.answer(e2, ['chat']); const rr = E.answer(e2, []); ok(rr.ok === true && AC.isSet() && AC.get().length === 0 && ST.profile().access.by === 'checkin' && E.accessOf(e2).length === 0 && E.question(e2).id === 'goals' && E.question(e2).n === 3, 'check-in engine: nothing at all can be ticked: it is a valid answer, saved as an empty choice (everything that needs something is hidden) and the goals come next', JSON.stringify(ST.profile().access)); AC.set(AO.map((o) => o.id), 'checkin'); }
         ST.profile().access = accSaved; AC.apply();
       }
       {
         const rn = E.start(null); E.answer(rn, ['none']);
         const qs = E.question(rn), a2 = (v) => { const r = E.answer(rn, v); return r.error || 'ok'; };
         ok(qs.id === 'self' && qs.type === 'single' && qs.n === 2 && /use Copilot at the moment/.test(qs.q) && qs.opts.map((o) => o.id).join() === 's1,s2' && qs.opts.map((o) => o.name).join('|') === A.self.slice(0, 2).map((s) => s.name).join('|') && qs.hint === 'Choose the one that fits best. It is fine to say you have not used it much yet.' && !qs.pre && qs.pick.length === 0 && !qs.opts.some((o) => o.last) && qs.hintFirst === undefined, 'check-in engine: only someone who has used nothing is asked "how do you use Copilot at the moment?" (just "I haven\u2019t really used Copilot yet" and "I\u2019ve tried Copilot a few times", nothing chosen for them)', qs.q + ' / ' + qs.hint);
-        ok(a2([]) === 'none' && a2(['s1', 's2']) === 'many' && a2(['z']) === 'bad' && a2(['s3']) === 'bad' && a2(['s5']) === 'bad' && a2(['a']) === 'bad' && a2(['b']) === 'bad' && a2(['s2']) === 'ok' && E.question(rn).id === 'access' && E.question(rn).n === 3 && E.answer(rn, ['m365', 'agents', 'builder']).ok === true && E.question(rn).id === 'goals' && E.question(rn).n === 4 && E.accessOf(rn).join() === 'm365,agents,builder', 'check-in engine: one way of using Copilot must be chosen (not none, not two, not s3 to s5 (they are not offered now), not an old a to e id), then what they can use, then the goals: the order is experiences, how you use Copilot, access, goals (a check-in that asks the second question has four before the scenarios)');
+        ok(a2([]) === 'none' && a2(['s1', 's2']) === 'many' && a2(['z']) === 'bad' && a2(['s3']) === 'bad' && a2(['s5']) === 'bad' && a2(['a']) === 'bad' && a2(['b']) === 'bad' && a2(['s2']) === 'ok' && E.question(rn).id === 'access' && E.question(rn).n === 3 && E.answer(rn, ['cowork', 'autopilot', 'studio']).ok === true && E.question(rn).id === 'goals' && E.question(rn).n === 4 && E.accessOf(rn).join() === 'cowork,autopilot,studio', 'check-in engine: one way of using Copilot must be chosen (not none, not two, not s3 to s5 (they are not offered now), not an old a to e id), then what they can use, then the goals: the order is experiences, how you use Copilot, access, goals (a check-in that asks the second question has four before the scenarios)');
         FD.access.set(FD.access.IDS, 'checkin');
       }
 
@@ -6202,7 +6214,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       ok(o1 === o2 && o1.split(',').sort().join() === LET.slice(0, bq[q4.id].o.length).split('').join(), 'check-in engine: the options of a scenario come in the same order every time it is asked (and are all there)', o1);
       const sp = IN.spec('f-better', { first: true, prevExp: [], work: [], cap: 2, itOn: false });
       ok(sp.type === 'multi' && sp.opts.length === 5 && IN.check(sp, ['a', 'b']) === '' && IN.check(sp, []) === 'none' && IN.check(sp, ['a', 'q']) === 'bad', 'check-in engine: a scenario with several right answers takes any number of choices, but at least one');
-      const r1 = E.start(null); E.answer(r1, ['chat']); E.answer(r1, ['notsure']); E.answer(r1, ['time']);
+      const r1 = E.start(null); E.answer(r1, ['chat']); E.answer(r1, ['cowork', 'autopilot', 'studio']); E.answer(r1, ['time']);
       let sc = E.question(r1), n0 = E.answered(r1);
       ok(E.answer(r1, [], true).ok === true && E.answered(r1) === n0 + 1 && r1.ans[r1.ans.length - 1].u === 1 && JSON.stringify(r1.ans[r1.ans.length - 1].v) === '[]', 'check-in engine: "I\u2019m not sure" on a scenario is accepted without choosing anything, and counts as a question answered');
       ok(E.back(r1) === true && E.answered(r1) === n0 && E.question(r1).pre && E.question(r1).pre.u === 1 && E.question(r1).id === sc.id, 'check-in engine: Back takes the last answer out and shows the same question again, with what was chosen', JSON.stringify(E.question(r1).pre));
@@ -6436,7 +6448,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     /* an unfinished check-in: saved, picked up, and let go when it is old or from another version */
     section('knowledge check-in: a half-finished check-in is saved and read back (and let go when it should be)');
     {
-      const p = ST.profile(), mk = () => { const r = E.start(null); E.answer(r, ['chat', 'comms']); E.answer(r, ['notsure']); E.answer(r, ['time']); E.question(r); return r; };
+      const p = ST.profile(), mk = () => { const r = E.start(null); E.answer(r, ['chat', 'comms']); E.answer(r, ['cowork', 'autopilot', 'studio']); E.answer(r, ['time']); E.question(r); return r; };
       const r = mk(); p.active.assess = JSON.parse(JSON.stringify(r));
       const back = E.readRun(p);
       ok(!!back && back.id === r.id && back.v === 4 && back.ans.length === 3 && E.answered(back) === 3 && E.question(back).id === r.cur.id && back.cur.order.join() === r.cur.order.join() && back.work.join() === r.work.join() && back.role === undefined, 'check-in saved: a half-done check-in read back from the save is the same one (same id, the three answers (experiences, what they can use, goals) and question order)');
@@ -6651,7 +6663,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         if (n !== n0 + i + 1) say(id, 'it is question ' + n + ' (expected ' + (n0 + i + 1) + ')');
         if (!!q('#kt-unsure') !== sc) say(id, sc ? 'a scenario without "I\u2019m not sure"' : '"I\u2019m not sure" on a question about the player');
         if (!!q('#kt-back') !== (n > 1)) say(id, n > 1 ? 'no Back button' : 'a Back button on question 1');
-        const want = d && d.last ? 'Finish' : d && d.optional ? 'Skip' : 'Next';
+        const want = d && d.last ? 'Finish' : d && d.optional && !d.access ? 'Skip' : 'Next';
         if (K.txt(q('#kt-next')) !== want) say(id, 'the button says ' + K.txt(q('#kt-next')) + ' (expected ' + want + ')');
         if (D().activeElement !== q('#kt-q')) say(id, 'the question does not have the focus');
         if (/save and leave/i.test(D().body.textContent)) say(id, 'there is a "Save and leave"');
@@ -6660,7 +6672,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         if (sc) {
           if ((plan.unsure || []).includes(n) || plan.how === 'unsure') { q('#kt-unsure').click(); await sleep(80); continue; }
           K.tick(plan.how === 'worst' ? worstOf(id) : plan.how === 'half' ? halfOf(id) : FD.assess.best(id));
-        } else K.tick(plan[id] || []);
+        } else K.tick(plan[id] || (id === 'access' ? ['cowork', 'autopilot', 'studio'] : []));
         await K.next();
       }
       return { seen, bars, bad, done: !!q('#kt-result') };
@@ -6697,36 +6709,33 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
 
     /* question 2: what they can use at work (asked in the first check-in, after the experiences; how they use Copilot is not asked: they ticked something) */
     const AX = FD.access, AXIDS = AX.OPTIONS.map((o) => o.id);
-    ok(K.qn() === 2 && K.live() === 'access' && K.txt(q('#kt-q')) === 'What can you use at work?' && K.txt(q('#kt-hint')) === 'Untick anything you cannot use at work. Anything unticked is hidden from your games and progress. You can change this any time in the Feature Library.' && !!q('.kt-opts.is-access.is-compact') && !q('.kt-opts.is-goals') && K.boxes().length === 7 && K.boxes().map((b) => b.value).join() === AXIDS.join() + ',notsure' && K.boxes().every((b) => b.type === 'checkbox' && b.name === 'kt-v' && b.getAttribute('aria-describedby') === 'kt-hint') && K.txt(q('#kt-next')) === 'Next' && !q('#kt-unsure') && !!q('#kt-back') && !q('.kt-tag-last') && !((K.P().active.assess || {}).ans || []).some((x) => x.id === 'self'), 'check-in question 2: with experiences ticked the next question is what they can use at work (the hint says anything unticked is hidden and it can be changed in the Feature Library; nothing about how they use Copilot: that is only asked of someone who has not used it yet)', K.live() + ' | ' + K.txt(q('#kt-hint')));
+    ok(K.qn() === 2 && K.live() === 'access' && K.txt(q('#kt-q')) === 'What can you use at work?' && K.txt(q('#kt-hint')) === A.ask.access.hint && /Copilot in Microsoft 365 apps, ready-made agents and Agent Builder are there for everyone/.test(K.txt(q('#kt-hint'))) && !!q('.kt-opts.is-access.is-compact') && !q('.kt-opts.is-goals') && K.boxes().length === 3 && K.boxes().map((b) => b.value).join() === AXIDS.join() && K.boxes().every((b) => b.type === 'checkbox' && b.name === 'kt-v' && b.getAttribute('aria-describedby') === 'kt-hint') && K.txt(q('#kt-next')) === 'Next' && !q('#kt-unsure') && !!q('#kt-back') && !q('.kt-tag-last') && !((K.P().active.assess || {}).ans || []).some((x) => x.id === 'self'), 'check-in question 2: with experiences ticked the next question is what they can use at work (the hint says what is there for everyone, that anything left off is hidden and that it can be changed in the Feature Library; nothing about how they use Copilot: that is only asked of someone who has not used it yet)', K.live() + ' | ' + K.txt(q('#kt-hint')));
     {
       const labs = qa('.kt-opt');
-      ok(labs.slice(0, 6).every((l, i) => K.txt(l.querySelector('strong')) === AX.OPTIONS[i].label && K.txt(l.querySelector('.kt-opt-t span')) === AX.OPTIONS[i].desc) && K.txt(labs[6].querySelector('strong')) === 'I\u2019m not sure, show me everything' && K.box('notsure').dataset.all === '1' && !K.box('notsure').dataset.exclusive && K.ticked().filter((v) => v !== 'notsure').join() === AXIDS.join() && K.box('notsure').checked === false, 'check-in question 2: the six things from the access list are each shown with their description, and with nothing set EVERYTHING is already ticked (the "I\u2019m not sure, show me everything" box on its own below them, not ticked)', labs.map((l) => K.txt(l.querySelector('strong'))).join(' | '));
+      ok(labs.length === 3 && labs.every((l, i) => K.txt(l.querySelector('strong')) === AX.OPTIONS[i].label && K.txt(l.querySelector('.kt-opt-t span')) === AX.OPTIONS[i].desc) && K.txt(labs[1].querySelector('strong')) === 'Autopilot and Code' && K.txt(labs[2].querySelector('strong')) === 'Copilot Studio' && !K.box('notsure') && K.ticked().length === 0 && qa('.kt-opt.is-on').length === 0, 'check-in question 2: the three things from the access list are each shown with their description, nothing is ticked to start with, and there is no "not sure" box', labs.map((l) => K.txt(l.querySelector('strong'))).join(' | '));
     }
     q('#kt-back').click(); await sleep(150);
     ok(K.qn() === 1 && K.ticked().join() === 'chat,comms' && qa('.kt-opt.is-on').length === 2 && K.P().active.assess.ans.length === 0 && !K.P().assessment, 'check-in Back: it returns to question 1 with what was ticked still ticked (and nothing has been recorded)', K.ticked().join());
     await K.next(120);
     {
-      /* the access boxes: untick one and "not sure" goes, "not sure" ticks them all, nothing ticked is refused, and the answer is saved as soon as it is given */
+      /* the access boxes: nothing is ticked to start with, any can be ticked, nothing at all is a valid answer, and the answer is saved as soon as it is given */
       const accN = () => K.boxes().filter((b) => b.checked).length;
-      K.box('studio').click(); await sleep(40);
-      ok(accN() === 5 && K.box('studio').checked === false && !K.box('notsure').checked && qa('.kt-opt.is-on').length === 5, 'check-in question 2: unticking a box leaves the others ticked');
-      K.box('notsure').click(); await sleep(40);
-      ok(accN() === 7 && K.boxes().every((b) => b.checked) && qa('.kt-opt.is-on').length === 7, 'check-in question 2: "I\u2019m not sure, show me everything" ticks every box (including the one that was unticked)');
-      K.box('m365').click(); await sleep(40);
-      ok(K.box('notsure').checked === false && accN() === 5 && K.ticked().join() === AXIDS.filter((v) => v !== 'm365').join(), 'check-in question 2: unticking any box clears "I\u2019m not sure, show me everything" and leaves the rest as they were');
-      AXIDS.forEach((v) => { if (K.box(v).checked) K.box(v).click(); }); await sleep(40);
-      ok(accN() === 0, 'check-in question 2: every box can be unticked');
-      await K.next();
-      ok(K.qn() === 2 && K.live() === 'access' && K.txt(q('#kt-msg')) === 'Tick at least one, or choose I\u2019m not sure.' && !AX.isSet() && K.P().active.assess.ans.length === 1, 'check-in question 2: Next with nothing ticked stays here and says so in the message area (and nothing is saved)', K.txt(q('#kt-msg')));
-      K.tick(['m365', 'agents']); await sleep(40);
-      ok(K.txt(q('#kt-msg')) === '', 'check-in question 2: ticking a box clears the message');
+      K.box('cowork').click(); await sleep(40);
+      ok(accN() === 1 && K.box('cowork').checked === true && qa('.kt-opt.is-on').length === 1, 'check-in question 2: ticking a box ticks just that one');
+      K.box('cowork').click(); await sleep(40);
+      ok(accN() === 0 && qa('.kt-opt.is-on').length === 0, 'check-in question 2: every box can be unticked again');
       await K.next(150);
-      ok(K.live() === 'goals' && AX.isSet() && AX.get().join() === 'm365,agents' && K.P().access.by === 'checkin' && !K.P().assessment && K.P().active.assess.ans.length === 2 && FD.lib.hidden > 0, 'check-in question 2: the answer is saved at once (FD.access.set from the check-in: m365 and agents only), before the check-in has ended, and the features that need the others are hidden', AX.get().join() + ' ' + FD.lib.hidden);
+      ok(K.live() === 'goals' && AX.isSet() && AX.get().length === 0 && K.P().access.by === 'checkin' && !K.P().assessment && K.P().active.assess.ans.length === 2 && FD.lib.hidden === 16 && K.txt(q('#kt-msg')) === '', 'check-in question 2: Next with nothing ticked is allowed: it goes on to the goals and is saved as an empty choice (the 16 features that need Cowork, Autopilot or Studio are hidden)', AX.get().join() + ' ' + FD.lib.hidden);
       q('#kt-back').click(); await sleep(150);
-      ok(K.live() === 'access' && K.ticked().join() === 'm365,agents' && K.box('notsure').checked === false, 'check-in question 2: Back shows exactly what was answered, ticked', K.ticked().join());
-      K.box('notsure').click(); await sleep(40);
+      ok(K.live() === 'access' && K.ticked().length === 0, 'check-in question 2: Back shows exactly what was answered, nothing ticked', K.ticked().join());
+      K.tick(['cowork', 'studio']); await sleep(40);
       await K.next(150);
-      ok(K.live() === 'goals' && AX.get().join() === AXIDS.join() && FD.lib.hidden === 0 && K.P().access.by === 'checkin', 'check-in question 2: choosing "I\u2019m not sure" saves every option, and nothing is hidden again', AX.get().join());
+      ok(K.live() === 'goals' && AX.get().join() === 'cowork,studio' && K.P().access.by === 'checkin' && !K.P().assessment && FD.lib.hidden === 1, 'check-in question 2: the answer is saved at once (FD.access.set from the check-in: Cowork and Studio only), before the check-in has ended, and the feature that needs Autopilot is hidden', AX.get().join() + ' ' + FD.lib.hidden);
+      q('#kt-back').click(); await sleep(150);
+      ok(K.live() === 'access' && K.ticked().join() === 'cowork,studio', 'check-in question 2: Back shows exactly what was answered, ticked', K.ticked().join());
+      K.box('autopilot').click(); await sleep(40);
+      await K.next(150);
+      ok(K.live() === 'goals' && AX.get().join() === AXIDS.join() && FD.lib.hidden === 0 && K.P().access.by === 'checkin', 'check-in question 2: ticking all three saves every option, and nothing is hidden', AX.get().join());
     }
 
     /* question 3: what they want most (optional, up to three) */
@@ -7252,7 +7261,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         for (let i = 0, sc = 0; i < 40 && !E2.finished(run); i++) {
           const d = E2.question(run); if (!d) break;
           let r;
-          if (bq[d.id]) { sc++; r = sc === unsureAt ? E2.answer(run, [], true) : E2.answer(run, pickOf(d.id, sc)); } else r = E2.answer(run, d.id === 'exp' ? ['chat', 'comms', 'docs', 'researcher'] : d.id === 'access' ? ['notsure'] : d.id === 'self' ? ['s2'] : d.id === 'goals' ? ['time'] : []);
+          if (bq[d.id]) { sc++; r = sc === unsureAt ? E2.answer(run, [], true) : E2.answer(run, pickOf(d.id, sc)); } else r = E2.answer(run, d.id === 'exp' ? ['chat', 'comms', 'docs', 'researcher'] : d.id === 'access' ? ['cowork', 'autopilot', 'studio'] : d.id === 'self' ? ['s2'] : d.id === 'goals' ? ['time'] : []);
           if (!r || r.error) break;
         }
         return run;
@@ -7321,7 +7330,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const run = FD.assess.start(FD.store.profile().assessment || null);
       for (let i = 0; i < 40; i++) {
         const d = FD.assess.question(run); if (!d) break;
-        FD.assess.answer(run, d.kind === 'scenario' ? (how === 'worst' ? worstOf(d.id) : FD.assess.best(d.id)) : (prof[d.id] || (d.id === 'access' ? ['notsure'] : d.id === 'self' ? ['s2'] : d.id === 'exp' ? ['none'] : [])));
+        FD.assess.answer(run, d.kind === 'scenario' ? (how === 'worst' ? worstOf(d.id) : FD.assess.best(d.id)) : (prof[d.id] || (d.id === 'access' ? ['cowork', 'autopilot', 'studio'] : d.id === 'self' ? ['s2'] : d.id === 'exp' ? ['none'] : [])));
       }
       return FD.store.recordAssessment(FD.assess.result(run), day);
     };
@@ -7331,7 +7340,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     pip().click(); await sleep(250);
     ok(!!D().querySelector('dialog[open].dlg-welcome'), 'check-in from Pip: with nothing else to say, clicking Pip opens his welcome');
     D().querySelector('dialog.dlg-welcome [data-dlg="test"]').click(); await sleep(250);
-    ok(W().location.hash === '#/knowledge' && !D().querySelector('dialog[open]') && K.txt(q('h1')) === 'Knowledge Check-in' && !!q('#kt-go') && q('nav.nav a[href="#/free"]').getAttribute('aria-current') === 'page' && /^Knowledge Check-in/.test(D().title), 'check-in from Pip: the "Knowledge Check-in" button in his welcome closes it and opens the check-in (and Play stays lit in the menu)', W().location.hash);
+    ok(W().location.hash === '#/knowledge' && !D().querySelector('dialog[open]') && K.txt(q('h1')) === 'Knowledge Check-in' && !!q('#kt-go') && !q('nav.nav a[aria-current="page"]') && /^Knowledge Check-in/.test(D().title), 'check-in from Pip: the "Knowledge Check-in" button in his welcome closes it and opens the check-in (and no tab in the menu is lit: the check-in is not under any of them)', W().location.hash);
 
     /* a check-in changes nothing but the player's XP, level, badges and the check-in itself */
     {
@@ -9331,15 +9340,15 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
   /* =============================================================== what the player can use at work: FD.access */
   section('access: what the player can use at work (the options, the saved choice, what is hidden, backups)');
   {
-    const AX = FD.access, ST = FD.store, IDS6 = ['m365', 'agents', 'builder', 'cowork', 'autopilot', 'studio'];
+    const AX = FD.access, ST = FD.store, IDS6 = ['cowork', 'autopilot', 'studio'];
     const fresh = () => { ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce'); ST.saveNow(); };
     const evs = [], onEv = (e) => evs.push(e.detail), doc = D();
     doc.addEventListener('fd:access', onEv);
     fresh();
     const all = FD.lib.allFeatures, byNeed = {};
     all.forEach((f) => { if (f.needs) byNeed[f.needs] = (byNeed[f.needs] || 0) + 1; });
-    ok(all.length === 98 && IDS6.map((i) => byNeed[i]).join() === '26,9,2,1,1,14' && all.filter((f) => !f.needs).length === 45 && all.every((f) => !f.needs || IDS6.includes(f.needs)), 'access data: 53 of the 98 features say which option they need (Microsoft 365 apps 26, ready-made agents 9, Agent Builder 2, Cowork 1, Autopilot 1, Studio 14), 45 need nothing, and every need is a real option', JSON.stringify(byNeed));
-    ok(AX.OPTIONS.map((o) => o.id).join() === IDS6.join() && AX.IDS.join() === IDS6.join() && AX.OPTIONS.map((o) => o.label).join('|') === 'Copilot in Microsoft 365 apps|Ready-made agents|Agent Builder|Copilot Cowork|Autopilot|Copilot Studio and extensibility' && AX.OPTIONS.every((o) => typeof o.desc === 'string' && o.desc.length > 20 && /\.$/.test(o.desc)) && AX.label('studio') === 'Copilot Studio and extensibility' && AX.label('zzz') === '', 'access: six options (Microsoft 365 apps, Ready-made agents, Agent Builder, Cowork, Autopilot, Studio), each with a label and a one-line description');
+    ok(all.length === 98 && IDS6.map((i) => byNeed[i]).join() === '1,1,14' && all.filter((f) => !f.needs).length === 82 && all.every((f) => !f.needs || IDS6.includes(f.needs)), 'access data: 16 of the 98 features say which option they need (Cowork 1, Autopilot 1, Studio 14), 82 need nothing (Copilot in Microsoft 365 apps, ready-made agents and Agent Builder are for everyone), and every need is a real option', JSON.stringify(byNeed));
+    ok(AX.OPTIONS.map((o) => o.id).join() === IDS6.join() && AX.IDS.join() === IDS6.join() && AX.OPTIONS.map((o) => o.label).join('|') === 'Copilot Cowork|Autopilot and Code|Copilot Studio' && AX.OPTIONS.every((o) => typeof o.desc === 'string' && o.desc.length > 20 && /\.$/.test(o.desc)) && AX.label('studio') === 'Copilot Studio' && AX.label('zzz') === '' && typeof AX.suggest === 'undefined', 'access: three options (Cowork, Autopilot and Code, Copilot Studio), each with a label and a one-line description, and nothing is suggested from the experiences a player ticked');
     ok(!AX.isSet() && ST.profile().access === null && AX.get().join() === IDS6.join() && AX.hiddenCount() === 0 && FD.lib.hidden === 0 && FD.lib.features.length === 98 && FD.lib.pathways.length === FD.lib.allPathways.length && FD.lib.stages.length === FD.lib.allStages.length && AX.hiddenPathways().length === 0 && all.every((f) => AX.featureOk(f)), 'access: until the player chooses, nothing is saved and every option is on (every feature, pathway and stage is available)');
 
     /* a choice: Studio off */
@@ -9352,19 +9361,19 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     ok(!AX.featureOk(hid[0]) && !AX.featureOk(hid[0].id) && AX.featureOk(FD.lib.features[0]) && AX.featureOk(FD.lib.features[0].id) && !AX.featureOk('no-such-feature') && !AX.featureOk(null) && !AX.featureOk(undefined) && AX.needsOf(hid[0].id) === 'studio' && AX.needsOf(FD.lib.features.find((f) => !f.needs).id) === '' && AX.needsOf('nope') === '', 'access: featureOk says no to a hidden feature, to an unknown id and to nothing, and yes to one it can use; needsOf names the option a feature needs');
     ok(AX.hiddenPathways().map((p) => p.id).join() === 'studio' && FD.lib.pathways.length === FD.lib.allPathways.length - 1 && !FD.lib.pathways.some((p) => p.id === 'studio') && FD.lib.stages.length === FD.lib.allStages.length - 1 && !FD.lib.stages.some((s) => s.id === 'studio') && FD.lib.pathById.studio.id === 'studio' && !AX.pathwayOk('studio') && AX.pathwayOk('everyday') && AX.pathwayOk('nope-pathway') === true, 'access: with Studio off the Copilot Studio pathway and its stage are gone from the working lists (the full lists and pathById still have them), and the rest stay', FD.lib.pathways.map((p) => p.id).join());
     ok(last.source === 'test' && last.hidden === 14 && last.ids.join() === noStudio.join(), 'access: choosing tells the page with an fd:access event ({ ids, hidden, source })', JSON.stringify(last));
-    ok(AX.countHidden(IDS6) === 0 && AX.countHidden(noStudio) === 14 && AX.countHidden(['m365']) === 27 && AX.countHidden([]) === 53 && AX.countHidden(['zzz', 'm365', 'm365']) === 27 && AX.countHidden(null) === 53 && AX.countHidden('m365') === 53, 'access: countHidden says how many features a set of options would hide (only m365 ticked: 27; none: 53; junk ignored)');
+    ok(AX.countHidden(IDS6) === 0 && AX.countHidden(noStudio) === 14 && AX.countHidden(['cowork']) === 15 && AX.countHidden([]) === 16 && AX.countHidden(['zzz', 'cowork', 'cowork']) === 15 && AX.countHidden(null) === 16 && AX.countHidden('cowork') === 16, 'access: countHidden says how many features a set of options would hide (only cowork ticked: 15; none: 16; junk ignored)');
 
     /* other choices, and a choice that is cleaned */
-    AX.set(['m365', 'zzz', 42, 'm365'], 'Bad Source!');
-    ok(AX.get().join() === 'm365' && ST.profile().access.ids.join() === 'm365' && ST.profile().access.by === '' && AX.hiddenCount() === 27 && FD.lib.features.length === 71 && evs[evs.length - 1].source === 'set', 'access: only real option ids are kept (once each), a source that is not a plain word is dropped, and the event then says "set"', JSON.stringify(ST.profile().access));
+    AX.set(['cowork', 'zzz', 42, 'cowork', 'm365'], 'Bad Source!');
+    ok(AX.get().join() === 'cowork' && ST.profile().access.ids.join() === 'cowork' && ST.profile().access.by === '' && AX.hiddenCount() === 15 && FD.lib.features.length === 83 && evs[evs.length - 1].source === 'set', 'access: only real option ids are kept (once each, and the retired ones are dropped), a source that is not a plain word is dropped, and the event then says set', JSON.stringify(ST.profile().access));
     AX.set([], 'test');
-    ok(AX.isSet() && AX.get().length === 0 && AX.hiddenCount() === 53 && FD.lib.features.length === 45 && FD.lib.features.every((f) => !f.needs), 'access: an empty choice is a choice (everything that needs something is hidden: 45 features left)');
+    ok(AX.isSet() && AX.get().length === 0 && AX.hiddenCount() === 16 && FD.lib.features.length === 82 && FD.lib.features.every((f) => !f.needs), 'access: an empty choice is a choice (everything that needs something is hidden: 82 features left)');
     AX.set(IDS6, 'test');
     ok(AX.isSet() && AX.hiddenCount() === 0 && FD.lib.features.length === 98 && FD.lib.hidden === 0 && FD.lib.pathways.length === FD.lib.allPathways.length && FD.lib.stages.length === FD.lib.allStages.length, 'access: ticking everything again brings every feature, pathway and stage back (and it stays a saved choice)');
 
     /* suggest and clean */
-    ok(AX.suggest(['comms', 'docs']).join() === 'm365' && AX.suggest(['researcher']).join() === 'm365,agents' && AX.suggest(['cowork']).join() === 'agents,cowork' && AX.suggest(['agent-builder']).join() === 'builder,studio' && AX.suggest(['extend']).join() === 'studio' && AX.suggest(['chat', 'none']).length === 0 && AX.suggest([]).length === 0 && AX.suggest(null).length === 0 && AX.suggest(['zzz', 7, 'comms']).join() === 'm365' && AX.suggest(['comms', 'agent-builder', 'cowork']).join() === 'm365,agents,builder,cowork,studio', 'access: suggest names the options the experiences a player ticked imply (in the order of the list; chat and none suggest nothing; junk is ignored)');
-    ok(JSON.stringify(AX.clean({ ids: ['studio', 'zzz', 3, 'm365'], at: 5.4, by: 'check-in' })) === JSON.stringify({ ids: ['m365', 'studio'], at: 5, by: 'check-in' }) && AX.clean({ ids: ['m365'], at: -4, by: 'Bad By!' }).at === 0 && AX.clean({ ids: ['m365'], by: 'Bad By!' }).by === '' && AX.clean(null) === null && AX.clean([]) === null && AX.clean({}) === null && AX.clean({ ids: 'm365' }) === null && AX.clean('m365') === null && AX.clean({ ids: [] }).ids.length === 0, 'access: clean reads a saved record: only real ids (in order), a whole number of milliseconds, a plain source word; anything that is not a record is nothing');
+    ok(JSON.stringify(AX.clean({ ids: ['studio', 'zzz', 3, 'cowork', 'm365'], at: 5.4, by: 'check-in' })) === JSON.stringify({ ids: ['cowork', 'studio'], at: 5, by: 'check-in' }) && AX.clean({ ids: ['studio'], at: -4, by: 'Bad By!' }).at === 0 && AX.clean({ ids: ['studio'], by: 'Bad By!' }).by === '' && AX.clean(null) === null && AX.clean([]) === null && AX.clean({}) === null && AX.clean({ ids: 'studio' }) === null && AX.clean('studio') === null && AX.clean({ ids: [] }).ids.length === 0 && AX.clean({ ids: ['m365', 'agents', 'builder'] }).ids.length === 0, 'access: clean reads a saved record: only real ids (in order, and the retired Microsoft 365 apps, ready-made agents and Agent Builder ones are dropped), a whole number of milliseconds, a plain source word; anything that is not a record is nothing');
+
 
     /* storage, a backup, a reset */
     AX.set(noStudio, 'test'); await sleep(100);
@@ -9382,11 +9391,11 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     ST.importJSON(mk(undefined));
     ok(!AX.isSet() && ST.profile().access === null && FD.lib.features.length === 98, 'access import: a backup from before this feature (no choice) leaves every feature available');
     ST.importJSON(mk({ ids: ['studio', 'zzz', 5, 'agents'], at: 'x', by: '<b>' }));
-    ok(AX.isSet() && ST.profile().access.ids.join() === 'agents,studio' && ST.profile().access.at === 0 && ST.profile().access.by === '' && AX.hiddenCount() === 53 - 9 - 14, 'access import: a damaged choice in a backup is cleaned (only real ids, no bad source, a number for the time) and not trusted further', JSON.stringify(ST.profile().access));
+    ok(AX.isSet() && ST.profile().access.ids.join() === 'studio' && ST.profile().access.at === 0 && ST.profile().access.by === '' && AX.hiddenCount() === 2, 'access import: a damaged choice in a backup is cleaned (only real ids, no bad source, a number for the time) and not trusted further', JSON.stringify(ST.profile().access));
     ST.importJSON(mk('everything'));
     ok(!AX.isSet() && FD.lib.features.length === 98, 'access import: a choice that is not a record is ignored');
-    ST.importJSON(JSON.stringify({ app: 'copilot-feature-dle', version: 2, data: { activeProfile: 'p_o', profiles: { p_o: { id: 'p_o', name: 'Old', access: { ids: ['m365'], at: 1, by: 'check-in' } } }, settings: {} } }));
-    ok(AX.get().join() === 'm365' && FD.lib.features.length === 71, 'access import: a backup under the old app name carries it too');
+    ST.importJSON(JSON.stringify({ app: 'copilot-feature-dle', version: 2, data: { activeProfile: 'p_o', profiles: { p_o: { id: 'p_o', name: 'Old', access: { ids: ['cowork'], at: 1, by: 'check-in' } } }, settings: {} } }));
+    ok(AX.get().join() === 'cowork' && FD.lib.features.length === 83, 'access import: a backup under the old app name carries it too');
 
     /* the Daily Challenge does not follow it */
     ST.resetAll(); ST.setOnboarded();
@@ -9529,18 +9538,18 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     q('#bk-access').focus(); q('#bk-access').click(); await sleep(250);
     let dlg = q('dialog.dlg-access');
     const boxes = () => qa('dialog.dlg-access input[name="acc"]'), note = () => norm(q('#acc-note').textContent);
-    ok(!!dlg && dlg.open && /What can you use at work\?/.test(dlg.querySelector('h2').textContent) && boxes().length === 6 && boxes().every((b) => b.checked) && boxes().map((b) => b.value).join() === IDS6.join() && D().activeElement === boxes()[0], 'access dialog: opens with a title, six boxes (all ticked when nothing was ever set) and focus on the first box', boxes().length + ' ' + boxes().map((b) => b.checked).join());
+    ok(!!dlg && dlg.open && /What can you use at work\?/.test(dlg.querySelector('h2').textContent) && boxes().length === 3 && boxes().every((b) => b.checked) && boxes().map((b) => b.value).join() === IDS6.join() && D().activeElement === boxes()[0], 'access dialog: opens with a title, three boxes (all ticked when nothing was ever set, because everything is available until the player chooses) and focus on the first box', boxes().length + ' ' + boxes().map((b) => b.checked).join());
     const rows = qa('dialog.dlg-access .acc-opt');
-    ok(rows.length === 6 && rows.every((r, i) => norm(r.querySelector('strong').textContent) === AX.OPTIONS[i].label && norm(r.querySelector('small').textContent) === AX.OPTIONS[i].desc) && !!q('#acc-all') && /Not sure\? Show me everything/.test(q('#acc-all').textContent), 'access dialog: each option has its name and its plain description, and Not sure? Show me everything is above them', rows.length);
+    ok(rows.length === 3 && rows.every((r, i) => norm(r.querySelector('strong').textContent) === AX.OPTIONS[i].label && norm(r.querySelector('small').textContent) === AX.OPTIONS[i].desc) && !q('#acc-all') && !/Not sure/.test(q('dialog.dlg-access').textContent), 'access dialog: each option has its name and its plain description, and there is no Not sure box', rows.length);
     ok(q('#acc-note').getAttribute('role') === 'status' && /Nothing is hidden\. You can use every feature\./.test(note()) && !!q('dialog.dlg-access fieldset legend') && !!qa('dialog.dlg-access .dlg-foot button').find((b) => b.textContent === 'Save') && !!qa('dialog.dlg-access .dlg-foot button').find((b) => b.textContent === 'Cancel'), 'access dialog: a live note says nothing is hidden, the boxes are in a fieldset with a legend, and there are Cancel and Save buttons', note());
     const tick = (id, on) => { const b = boxes().find((x) => x.value === id); b.checked = on; b.dispatchEvent(new (W().Event)('change', { bubbles: true })); };
     tick('studio', false); await sleep(60);
     const n1 = note(); tick('cowork', false); await sleep(60); const n2 = note();
     tick('studio', true); await sleep(60); const n3 = note();
     ok(n1 === '14 features are hidden with these choices.' && n2 === '15 features are hidden with these choices.' && n3 === '1 feature is hidden with these choices.', 'access dialog: the note counts what the choices would hide as the boxes are ticked (14, then 15, then 1 feature)', n1 + ' | ' + n2 + ' | ' + n3);
-    q('#acc-all').click(); await sleep(60);
-    ok(boxes().every((b) => b.checked) && /^Everything is ticked\. Nothing is hidden\./.test(note()) && D().activeElement === boxes()[0], 'access dialog: Not sure? Show me everything ticks every box, says so, and puts focus on the first box', note());
-    tick('agents', false); tick('studio', false); await sleep(60);
+    IDS6.forEach((id) => tick(id, true)); await sleep(60);
+    ok(boxes().every((b) => b.checked) && /^Nothing is hidden\./.test(note()), 'access dialog: ticking every box says nothing is hidden', note());
+    tick('cowork', false); tick('studio', false); await sleep(60);
     qa('dialog.dlg-access .dlg-foot button').find((b) => b.textContent === 'Cancel').click(); await until(() => !q('dialog.dlg-access'));
     ok(!q('dialog.dlg-access') && !AX.isSet() && D().activeElement === q('#bk-access') && !q('#bk-hidden'), 'access dialog: Cancel closes it without saving anything and focus returns to What I can use', 'set ' + AX.isSet() + ' focus ' + (D().activeElement && D().activeElement.id));
     q('#bk-access').focus(); q('#bk-access').click(); await sleep(200);
@@ -9559,10 +9568,10 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     ok(!q('dialog.dlg-access') && AX.isSet() && got && got.by === 'library' && got.ids.join() === noStudio.join() && AX.hiddenCount() === 14 && !!q('#bk-hidden') && off().length === 1 && D().activeElement === q('#bk-access') && qa('.toast').some((t) => /Saved\. 14 features are hidden\./.test(t.textContent)), 'access dialog: Save keeps the choice (saved as made in the Library), redraws the Library with the greyed tile and the hidden line, says Saved. 14 features are hidden. and puts focus back on the button', JSON.stringify(got) + ' ' + qa('.toast').map((t) => t.textContent.trim()).join('|') + ' focus ' + (D().activeElement && D().activeElement.id));
     /* the link in the hidden line opens it with the saved choices */
     q('#bk-hidden button').click(); await sleep(250);
-    ok(!!q('dialog.dlg-access') && boxes().map((b) => b.checked).join() === 'true,true,true,true,true,false' && /^14 features are hidden with these choices\./.test(note()), 'access dialog: the Change what I can use link opens it with exactly what was saved ticked (Studio unticked)', boxes().map((b) => b.checked).join());
+    ok(!!q('dialog.dlg-access') && boxes().map((b) => b.checked).join() === 'true,true,false' && /^14 features are hidden with these choices\./.test(note()), 'access dialog: the Change what I can use link opens it with exactly what was saved ticked (Studio unticked)', boxes().map((b) => b.checked).join());
     tick('studio', true); await sleep(40);
     qa('dialog.dlg-access .dlg-foot button').find((b) => b.textContent === 'Save').click(); await until(() => !q('dialog.dlg-access') && D().activeElement === q('#bk-access'));
-    ok(AX.hiddenCount() === 0 && !q('#bk-hidden') && off().length === 0 && qa('.toast').some((t) => /Saved\. Every feature is available\./.test(t.textContent)) && ST.profile().access.ids.length === 6, 'access dialog: saving with everything ticked says Every feature is available and takes the hidden line away (the choice is still a saved one)', qa('.toast').map((t) => t.textContent.trim()).join('|'));
+    ok(AX.hiddenCount() === 0 && !q('#bk-hidden') && off().length === 0 && qa('.toast').some((t) => /Saved\. Every feature is available\./.test(t.textContent)) && ST.profile().access.ids.length === 3, 'access dialog: saving with everything ticked says Every feature is available and takes the hidden line away (the choice is still a saved one)', qa('.toast').map((t) => t.textContent.trim()).join('|'));
 
     /* Home and the deep link to a feature's page in the Library */
     AX.set(noStudio, 'test');
@@ -9657,7 +9666,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         if (d.kind === 'scenario') {
           asked.push({ id: d.id, ids: d.opts.map((o) => o.id) });
           r = E.answer(run, how === 'worst' ? worst(d.id) : how === 'mixed' && i % 2 ? worst(d.id) : E.best(d.id));
-        } else r = E.answer(run, given[d.id] || (d.id === 'self' ? ['s2'] : d.id === 'exp' ? ['none'] : d.id === 'access' ? d.pick : []));
+        } else r = E.answer(run, given[d.id] || (d.id === 'self' ? ['s2'] : d.id === 'exp' ? ['none'] : d.id === 'access' ? d.opts.map((o) => o.id) : []));
         if (!r || r.error) errs.push(d.id + ':' + (r && r.error));
       }
       return { run, seq, asked, errs, res: E.result(run) };
@@ -9715,7 +9724,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     AX.set(IDS6, 'test');
 
     /* a lot of check-ins, for several access choices: nothing hidden is ever asked about, packs keep to what is available */
-    const choices = { 'Studio off': noStudio, 'only Microsoft 365 apps': ['m365'], 'no Microsoft 365 apps': IDS6.filter((i) => i !== 'm365'), 'no agents': IDS6.filter((i) => !['agents', 'builder', 'cowork', 'studio'].includes(i)) };
+    const choices = { 'Studio off': noStudio, 'only Cowork': ['cowork'], 'no Cowork': IDS6.filter((i) => i !== 'cowork'), 'nothing ticked': [] };
     const problems = [], seen = {};
     for (const name of Object.keys(choices)) {
       const ids = choices[name];
@@ -9742,21 +9751,107 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     const topN = walk(null, { exp: all }, 'best').res;
     AX.set([], 'test');
     const none = walk(topN, { exp: ['none'] }, 'best');
-    ok(none.errs.length === 0 && none.seq[0] === 'exp' && askedBad(none).length === 0 && none.res.stage >= topN.stage && FD.lib.features.length === 45, 'check-in access: with nothing ticked (45 features left) a later check-in still runs, asks nothing about what is hidden and the saved stage stays', none.seq.join() + ' ' + askedBad(none).join('|') + ' last ' + E.lastOk());
+    ok(none.errs.length === 0 && none.seq[0] === 'exp' && askedBad(none).length === 0 && none.res.stage >= topN.stage && FD.lib.features.length === 82, 'check-in access: with nothing ticked (82 features left) a later check-in still runs, asks nothing about what is hidden and the saved stage stays', none.seq.join() + ' ' + askedBad(none).join('|') + ' last ' + E.lastOk());
     AX.set(IDS6, 'test');
 
     /* the later check-in never asks for access, and a first one that already set it shows exactly what was set */
     ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
-    AX.set(['m365', 'builder'], 'test');
+    AX.set(['cowork', 'autopilot'], 'test');
     const rA = E.start(null); rA.id = 'a_acc_p'; E.answer(rA, ['chat']);
     const qa1 = E.question(rA);
-    ok(qa1.id === 'access' && qa1.opts.length >= 6 && qa1.pick.join() === 'm365,builder', 'check-in access: the access question comes pre-ticked with exactly what the player already set (not everything)', qa1.pick && qa1.pick.join());
+    ok(qa1.id === 'access' && qa1.opts.length === 3 && qa1.pick.join() === 'cowork,autopilot', 'check-in access: the access question comes pre-ticked with exactly what the player already set (not everything)', qa1.pick && qa1.pick.join());
     ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
     const rB = E.start(null); rB.id = 'a_acc_q'; E.answer(rB, ['chat']);
-    ok(E.question(rB).pick.join() === IDS6.join(), 'check-in access: with nothing set before, every box is pre-ticked', E.question(rB).pick.join());
+    ok(E.question(rB).pick.length === 0, 'check-in access: with nothing set before, nothing is pre-ticked (the player turns on what they can use)', E.question(rB).pick.join());
     ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
   }
 
+  /* =============================================================== 1.8.14: the changes made on 9 December 2026 */
+  section('1.8.14: the Home game mode button on hover, What\u2019s New that fits the player, packs that keep a missed puzzle, a finished pack\u2019s features, Pip\u2019s Hints words');
+  {
+    const ST = FD.store, AX = FD.access, cl = FD.changelog, sheetRules = () => Array.from(D().styleSheets).flatMap((s) => { try { return Array.from(s.cssRules); } catch (e) { return []; } });
+    const nudge2 = async () => { const b = q('[data-act="nudge"]'); if (b) { b.click(); await sleep(250); } };
+    ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce'); ST.saveNow();
+    await go('#/', 400);
+
+    /* Home: the revolving game mode button keeps white text when hovered; the nav never lights a tab for the check-in */
+    const hv = sheetRules().filter((r) => r.selectorText && /\.reel-item:hover/.test(r.selectorText) && r.style && r.style.color);
+    ok(hv.length > 0 && hv.every((r) => /^(#fff|#ffffff|rgb\(255, 255, 255\))$/i.test(r.style.color)), 'home: hovering the revolving game mode button keeps its text white (it never turns dark blue)', hv.map((r) => r.selectorText + ' ' + r.style.color).join(' | '));
+    const lockedNow = sheetRules().filter((r) => r.selectorText && /\.nav-link\.is-locked\[aria-current/.test(r.selectorText) && r.style && r.style.color);
+    ok(lockedNow.length > 0 && lockedNow.every((r) => /^(#fff|#ffffff|rgb\(255, 255, 255\))$/i.test(r.style.color)), 'nav: a locked tab that is the current one keeps white text on its blue pill');
+
+    /* What's New: an update about a feature the player cannot use, or about Governance & Security when that pathway is not on for them, is left out */
+    const upd = (f) => ({ name: 'Test', feature: f });
+    ok(cl.relevant({ name: 'No feature' }) && cl.relevant(upd('copilot-in-word')) && cl.relevant(upd('not-a-feature')) && cl.relevant(null) === true, 'whats new: an update with no feature (or one that is not known) is for everyone, as is one about a feature anyone can use');
+    ok(!cl.relevant(upd('agent-365')) && !cl.relevant(upd('copilot-dashboard')), 'whats new: updates about Governance & Security features are hidden from someone whose work does not include managing and securing technology');
+    ST.profile().work = ['it']; ST.saveNow();
+    ok(cl.relevant(upd('agent-365')) && cl.relevant(upd('copilot-dashboard')), 'whats new: and shown once the Governance & Security pathway is on (work includes IT)');
+    ST.profile().work = []; AX.set(['cowork', 'autopilot'], 'test');
+    ok(!cl.relevant(upd('copilot-studio')) && !cl.relevant(upd('mcp-support')) && cl.relevant(upd('copilot-cowork')) && cl.relevant(upd('autopilot-scout')), 'whats new: updates about Copilot Studio are hidden from someone who cannot use Copilot Studio (Cowork and Autopilot ones stay)');
+    FD.ui.changelog(); await sleep(350);
+    const dtxt = norm((D().querySelector('dialog[open]') || { textContent: '' }).textContent);
+    ok(!/Agent node for workflows/.test(dtxt) && /Planner Agent chat in basic plans/.test(dtxt) && /Customer Service plugin for Copilot Cowork/.test(dtxt), 'whats new: the popup leaves out the Copilot Studio update and keeps the others for that month', dtxt.slice(0, 200));
+    await closeDialogs(); await sleep(150);
+    const withNews = FD.packs.all().spots.filter((s) => s.month === 12 || s.month === 2).map((s) => s.id);
+    ok(FD.changelog.data.microsoft.concat(FD.changelog.data.microsoftEarlier).every((m) => !m.feature || FD.lib.byId[m.feature]), 'whats new: every update that names a feature names a real one', '');
+    AX.set(AX.IDS, 'test'); ST.profile().work = [];
+
+    /* a miss inside a pack stays in the pack and out of Brush Up; the same miss anywhere else goes to Brush Up */
+    ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
+    const hf = FD.lib.features.find((f) => f.id === 'teams-meeting-recap'), P = () => ST.profile();
+    const gp = ST.recordGame({ mode: 'pack', feature: hf, won: false, hintsUsed: 5, timeMs: 1000, grid: [], guesses: [] });
+    ok(gp.review === null && !FD.scoring.lookItems(P(), FD.lib).some((it) => it.key === hf.id) && !P().collection[hf.id].seen && !P().collection[hf.id].last, 'packs: a Feature Hunt given up in a pack is not added to Brush Up (and leaves no trace on its Feature Library entry)', JSON.stringify(P().collection[hf.id]));
+    const ms = FD.scenarios.scenarios[0], mp = FD.prompts.scenarios[0];
+    const mo = ST.recordQuizRound('match', { id: ms.id, tries: 3, points: 0, solved: false }, FD.lib.byId[ms.feature], { mode: 'pack' });
+    const po = ST.recordQuizRound('prompt', { id: mp.id, tries: 1, points: 20, solved: false, exact: false }, FD.lib.byId[mp.feature], { mode: 'pack' });
+    ok(mo.review === null && po.review === null && !P().match.seen[ms.id].miss && !P().prompts.seen[mp.id].miss && !FD.scoring.lookItems(P(), FD.lib).some((it) => it.key === 'match:' + ms.id || it.key === 'prompt:' + mp.id) && P().history[0].mode === 'pack', 'packs: a Scenario Match or Prompt Pick question missed in a pack is not added to Brush Up either, but it is still played (history, XP)');
+    ok(FD.store.packProgress('spot-meetings-that-matter', ['match:' + ms.id, 'prompt:' + mp.id]).count === 0, 'packs: and a miss does not count the puzzle as done in the pack');
+    const fo = ST.recordQuizRound('match', { id: ms.id, tries: 3, points: 0, solved: false }, FD.lib.byId[ms.feature], { mode: 'free' });
+    ok(fo.review === 'added' && P().match.seen[ms.id].miss === 1 && FD.scoring.lookItems(P(), FD.lib).some((it) => it.key === 'match:' + ms.id), 'packs: the same miss in Free Play is added to Brush Up as before');
+    const ff = ST.recordGame({ mode: 'pack', feature: hf, won: true, hintsUsed: 1, timeMs: 1000, grid: [], guesses: [] });
+    ok(ff.review === null && P().collection[hf.id].solved === 1, 'packs: getting a Feature Hunt right in a pack still counts as solved');
+
+    /* the February 2026 spotlight is a short pack, to try the Pack complete screen */
+    const feb = FD.packs.find('spot-meetings-that-matter');
+    ok(!!feb && feb.ids.length === 6 && feb.nFeatures === 2 && feb.nMatch === 2 && feb.nPrompts === 2, 'packs: the February 2026 spotlight is a short pack (2 Feature Hunt, 2 Scenario Match, 2 Prompt Pick) so the finished screen is easy to reach', feb && feb.ids.join());
+
+    /* a finished pack lists its features, each with its Feature Library card and, when there is one, the Microsoft page */
+    ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
+    feb.ids.forEach((k) => ST.packMarkDone(feb.id, k, feb.ids));
+    await go('#/pack/' + feb.id, 500);
+    const boxes = qa('.pk-feats .pk-feat'), wantF = Array.from(new Set(feb.items.map((i) => (i.kind === 'feature' ? i.id : i.feature)).filter(Boolean)));
+    ok(!!q('#pk-done') && !!q('.pk-feats h2') && boxes.length === wantF.length && boxes.length === 2 && boxes.every((b, i) => norm(b.querySelector('h3').textContent) === FD.lib.byId[wantF[i]].name && !!b.querySelector('button[data-action="met-open"][data-id="' + wantF[i] + '"]')), 'pack complete: it lists a box for each feature in the pack, each with a button for its Feature Library card', boxes.map((b) => norm(b.querySelector('h3').textContent)).join(' | '));
+    ok(boxes.every((b, i) => { const f = FD.lib.byId[wantF[i]], a = b.querySelector('a[href^="https://"]'); return f.learnMore ? !!a && a.getAttribute('href') === f.learnMore && a.getAttribute('target') === '_blank' && /noopener/.test(a.getAttribute('rel')) : !a; }), 'pack complete: and a link to the Microsoft page about it when the feature has one (opening in a new tab)');
+    boxes[0].querySelector('button[data-action="met-open"]').click(); await sleep(400);
+    ok(!!D().querySelector('dialog[open]') && norm(D().querySelector('dialog[open]').textContent).includes(FD.lib.byId[wantF[0]].name), 'pack complete: the Feature Library card button opens that feature\u2019s card');
+    await closeDialogs(); await sleep(150);
+    await go('#/pack/review', 300); await sleep(200);
+    ok(!q('.pk-feats'), 'pack complete: a Brush Up run has no features list');
+
+    /* a finished monthly spotlight is a slim row on the Play tab */
+    await go('#/packs', 450);
+    const frow = q('.sp-row[aria-labelledby="pk-' + feb.id + '"]'), orow = q('.sp-row:not(.is-done)');
+    ok(!!frow && frow.classList.contains('is-done') && !frow.querySelector('.bar, .pk-n, .pk-mixtext, .sp-body p') && !!frow.querySelector('.sp-btns') && frow.getBoundingClientRect().height < orow.getBoundingClientRect().height - 20, 'packs: a finished spotlight loses its description, bar, count and mix text and is a shorter row than the others', Math.round(frow.getBoundingClientRect().height) + ' vs ' + Math.round(orow.getBoundingClientRect().height));
+    const nb = frow.querySelector('.sp-actions > button.sp-news');
+    ok(!!nb && !!nb.nextElementSibling && nb.nextElementSibling.classList.contains('sp-btns') && nb.getBoundingClientRect().bottom <= nb.nextElementSibling.getBoundingClientRect().top + 1, 'packs: See updates sits above the buttons');
+
+    /* Pip's Hints: a long name never splits a word over two lines */
+    ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
+    for (const id of ['declarative-agents', 'intelligent-recap']) {
+      await go('#/play/' + id, 500);
+      for (let i = 0; i < 3 && !q('.x-row .name-tiles'); i++) await nudge2();
+      const words = qa('.x-row .name-tiles .name-word'), onOne = words.every((w) => new Set(Array.from(w.querySelectorAll('.tile')).map((t) => Math.round(t.getBoundingClientRect().top))).size === 1);
+      ok(words.length > 0 && words.every((w) => cs(w).flexWrap === 'nowrap') && onOne, 'hints: in Pip\u2019s Hints each word of ' + id + ' sits on one line of tiles', words.map((w) => w.querySelectorAll('.tile').length).join());
+    }
+
+    /* Prompt Pick: every prompt asks for something Copilot can really do */
+    const BADP = /Downloads folder|my desktop|lease agreement|CEO quote|made-up|most sensible person|legally safe|internal price list|customer email archive|board papers|brand website|from my calendar|budget workshop|Northwind/i, BADW = /can.t see|can.t read|wrong source|wrong meeting|poor model|makes up facts|false detail|can.t give legal|can.t know/i;
+    const badOpts = [];
+    FD.prompts.allScenarios.forEach((s) => s.options.forEach((o) => { if (BADP.test(o.text) || BADW.test(o.why)) badOpts.push(s.id + ':' + o.text.slice(0, 40)); }));
+    ok(badOpts.length === 0, 'prompt pick: no prompt asks Copilot for something it cannot do or uses the wrong source, and no explanation talks about one', badOpts.join(' | '));
+    ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
+    await go('#/', 300);
+  }
   section('names: Feature Library, Brush Up and Knowledge Check-in everywhere, and no categories, difficulties, Spotted or official packs');
   {
     FD.store.resetAll(); FD.store.setOnboarded();
@@ -9839,7 +9934,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const run = FD.assess.start(null); P.work = keep;
       for (let i = 0; i < 45; i++) {
         const d = FD.assess.question(run); if (!d) break;
-        FD.assess.answer(run, given[d.id] || (d.id === 'access' ? ['notsure'] : bankOf(d.id) ? (how === 'worst' ? worstOf(d.id) : bestOf(d.id)) : []));
+        FD.assess.answer(run, given[d.id] || (d.id === 'access' ? ['cowork', 'autopilot', 'studio'] : bankOf(d.id) ? (how === 'worst' ? worstOf(d.id) : bestOf(d.id)) : []));
       }
       return FD.assess.result(run);
     };
@@ -9851,7 +9946,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         const live = FD.store.profile().active.assess;
         if (!q('#kt-form') || !live || !live.cur) break;
         const id = live.cur.id; seen.push(q('#main').textContent);
-        pickUI(given[id] || (id === 'access' ? ['notsure'] : !bankOf(id) ? [] : how === 'worst' ? worstOf(id) : bestOf(id)));
+        pickUI(given[id] || (id === 'access' ? ['cowork', 'autopilot', 'studio'] : !bankOf(id) ? [] : how === 'worst' ? worstOf(id) : bestOf(id)));
         q('#kt-next').click(); await sleep(30);
       }
       if (q('#kt-result')) seen.push(q('#main').textContent);
@@ -10236,7 +10331,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       q('#kt-next').click(); await sleep(250); await check('Knowledge Check-in: the nudge to choose something before going on');
       kx.pick(['chat', 'comms', 'docs']); await sleep(120); await check('Knowledge Check-in: some experiences ticked');
       await kx.next(); await check('Knowledge Check-in: What can you use at work? (a first check-in asks it after the experiences, every box ticked ahead, with I\u2019m not sure, show me everything)');
-      kx.pick(['m365', 'agents', 'builder', 'cowork', 'autopilot']); await sleep(120); await check('Knowledge Check-in: What can you use at work? with Copilot Studio unticked');
+      kx.pick(['cowork', 'autopilot']); await sleep(120); await check('Knowledge Check-in: What can you use at work? with Copilot Studio unticked');
       await kx.next(); await check('Knowledge Check-in: What do you want most from Copilot? (goals to tick; only the first check-in asks, and it does not ask how you use Copilot when something is ticked)');
       await sleep(50);
       kx.pick(['time', 'meetings']); await sleep(100); await kx.next();
@@ -10244,7 +10339,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       await kx.finish({}, 'Knowledge Check-in');
       await check('Knowledge Check-in: the result (your Learning Pathway, the reasons, the packs made for you and badges)');
       await go('#/library', 500); await check('Feature Library: with Copilot Studio hidden (a greyed Not available to you tile, the hidden line and the What I can use button)');
-      q('#bk-access').click(); await sleep(300); await check('the What can you use at work? dialog (six options with their descriptions and Not sure? Show me everything)');
+      q('#bk-access').click(); await sleep(300); await check('the What can you use at work? dialog (three options with their descriptions)');
       { const bx = qa('dialog.dlg-access input[name="acc"]'); bx[1].click(); bx[5].click(); await sleep(120); await check('the What can you use at work? dialog with options unticked and the note counting what is hidden'); }
       await closeDialogs(); FD.access.set(FD.access.IDS, 'test'); await sleep(300);
       await go('#/packs', 500); await check('Packs: the packs made for you under Made for you');
@@ -10263,7 +10358,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       /* a later check-in of someone just getting started, one where every experience was ticked before, and one of a player who has finished every pathway (the look-back question, the harder questions, a Look back pack and a Touch up pack) */
       {
         const reset = () => { const Q = FD.store.profile(); Q.assessment = null; Q.assessHistory = []; delete Q.active.assess; Q.work = ['lead']; };
-        const rec = (given, day) => { const E = FD.assess, run = E.start(FD.store.profile().assessment); for (let i = 0; i < 45 && !E.finished(run); i++) { const d = E.question(run), known = !!FD.assessBank.find((x) => x.id === d.id), a = given[d.id] || (d.id === 'access' ? ['notsure'] : known ? E.best(d.id) : null); if (!a || E.answer(run, a).error) break; } const r = E.result(run); r.at = Date.parse(day + 'T09:30:00'); FD.store.recordAssessment(r, day); FD.store.saveNow(); };
+        const rec = (given, day) => { const E = FD.assess, run = E.start(FD.store.profile().assessment); for (let i = 0; i < 45 && !E.finished(run); i++) { const d = E.question(run), known = !!FD.assessBank.find((x) => x.id === d.id), a = given[d.id] || (d.id === 'access' ? ['cowork', 'autopilot', 'studio'] : known ? E.best(d.id) : null); if (!a || E.answer(run, a).error) break; } const r = E.result(run); r.at = Date.parse(day + 'T09:30:00'); FD.store.recordAssessment(r, day); FD.store.saveNow(); };
         const L = 'abcdefghijkl', worst = (id) => { const x = FD.assessBank.find((y) => y.id === id); if (!x) return []; if (x.kind === 'multi') { const bad = x.o.map((o, i) => (o.ok ? null : L[i])).filter(Boolean); return bad.length ? bad : [L[0]]; } let w = 0; x.o.forEach((o, i) => { if (o.s < x.o[w].s) w = i; }); return [L[w]]; };
         const all7 = ['chat', 'comms', 'docs', 'researcher', 'cowork', 'agent-builder', 'extend'];
         reset(); rec({ exp: ['none'], self: ['s1'], goals: ['basics'] }, '2026-10-05');
@@ -10271,7 +10366,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         kx.pick(['none']); await sleep(120); await kx.next(); await check('Knowledge Check-in: a later check-in of someone just getting started, straight to the first scenario (it never asks how they use Copilot)');
         reset(); await go('#/knowledge?start=1', 500); kx.pick(['none']); await kx.next(); await check('Knowledge Check-in: a first check-in with only \u201CI haven\u2019t used Copilot yet\u201D ticked (how do you use Copilot: two answers, none chosen ahead)');
         kx.pick(['s2']); await sleep(100); await kx.next(); await check('Knowledge Check-in: What can you use at work? after how you use Copilot (a first check-in asks it, with every box ticked ahead)');
-        kx.pick(['notsure']); await sleep(100); await check('Knowledge Check-in: What can you use at work? with I\u2019m not sure, show me everything ticked');
+        kx.pick(['cowork', 'autopilot', 'studio']); await sleep(100); await check('Knowledge Check-in: What can you use at work? with everything ticked');
         reset(); rec({ exp: all7, goals: ['time'] }, '2026-10-05');
         await go('#/knowledge?start=1', 500); await check('Knowledge Check-in: every experience was ticked before (do you want to relook at any specific experiences again?)');
         kx.pick(['docs', 'researcher']); await sleep(120); await check('Knowledge Check-in: every experience ticked before, two chosen to look at again');

@@ -128,7 +128,7 @@
         const gov = FD.pathway && FD.pathway.itOn && FD.pathway.itOn() ? ` Your work includes managing and securing technology, so you\u2019ll also get a few scenarios on ${(FD.lib.pathById.it || {}).name || 'Governance & Security'}.` : '';
         /* the first bullet follows what this player is asked (see `flow` in js/67-assess.js): one question about them, never two that say the same thing */
         const about = first
-          ? li('user', 'About your Copilot use.', `Which Copilot experiences you\u2019ve tried (they come in groups, like Word, PowerPoint or Excel), and what you want most from Copilot. ${fl.access ? 'Say what you can use at work, so we only show you what is relevant. ' : ''}If you haven\u2019t used Copilot yet, I\u2019ll also ask how you use it. Just pick your answers, there\u2019s nothing to type.`)
+          ? li('user', 'About your Copilot use.', `Which Copilot experiences you\u2019ve tried (they come in groups, like Word, PowerPoint or Excel), and what you want most from Copilot. ${fl.access ? 'Say which Copilot extras you can use at work, so we only show you what is relevant. ' : ''}If you haven\u2019t used Copilot yet, I\u2019ll also ask how you use it. Just pick your answers, there\u2019s nothing to type.`)
           : fl.done
             ? li('refresh', 'Look back, if you like.', 'You\u2019ve finished every learning pathway. Pick any pathway you\u2019d like to look back at, or choose none. The questions are a step harder now.')
             : fl.all
@@ -175,7 +175,7 @@
           /* colour is never the only cue: a locked one says "Already ticked" (and for a screen reader "in an earlier check-in"); when everything was ticked before, a ticked one says "Look at this again" (it keeps its room whether ticked or not, so nothing moves when it is ticked) */
           const label = locked ? html` <span class="kt-tag kt-tag-done">${T.done}<span class="sr-only">${T.doneSr}</span></span>` : !later || o.exclusive || !o.prev ? ''
             : html` <span class="kt-tag kt-tag-again">${T.again}</span>`;
-          return html`<label class="kt-opt${on && !locked ? ' is-on' : ''}${o.prev ? ' is-prev' : ''}${locked ? ' is-locked' : ''}${o.exclusive ? ' is-none' : ''}"><input type="${multi ? 'checkbox' : 'radio'}" name="${name || 'kt-v'}" value="${o.id}"${attrs({ checked: on, disabled: locked, 'data-locked': locked ? '1' : false, 'data-prev': o.prev ? '1' : false, 'data-exclusive': o.exclusive ? '1' : false, 'data-all': d.access && o.id === 'notsure' ? '1' : false })} aria-describedby="kt-hint"><span class="kt-opt-t">${plain ? html`<span class="kt-opt-line">${o.name}${label}</span>` : html`<strong>${o.name}${label}</strong>${o.text ? html`<span>${o.text}</span>` : ''}`}</span></label>`;
+          return html`<label class="kt-opt${on && !locked ? ' is-on' : ''}${o.prev ? ' is-prev' : ''}${locked ? ' is-locked' : ''}${o.exclusive ? ' is-none' : ''}"><input type="${multi ? 'checkbox' : 'radio'}" name="${name || 'kt-v'}" value="${o.id}"${attrs({ checked: on, disabled: locked, 'data-locked': locked ? '1' : false, 'data-prev': o.prev ? '1' : false, 'data-exclusive': o.exclusive ? '1' : false })} aria-describedby="kt-hint"><span class="kt-opt-t">${plain ? html`<span class="kt-opt-line">${o.name}${label}</span>` : html`<strong>${o.name}${label}</strong>${o.text ? html`<span>${o.text}</span>` : ''}`}</span></label>`;
         };
         const list = html`<div class="kt-opts${plain ? ' is-sentences' : d.id === 'exp' || d.access ? ' is-compact' : ''}${d.access ? ' is-access' : ''}${d.id === 'goals' ? ' is-goals' : ''}">${d.opts.map((o) => option(o, 'kt-v', locks && o.prev))}</div>`;
         const lookOn = look && olds.some((o) => pre.includes(o.id));
@@ -194,7 +194,7 @@
               ${lookBox}
               <p class="kt-msg" id="kt-msg" role="alert"></p>
             </fieldset>
-            <div class="btn-row kt-actions">${d.n > 1 ? html`<button class="btn btn-ghost" type="button" data-action="kt-back" id="kt-back">Back</button>` : ''}${scenario ? html`<button class="btn btn-ghost" type="button" data-action="kt-unsure" id="kt-unsure">I\u2019m not sure</button>` : ''}<button class="btn btn-primary" type="submit" id="kt-next">${d.last ? 'Finish' : d.optional ? 'Skip' : 'Next'}</button></div>
+            <div class="btn-row kt-actions">${d.n > 1 ? html`<button class="btn btn-ghost" type="button" data-action="kt-back" id="kt-back">Back</button>` : ''}${scenario ? html`<button class="btn btn-ghost" type="button" data-action="kt-unsure" id="kt-unsure">I\u2019m not sure</button>` : ''}<button class="btn btn-primary" type="submit" id="kt-next">${d.last ? 'Finish' : d.optional && !d.access ? 'Skip' : 'Next'}</button></div>
           </form>`, '#kt-q');
         S().setActive('assess', run);
         const form = $('#kt-form', main), msg = $('#kt-msg', main), nextBtn = $('#kt-next', main);
@@ -208,13 +208,10 @@
             const alone = boxes().find((b) => b.dataset.exclusive);
             if (changed.dataset.exclusive) { boxes().forEach((b) => { if (b !== changed) b.checked = false; }); if (lookToggle) lookToggle.checked = false; } else if (alone) alone.checked = false;
           }
-          /* the access question: "I'm not sure, show me everything" ticks every box, and unticking any box clears it */
-          const every = d.access ? boxes().find((b) => b.dataset.all) : null;
-          if (every && changed) { if (changed === every) boxes().forEach((b) => { b.checked = every.checked; }); else if (!changed.checked) every.checked = false; }
           if (lookToggle) { if (!lookToggle.checked) looks().forEach((b) => { b.checked = false; }); lookList.hidden = !lookToggle.checked; }
           boxes().concat(looks(), lookToggle ? [lookToggle] : []).forEach((b) => b.closest('.kt-opt').classList.toggle('is-on', b.checked));
           if (d.max) { const full = live().filter((b) => b.checked).length >= d.max; live().forEach((b) => { b.disabled = full && !b.checked; b.closest('.kt-opt').classList.toggle('is-off', b.disabled); }); }
-          if (d.optional && !d.last) nextBtn.textContent = live().some((b) => b.checked) ? 'Next' : 'Skip';
+          if (d.optional && !d.access && !d.last) nextBtn.textContent = live().some((b) => b.checked) ? 'Next' : 'Skip';
         };
         form.addEventListener('change', (e) => { msg.textContent = ''; refresh(e.target); });
         refresh(null);
@@ -225,7 +222,7 @@
           if (lookToggle && lookToggle.checked && !more.length) { msg.textContent = L.none; return; }
           const r = E2.answer(run, ids.concat(more), false);
           if (r.error) {
-            msg.textContent = r.error === 'many' && d.max ? `Choose up to ${d.max}.` : d.access ? A().ask.access.error : d.id === 'exp' && none ? (!d.first ? `Tick something, or choose \u201C${none.name}\u201D, to carry on.` : `Tick at least one, or choose \u201C${none.name}\u201D, to carry on.`) : multi ? 'Choose at least one to carry on.' : 'Choose the one that fits best to carry on.';
+            msg.textContent = r.error === 'many' && d.max ? `Choose up to ${d.max}.` : d.id === 'exp' && none ? (!d.first ? `Tick something, or choose \u201C${none.name}\u201D, to carry on.` : `Tick at least one, or choose \u201C${none.name}\u201D, to carry on.`) : multi ? 'Choose at least one to carry on.' : 'Choose the one that fits best to carry on.';
             return;
           }
           sent = true; next();

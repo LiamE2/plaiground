@@ -10,8 +10,7 @@
      self   how they use Copilot at the moment: ONLY in a FIRST check-in whose player ticks "I haven't used Copilot yet" (the experiences already say it for everyone else). Two answers, "I haven't really used
           Copilot yet" and "I've tried Copilot a few times", each with a `cap` (ceiling) and a `start` (the stage the questions begin at). The answers of earlier versions (s3 to s5, a to e) read as the
           one that replaced them (`into`). A LATER check-in never asks it: it is a test of the pathway the player is on and of whether they are ready for the next.
-   access what they can use at work (FD.access, js/21-access.js): ONLY in a FIRST check-in, after the experiences (and `self`), before the goals. One short screen of the access options, all ticked to start with (or exactly what the player already set), plus "I'm not sure, show me everything". What the
-          experiences imply can only add to it, never narrow it. The answer is applied (FD.access.set) the moment it is given, and everything after it (the ladder, the look back, the packs) leaves out
+   access what they can use at work (FD.access, js/21-access.js): ONLY in a FIRST check-in, after the experiences (and `self`), before the goals. One short screen of the access options, none ticked to start with (or exactly what the player already set): the player turns on what they can use, and may turn on nothing. The answer is applied (FD.access.set) the moment it is given, and everything after it (the ladder, the look back, the packs) leaves out
           what the player cannot use: a pathway that is closed is never asked about, never needed to finish, and never where they are placed, and a question about a feature they cannot use is never asked.
    goals  what they want most from it: ONLY in the player's first check-in (never more than `maxOffered` are shown, see goalsFor). Later check-ins keep the goals chosen then.
      then scenarios from the bank, as many as it takes, and none about the stages for someone who is just getting started. Whoever's work switches on the IT pathway is also asked a few about
@@ -37,7 +36,7 @@
   const MAX_AGE = 14 * 24 * 3600 * 1000;     /* a check-in left alone for two weeks is let go */
   const LETTERS = 'abcdefghijkl';            /* a scenario's options are a, b, c... in the order they are written in the bank */
   const NONE = 'none';                       /* the choice that stands for no experience */
-  const ALL = 'notsure';                     /* the choice of the access question that ticks everything */
+  const ALL = 'notsure';                     /* the old choice of the access question that ticked everything (still read from a check-in saved before it was removed) */
   const r2 = (n) => Math.round(n * 100) / 100;
   const uniq = (list) => Array.from(new Set(list));
   const idList = (v, n) => (Array.isArray(v) ? uniq(v.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x))).slice(0, n || 80) : []);
@@ -153,20 +152,16 @@
   /* what a question looks like: the wording, whether it is one choice or several, and the options (in the order they are written, before they are shuffled). In a later check-in a group that an earlier
      check-in already had is marked `prev` (the screen shows it ticked and greyed, and offers it separately for another look: an answer that holds a `prev` id asks for another look at it, which is the same data as ever).
      When every group is `prev` the question is about that alone (`again`: "Do you want to relook at any specific Copilot experiences again?"). For a player who has finished every learning pathway the options are
-     the pathways themselves (`paths`: "Do you want to look back at any Copilot learning pathways?"). The question about what they can use at work (`access`, the first check-in only) lists FD.access.OPTIONS and a
-     "not sure" choice that ticks them all; `dflt` is what is ticked when it opens: exactly what is already saved, or everything when the player has never chosen. */
+     the pathways themselves (`paths`: "Do you want to look back at any Copilot learning pathways?"). The question about what they can use at work (`access`, the first check-in only)      lists FD.access.OPTIONS and     nothing else (none ticked to start with, none needed); `dflt` is what is ticked when it opens: exactly what is already saved, or nothing when the player has never chosen. */
   function spec(qid, S) {
     const A = cfg();
     if (qid === 'access') {
       const AC = FD.access, all = AC.OPTIONS.map((o) => o.id);
       const set = typeof AC.isSet === 'function' && AC.isSet() && typeof AC.get === 'function';
-      /* everything is ticked to start with (the player unticks what they cannot use); what they already set is shown exactly as they set it; what the experiences imply can only add to it, never narrow it */
-      let dflt = set ? AC.get() : all.concat(typeof AC.get === 'function' ? AC.get() : [], typeof AC.suggest === 'function' ? AC.suggest(S.exp.slice()) || [] : []);
-      dflt = uniq(dflt).filter((id) => all.includes(id));
-      if (!dflt.length) dflt = all.slice();
+      /* nothing is ticked to start with (the player turns on what they can use, and may turn on nothing); what they already set is shown exactly as they set it */
+      const dflt = set ? uniq(AC.get()).filter((id) => all.includes(id)) : [];
       const opts = AC.OPTIONS.map((o) => ({ id: o.id, name: o.label, text: o.desc || '', exclusive: false }));
-      opts.push({ id: ALL, name: A.ask.access.none, text: '', exclusive: false });
-      return { kind: 'profile', topic: 'about', q: A.ask.access.q, hint: A.ask.access.hint, sentences: false, type: 'multi', opts, access: true, dflt };
+      return { kind: 'profile', topic: 'about', q: A.ask.access.q, hint: A.ask.access.hint, sentences: false, type: 'multi', optional: true, opts, access: true, dflt };
     }
     if (qid === 'exp' || qid === 'self' || qid === 'goals') {
       if (qid === 'exp' && S.done) {
@@ -495,10 +490,10 @@
     if (d.id === 'access') applyAccess(accessIds(a.v));
     return { ok: true };
   }
-  /* the access ids an answer to the access question stands for ("not sure" is all of them) */
+  /* the access ids an answer to the access question stands for (the old "not sure" is all of them) */
   const accessIds = (v) => (!accessOn() ? [] : v.includes(ALL) ? FD.access.OPTIONS.map((o) => o.id) : v.filter((x) => FD.access.OPTIONS.some((o) => o.id === x)));
   const applyAccess = (ids) => {
-    if (!accessOn() || !ids.length || typeof FD.access.set !== 'function') return;
+    if (!accessOn() || typeof FD.access.set !== 'function') return;
     let same = false;
     try { same = typeof FD.access.isSet === 'function' && FD.access.isSet() && typeof FD.access.get === 'function' && String(FD.access.get().slice().sort()) === String(ids.slice().sort()); } catch (e) { same = false; }
     if (!same) FD.access.set(ids, 'checkin');

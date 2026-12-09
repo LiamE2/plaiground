@@ -19,6 +19,20 @@
     return d.version + '+' + h.toString(36);
   };
 
+  /* A Microsoft update is only shown to someone it is relevant to. An update may name the feature it is about (`feature`, an id in data/features.json): it is left out when that feature is hidden because the player said
+     they cannot use it (FD.access), or belongs to the Governance & Security pathway while that pathway is not switched on for them. An update that names no feature is for everyone. */
+  cl.relevant = function relevant(item) {
+    const id = item && item.feature;
+    if (!id || !FD.lib || !FD.lib.byId) return true;
+    const f = Object.prototype.hasOwnProperty.call(FD.lib.byId, id) ? FD.lib.byId[id] : null;
+    if (!f) return true;
+    try {
+      if (FD.access && FD.access.featureOk && !FD.access.featureOk(f)) return false;
+      if (f.pathway === 'it' && FD.pathway && FD.pathway.itOn && !FD.pathway.itOn()) return false;
+    } catch (e) { /* when it cannot be told, the update is shown */ }
+    return true;
+  };
+
   const valid = (d) => !!d && typeof d === 'object' && typeof d.version === 'string' && Array.isArray(d.game);
   const inject = (src) => new Promise((res, rej) => {
     const s = document.createElement('script');

@@ -55,6 +55,7 @@ function Edit-Distance($a, $b) {
 }
 # the features of a monthly spotlight: the same rule as FD.data.themeFeatures in js\20-data.js (a theme with a tag takes the features with that tag; one without takes the features whose months hold its year-month)
 function ThemeMembers($th) {
+  if ($th.PSObject.Properties.Name -contains 'features') { $ids = @(L $th.features); return @($lib.features | Where-Object { $ids -contains $_.id }) }
   if ($th.tag) { return @($lib.features | Where-Object { @(L $_.tags) -contains $th.tag }) }
   $key = "{0}-{1:00}" -f $th.year, [int]$th.month
   @($lib.features | Where-Object { @(L $_.months) -contains $key })
@@ -97,7 +98,8 @@ foreach ($t in @($lib.themes)) {
   if (-not $t.year) { $warns.Add("monthly spotlight '$($t.title)' has no year (it will count as the year the library was last updated)") } elseif ("$($t.year)" -notmatch '^\d{4}$') { $errors.Add("monthly spotlight '$($t.title)': year must look like 2026") }
   $slot = "$($t.year)-$($t.month)"; if ($themeSlots.ContainsKey($slot)) { $warns.Add("two monthly spotlights share $slot") } else { $themeSlots[$slot] = 1 }
   $tm = @(ThemeMembers $t).Count
-  if ($t.tag) { if (-not $tm) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") } }
+  if ($t.PSObject.Properties.Name -contains 'features') { foreach ($fid in @(L $t.features)) { if (-not (@($lib.features | Where-Object { $_.id -eq $fid }).Count)) { $errors.Add("monthly spotlight '$($t.title)' lists a feature that does not exist: '$fid'") } }; if ($tm -lt 2) { $errors.Add("monthly spotlight '$($t.title)' lists only $tm feature(s) (it needs at least 2 for a pack)") } }
+  elseif ($t.tag) { if (-not $tm) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") } }
   else {
     # no tag: the spotlight holds the features Microsoft released or updated in that month (features have a months list)
     if ($tm -lt 2) { $errors.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has no tag and only $tm feature(s) with that month in their months list (it needs at least 2 for a pack)") }
@@ -149,6 +151,7 @@ foreach ($list in @(@('microsoft', @(L $cl.microsoft)), @('microsoftEarlier', @(
     if (-not $m.description) { $clErrors.Add("""$label"" in ""$($list[0])"" has no description (a short line about the update)") }
     if (-not $m.when) { $clErrors.Add("""$label"" in ""$($list[0])"" has no when (when it comes: a month, ""Rolling out now"", ""Preview""...)") }
     if ($m.link -and $m.link -notmatch '^https://') { $clErrors.Add("link for '$label' must be https") }
+    if ($m.feature -and -not (@($lib.features | Where-Object { $_.id -eq $m.feature }).Count)) { $clErrors.Add("feature for '$label' ('$($m.feature)') is not a feature id in features.json (it decides who sees the update; leave it out for an update that is for everyone)") }
     if ($m.PSObject.Properties.Name -contains 'month' -and "$($m.month)" -notmatch '^\d{4}-(0[1-9]|1[0-2])$') { $clErrors.Add("month for '$label' must be YYYY-MM with a month from 01 to 12 (it is '$($m.month)')") }
   }
 }

@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.13',
+    version: '1.8.14',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -82,7 +82,7 @@
        The questions about the player come first, and only the ones that tell something new are asked (see the flow in js/67-assess.js):
        - the FIRST check-in asks which Copilot experiences they have used (seven groups, like "Word, PowerPoint or Excel", that between them cover the five learning pathways, plus "I haven't used Copilot yet"),
          and only a player who ticks "I haven't used Copilot yet" is then asked how they use Copilot at the moment (`self`: two answers, none or a few times), because the experiences already say it for everyone
-         else; then what they can use at work (`access`: one short screen, everything ticked to start with, which hides what they cannot use from their games and progress: FD.access in js/21-access.js), then what they
+         else; then what they can use at work (`access`: one short screen, nothing ticked to start with, which hides what they cannot use from their games and progress: FD.access in js/21-access.js), then what they
          want most from Copilot (goals: never more than `maxOffered` are shown, and ONLY the first check-in asks it: the goals chosen then are kept for every later one).
        - a LATER check-in never asks how they use Copilot, what they can use or what they want: it is a test of the pathway the player is on and whether they are ready for the next. It asks only which new
          experiences they have tried (everything ticked before stays ticked, in grey and locked, and "Nothing new for now" is a valid answer; a group ticked before can be picked for another look through the box
@@ -112,8 +112,8 @@
       /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and a group ticked in an earlier check-in can be picked again to ask for another
          look at it; `hintFresh` is its hint when there was nothing to tick last time. `expAgain` is asked instead once every group has been ticked in earlier check-ins, so nothing new is left to tick.
          `expPaths` is asked of a player who has finished every learning pathway: the options are the pathways themselves. `selfFirst` is the hint of `self` in a first check-in, where it is only asked of someone
-         who has not used Copilot yet. `access` is asked in the FIRST check-in only: what they can use at work, everything ticked to start with, from the options of FD.access (`none` is the "not sure" choice that ticks everything, and `error`
-         is shown when nothing is ticked). `goals` is asked in the FIRST check-in only, with nothing ticked) */
+         who has not used Copilot yet. `access` is asked in the FIRST check-in only: what they can use at work, nothing ticked to start with (and nothing needs ticking), from the options of FD.access (`error`
+         is shown if the answer cannot be read). `goals` is asked in the FIRST check-in only, with nothing ticked) */
       ask: {
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once. Each choice covers a few things that go together.' },
         expPaths: { q: 'Do you want to look back at any Copilot learning pathways?', hint: 'Tick any pathway you would like another look at, or choose none.' },
@@ -121,7 +121,7 @@
         expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
         expLook: { box: 'I\u2019d like another look at something I\u2019ve already tried', which: 'Which ones would you like another look at?', none: 'Choose which ones you\u2019d like another look at, or untick the box.' },
         self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best. It is fine to say you have not used it much yet.' },
-        access: { q: 'What can you use at work?', hint: 'Untick anything you cannot use at work. Anything unticked is hidden from your games and progress. You can change this any time in the Feature Library.', none: 'I\u2019m not sure, show me everything', error: 'Tick at least one, or choose I\u2019m not sure.' },
+        access: { q: 'What can you use at work?', hint: 'Turn on what you can use at work. Copilot in Microsoft 365 apps, ready-made agents and Agent Builder are there for everyone, so they are not listed. Anything you leave off is hidden from your games and progress. You can change this any time in the Feature Library.' },
         goals: { q: 'What do you want most from Copilot?', hint: 'Choose up to 3, or skip this one.' }
       },
       /* the choice that stands for no experience (on its own), worded for the first check-in, for a later one (a valid answer: nothing has to be ticked), and for the ones that have nothing new left to tick (`again`) or look back at pathways (`paths`) */
