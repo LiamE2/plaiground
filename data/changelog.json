@@ -1,13 +1,12 @@
 {
-  "version": "1.8.15",
+  "version": "1.8.16",
   "date": "2026-12-09",
-  "intro": "A calmer monthly spotlight on Home, a Pack complete screen that matches the rest of the game, and Pip only tells you about what is actually new.",
+  "intro": "A new badge for changing your profile picture, a monthly spotlight with proper buttons that lifts when you point at it, and a tidier access question.",
   "game": [
-    { "title": "Pip only opens what is new", "text": "When Pip says I have news, the popup now shows just the game updates, just the Microsoft updates, or both, depending on what changed since you last looked." },
-    { "title": "The monthly spotlight is calmer", "text": "It is back to the Engage Squared green, the badge shows just the month, and nothing moves or changes colour when you hover over it." },
-    { "title": "A new Pack complete screen", "text": "View Pack now looks like the end of a game: the stats, your rank, and a row for each feature that opens its Feature Library card. The pathway labels and Microsoft links are gone." },
-    { "title": "A clearer question about what you can use", "text": "The Knowledge Check-in now asks Can you access any of these features at work? with Copilot Cowork, Autopilot, Code and Copilot Studio, and one line of help." },
-    { "title": "Pip\u2019s speech bubble stays sharp", "text": "Hovering over Pip now tilts only Pip, so the words in his bubble no longer move or blur." }
+    { "title": "A new badge: Fresh Face", "text": "Change your profile picture to earn it. That makes 51 badges in all." },
+    { "title": "A better monthly spotlight", "text": "The green card lifts when you point at it, like the Ways to play cards, and has white Play, See updates and Browse all packs buttons on the right." },
+    { "title": "A tidier access question", "text": "In the Knowledge Check-in, the four features are now a neat 2 by 2 grid, or a single column on a narrow screen." },
+    { "title": "About PLAIGROUND", "text": "The title on the About page is upright, with the AI extra bold." }
   ],"microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -108,6 +107,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.15", "date": "2026-12-09", "notes": ["A calmer monthly spotlight, a Pack complete screen that matches the rest of the game, and Pip only tells you what is new."] },
     { "version": "1.8.14", "date": "2026-12-09", "notes": ["A one-click monthly spotlight, packs that keep missed puzzles, a finished pack that lists its features, What\u2019s New that only shows what is relevant to you, and Prompt Pick prompts without wrong requests."] },
     { "version": "1.8.13", "date": "2026-12-08", "notes": ["Tell the game what you can use at work, later Knowledge Check-ins that are all about your pathway, and a tidier Prompt Pick and Scenario Match."] },
     { "version": "1.8.12", "date": "2026-12-08", "notes": ["Prompt Pick answers open with a click or a hover, one Brush Up message everywhere, a shorter Scenario Match wrong answer, a clearer Feature Hunt demo and more options for how you use Copilot."] },

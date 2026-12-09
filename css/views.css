@@ -479,27 +479,28 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); }
 .spot-card::after { content: ""; position: absolute; right: -46px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
 .spot-card > * { position: relative; z-index: 1; }
-/* the spotlight card does not lift or recolour on hover: only the pointer changes (the title, the bar and the badge stay exactly as they are) */
-.spot-card.is-link { cursor: pointer; }
+/* the card lifts 4px when pointed at, like the Ways to play cards, and nothing else about it changes. The whole card is the Play link (its ::after covers the card), the other two buttons sit above it. */
+.spot-card.is-link { cursor: pointer; transition: transform .2s ease; }
+.spot-card.is-link:hover { transform: translateY(-4px); }
 .spot-ic { display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); text-align: center; line-height: 1.05; }
 .spot-ic strong { font: 800 1.45rem var(--font-head); text-transform: uppercase; }
-/* the title is the link, stretched over the whole card; the controls beside it sit above it */
-.spot-card > .spot-body { position: static; z-index: auto; min-width: 0; }
-.spot-go, .spot-go:hover { color: inherit; text-decoration: none; }
-.spot-go::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-.spot-go:focus-visible { outline: none; }
-.spot-go:focus-visible::after { outline: 3px solid var(--navy); outline-offset: -5px; }
+.spot-card > .spot-body { min-width: 0; }
 .spot-card h3 { margin: .2rem 0 .3rem; color: inherit; font-size: 1.25rem; }
 .spot-blurb { margin: 0 0 .85rem; max-width: 60ch; font-size: .92rem; line-height: 1.45; }
 .spot-prog { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; max-width: 40rem; }
 .spot-bar { flex: 1 1 10rem; height: 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .85); overflow: hidden; }
 .spot-bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--navy); }
 .spot-more { margin: 0; font-size: .82rem; line-height: 1.3; font-weight: 600; }
-.spot-actions { z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: .5rem; min-width: 11.5rem; }
-.spot-actions .btn { justify-content: center; }
-.spot-card .btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
-.spot-card .btn-ghost:hover { background: #fff; color: var(--navy); border-color: #fff; }
-.spot-card .btn-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.spot-card a:focus-visible, .spot-card button:focus-visible { outline-color: var(--navy); }
-@media (max-width: 860px) { .spot-card { grid-template-columns: auto minmax(0, 1fr); } .spot-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .spot-actions .btn { flex: 1 1 auto; } }
+.spot-card > .spot-actions { position: static; z-index: auto; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; min-width: 11.5rem; }
+/* white pills with navy text */
+.spot-btn { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 40px; padding: .5rem 1.15rem; border: 0; border-radius: var(--r-pill); background: #fff; color: var(--navy); font: 700 .9rem/1.2 var(--font-head); text-decoration: none; text-align: center; cursor: pointer; box-shadow: var(--shadow-sm); transition: background .15s, color .15s; }
+.spot-btn:hover { background: var(--navy); color: #fff; }
+.spot-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+/* Play is the link over the whole card: it does not change when the card is pointed at, and the card gets the focus ring */
+.spot-play { position: static; z-index: auto; min-height: 46px; padding-inline: 1.5rem; font-size: 1rem; }
+.spot-play:hover { background: #fff; color: var(--navy); }
+.spot-play::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.spot-card:has(.spot-play:focus-visible) { outline: 3px solid var(--navy); outline-offset: 3px; }
+.spot-play:focus-visible { outline: none; }
+@media (max-width: 860px) { .spot-card { grid-template-columns: auto minmax(0, 1fr); } .spot-card > .spot-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .spot-btn { flex: 1 1 auto; } }
 @media (max-width: 520px) { .spot-card { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.25rem; } .spot-ic { width: 68px; height: 68px; } .spot-ic strong { font-size: 1.2rem; } }

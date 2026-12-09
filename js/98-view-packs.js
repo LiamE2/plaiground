@@ -53,25 +53,24 @@
     const spots = (lib.themes || []).slice().sort((a, b) => a.year - b.year || a.month - b.month).map((t) => build({ id: spotId(t), kind: 'spot', name: t.title, blurb: t.blurb, color: t.color || 'blue', icon: 'sparkle', month: t.month, year: t.year, items: content(t, FD.data.themeFeatures(t)) }));
     return { spots };
   }
-  /* this month's spotlight as a Home card: built like the Ways to play cards (a solid colour card with a white circle badge and a decorative circle), not like the row in Packs.
-     The whole card opens the pack (as Play remaining, or View Pack once it is done): the title is the link, stretched over the card, so See updates and Browse all packs stay separate controls. */
+  /* this month's spotlight as a Home card: built like the Ways to play cards (a solid colour card with a white circle badge and a decorative circle, which lifts a little when pointed at), not like the row in Packs.
+     The whole card opens the pack: the Play button (View Pack once it is done) is the link, stretched over the card, so See updates and Browse all packs stay separate controls above it. All three are white pills. */
   function spotCard(pk, thisMonth) {
     const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length, mon = monthName(pk.month);
-    const title = empty ? html`${pk.name}` : html`<a class="spot-go" href="#/pack/${encodeURIComponent(pk.id)}">${pk.name}<span class="sr-only">${pr.complete ? ' (view the pack)' : pr.started ? ' (play the rest of the pack)' : ' (play the pack)'}</span></a>`;
+    const play = empty ? html`<span class="muted small">Coming soon</span>` : html`<a class="spot-btn spot-play" href="#/pack/${encodeURIComponent(pk.id)}">${FD.icon(pr.complete ? 'eye' : 'play', { size: 18 })}${pr.complete ? 'View Pack' : 'Play'}<span class="sr-only"> ${pk.name}</span></a>`;
     return html`<article class="spot-card c-${pk.color}${empty ? '' : ' is-link'}" aria-labelledby="hs-t">
       <span class="spot-ic" aria-hidden="true"><strong>${mon.slice(0, 3)}</strong></span>
       <div class="spot-body">
         ${thisMonth ? '' : html`<p class="mode-kick">${mon} ${pk.year}</p>`}
-        <h3 id="hs-t">${title}</h3>
+        <h3 id="hs-t">${pk.name}</h3>
         <p class="spot-blurb">${pk.blurb}</p>
         ${empty ? '' : html`<div class="spot-prog"><div class="spot-bar" role="progressbar" aria-label="${pk.name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pr.pct}"><span style="width:${pr.pct}%"></span></div>
           ${pr.complete && thisMonth ? html`<p class="spot-more">More updates may still be added this month.</p>` : ''}</div>`}
       </div>
-      <div class="spot-actions">${empty ? html`<span class="muted small">Coming soon</span>` : ''}${hasNews(monthKey(pk)) ? html`<button class="btn btn-link btn-sm spot-news" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}See updates<span class="sr-only"> for ${mon} (opens What\u2019s New)</span></button>` : ''}
-        <a class="btn btn-ghost btn-sm" href="#/packs">${FD.icon('package', { size: 16 })}Browse all packs</a></div>
+      <div class="spot-actions">${play}${hasNews(monthKey(pk)) ? html`<button class="spot-btn spot-news" type="button" data-action="spot-news" data-month="${monthKey(pk)}">${FD.icon('agent', { size: 16 })}See updates<span class="sr-only"> for ${mon} (opens What\u2019s New)</span></button>` : ''}
+        <a class="spot-btn" href="#/packs">${FD.icon('package', { size: 16 })}Browse all packs</a></div>
     </article>`;
-  }
-  /* this month's spotlight as a row (the Home screen shows it): the one for the current month, or the latest one so far if this month has none. Nothing at all when there are no spotlights. */
+  }  /* this month's spotlight as a row (the Home screen shows it): the one for the current month, or the latest one so far if this month has none. Nothing at all when there are no spotlights. */
   function homeSpot() {
     const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, spots = allPacks().spots.filter((s) => s.ids.length);
     const pk = spots.find((s) => s.year === y && s.month === m) || spots.filter((s) => s.year * 12 + s.month <= y * 12 + m).pop() || spots[0];

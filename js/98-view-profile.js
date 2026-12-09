@@ -126,9 +126,11 @@
           actions: [{ id: 'cancel', label: 'Cancel' }, { id: 'save', label: 'Save picture', cls: 'btn-primary' }],
           onClose: (v) => {
             if (v !== 'save') { const b = document.getElementById('pf-avatar-btn'); if (b) b.focus({ preventScroll: true }); return; }
+            const changed = !same(draft.pic, start);
             S.updateProfile({ avatar: draft.pic }); S.saveNow();
             ui.toast('Picture saved', { icon: 'check' }); announce('Picture saved');
             redraw('pf-avatar-btn');
+            if (changed) ui.celebrate({ newBadges: S.bump('pictureChanges') });
           }
         });
         const dq = (s) => d.querySelector(s), say = (text) => { dq('#pf-pic-msg').textContent = text; };

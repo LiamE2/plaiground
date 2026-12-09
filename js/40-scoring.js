@@ -163,7 +163,7 @@
 
     /* A badge's id is its original name, so the number in an id (collector-10, match-50...) is not always the number it asks for now: the numbers moved up when the badges were made harder, and anyone who had earned one keeps it. */
     /* ----- the harder ones, and the badges for the newer ways to play (rounds in Free Play and Feature Hunt, Packs, Brush Up, Scenario Match, Prompt Pick).
-       There are exactly 50 badges (the game never has more than 50): 44 like these, and one Pathway Master for each of the 6 learning pathways. ----- */
+       There are exactly 51 badges (the game never has more than 51): 45 like these, and one Pathway Master for each of the 6 learning pathways. ----- */
     { id: 'daily-perfect-week', name: 'Perfect Week', desc: 'Solve all five Daily Challenges in one week, Monday to Friday.', color: 'green', icon: 'calendar', check: (p) => perfectWeek(p) },
     { id: 'perfect-score', name: 'Perfect Score', desc: `Solve a Daily Challenge Feature Hunt from the first hint in under ${cfg.perfectScoreMs / 1000} seconds, for the full Speed Bonus and the most points a feature can earn.`, color: 'yellow', icon: 'star', check: (p, c) => c.won && c.mode === 'daily' && c.hintsUsed === 1 && c.timeMs != null && c.timeMs < cfg.perfectScoreMs },
     { id: 'level-climber', name: 'Pathway Climber', desc: 'Collect at least 5 features in each of the first five learning pathways.', color: 'blue', icon: 'up', check: (p, c, lib) => lib.stages.every((pw) => solvedCount(p, lib, (f) => f.pathway === pw.id) >= capPathway(lib, pw.id)) },
@@ -185,6 +185,7 @@
     { id: 'check-in-3', name: 'Steady Progress', desc: 'Finish a Knowledge Check-in in 3 different months.', color: 'green', icon: 'target', check: (p) => checkInMonths(p) >= 3 },
     { id: 'weekend-play', name: 'Weekend Wanderer', desc: 'Solve a puzzle on 3 different weekend days (Saturdays or Sundays).', color: 'pink', icon: 'sun', check: (p) => (p.counters.weekendDays || 0) >= 3 },
     { id: 'night-owl', name: 'Night Owl', desc: 'Switch the game to dark mode.', color: 'navy', icon: 'moon', check: (p) => (p.counters.darkMode || 0) >= 1 },
+    { id: 'fresh-face', name: 'Fresh Face', desc: 'Change your profile picture.', color: 'pink', icon: 'user', check: (p) => (p.counters.pictureChanges || 0) >= 1 },
     { id: 'champion', name: 'Copilot Champion', desc: 'Reach the Copilot Champion rank.', color: 'purple', icon: 'crown', check: (p) => rank(p.xp).index >= cfg.ranks.length - 1 }
   ];
 
