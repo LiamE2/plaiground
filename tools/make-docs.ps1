@@ -73,6 +73,7 @@ $jobs = @(
   @{ n = 'prompt-pick-setup';      q = 'do=sam&assess=best&hash=/prompts';                     w = 1264; h = 900;  fit = 36 },
   @{ n = 'prompt-pick-guide';      q = 'do=sam&hash=/prompts&click=.pl-recipe-link';           w = 1264; h = 900;  rect = 'dialog[open] .dlg-card'; pad = 30; ok = @(40, 90) },
   @{ n = 'how-to-play';            q = 'do=howto&welcome=1&still=1&hash=/hunt';                w = 1264; h = 900;  rect = 'dialog[open] .dlg-card'; pad = 30; ok = @(40, 90) },
+@{ n = 'how-to-text';            q = 'do=howtotext&hash=/hunt&kind=hunt';                    w = 1264; h = 900;  rect = 'dialog[open] .dlg-card'; pad = 30 },
   @{ n = 'packs';                  q = 'do=sam&hash=/packs';                                   w = 1264; h = 940;  crop = '0,0,1264,906' },
   # games in play and their results
   @{ n = 'hunt-result';            q = 'do=win&today=2026-11-16';                              w = 1264; h = 960;  crop = '0,100,1264,830' },

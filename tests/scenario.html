@@ -134,6 +134,13 @@
     if (W.location.hash === h) FD.ui.render(); else await go(h);
     await sleep(1100);
   }
+  /* the text popup the How to play button opens (it has a Watch a quick demo button): scenario.html?do=howtotext&hash=/hunt&kind=hunt  (match, prompts, free or packs too) */
+  if (what === 'howtotext') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token());
+    D().querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch (e) { /* already closed */ } });
+    await go(p.get('hash') ? '#' + p.get('hash') : '#/hunt'); await sleep(500);
+    FD.howto.dialog(p.get('kind') || 'hunt'); await sleep(900);
+  }
   if (what === 'more') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); q('[data-action="more"]').click(); await sleep(300); }
   /* another player's profile, opened from the leaderboard (only the real players of the save slot are listed, so one is made up) */
   if (what === 'profile') {
@@ -293,7 +300,7 @@
     FD.ui.renderTools(); await go('#/'); FD.ui.render(); await sleep(500);
   }
   /* Pip's tour ("Take a demo") at stop number &step   (1 to 8: Home, Daily Challenge, Play, Feature Library, Leaderboard, Your profile, What's New and the last stop; the game modes have no stop of their own).
-     The worked examples (Feature Hunt, Scenario Match, Prompt Pick) are opened on their own with &demo=hunt (or match, prompts), the way the "Watch a quick demo" button of "How ... works" does.
+     The worked examples (Feature Hunt, Scenario Match, Prompt Pick) are opened on their own with &demo=hunt (or match, prompts), the way the "Watch a quick demo" button of the How to play popup does.
      A worked example plays by itself; &still=1 chooses reduced motion, so it waits on its first step, and &at=3 moves it on three steps (&still and &at work with &step too). */
   if (what === 'tour') {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600; FD.ui.render(); FD.ui.renderTools(); /* the top bar and Home show the new rank */

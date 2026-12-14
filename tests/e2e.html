@@ -5715,8 +5715,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['Icons instead of ticks', 'What a pathway is about', 'A slower climb', 'Follows what you can use', 'Governance & Security shows where you are'], histExp = '1.8.26:1,1.8.25:1,1.8.24:1,1.8.23:1,1.8.22:1,1.8.21:1,1.8.20:1,1.8.19:1,1.8.18:1,1.8.17:1';
-      ok(FD.config.version === '1.8.27' && FD.changelog.data.version === '1.8.27' && FD.changelog.data.date === '2026-12-15' && clTitles.length === 5 && new Set(clTitles).size === 5 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 5 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.27' && !cd.querySelector('.cl-intro') && /^A learning pathway bar with icons/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.27 (15 December 2026) lists its five game updates (the introduction is no longer shown), and 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['How to play is back', 'Packs steps brought up to date'], histExp = '1.8.27:1,1.8.26:1,1.8.25:1,1.8.24:1,1.8.23:1,1.8.22:1,1.8.21:1,1.8.20:1,1.8.19:1,1.8.18:1';
+      ok(FD.config.version === '1.8.28' && FD.changelog.data.version === '1.8.28' && FD.changelog.data.date === '2026-12-15' && clTitles.length === 2 && new Set(clTitles).size === 2 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 2 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.28' && !cd.querySelector('.cl-intro') && /^The How to play button explains/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.28 (15 December 2026) lists its two game updates (the introduction is no longer shown), and 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const gameSec = cd.querySelector('section:has(#cl-game)'), msSec = cd.querySelector('section:has(#cl-ms)'), verOld = cd.querySelector('details.cl-history');
@@ -6140,7 +6140,7 @@ ok(FD.tour.steps.length === N && N === 8 && FD.tour.steps.map((s) => s.id).join(
         ok(!!qa('nav.nav a[href="#/daily"]').find((e) => e.getClientRects().length) && litBox(1).n === 1, 'demo: and it points at the Daily tab');
       }
       if (i === 2) ok(!!q('nav.seg') && /Feature Hunt, Scenario Match, Prompt Pick, Free Play and Packs/.test(tour().textContent), 'demo: the Play stop opens the Play page, lights up its mode tabs and names every way to play');
-      if (i === 2) ok(/The first time you open Play, I show you how each game mode works in one popup, with a quick demo of each, and every game mode has a How to play button to open it again\./.test(norm(tour().textContent)) && !tour().querySelector('.demo-stage'), 'demo: the Play stop says that the first time Play opens Pip shows how each game mode works in one popup, with a quick demo of each (the examples are no longer stops of their own)');
+      if (i === 2) ok(/The first time you open Play, I show you a quick demo of each game mode in one popup, and every game mode has a How to play button that explains it again, with a button to watch the demo\./.test(norm(tour().textContent)) && !tour().querySelector('.demo-stage'), 'demo: the Play stop says that the first time Play opens Pip shows a quick demo of each game mode in one popup, and that each game mode has a How to play button that explains it again with a button to watch the demo (the examples are no longer stops of their own)');
             if (i === 3) ok(!!q('#bk-grid') && !!q('section.journey') && /learning pathway/i.test(tour().textContent) && litBox(3).n >= 1, 'demo: the Feature Library stop opens the Feature Library (#/library) and lights up the Learning Pathway and its first card');
             if (i === 4) ok(!!q('header.hub-head') && /coming soon/i.test(tour().textContent) && /Leaderboard/.test(tour().textContent), 'demo: the Leaderboard stop opens the Leaderboard and says it is coming soon');
             if (i === 5) ok(q('#pmenu-list').hidden && W().location.hash === '#/profile' && !!q('#pf-banner') && norm(tour().querySelector('#tour-t').textContent) === 'This is your profile. Edit your name and picture here, and see your rank, stats, Daily Challenge calendar and your badges.' && !/work/i.test(tour().querySelector('#tour-t').textContent) && (() => { const r = q('#pf-banner').getBoundingClientRect(), s = spot().getBoundingClientRect(); return covers(s, r); })(), 'demo: the profile stop opens Your profile itself, lights up its blue bar, and says in a line that you can edit your name and picture and see your rank, stats, Daily Challenge calendar and badges (it no longer mentions your work)');
@@ -6303,8 +6303,13 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const info = FD.demo.info(kind), n = EX[kind], name = NAMES[kind], order = ['hunt', 'match', 'prompts'], idx = order.indexOf(kind);
       const was = JSON.parse(JSON.stringify(FD.store.profile())); delete was.seenHowTo;
       q('[data-action="howto"][data-kind="' + kind + '"]').click(); await sleep(300);
+      {
+        const hd = hwDlg(), foot = hd ? Array.from(hd.querySelectorAll('.dlg-foot [data-dlg]')).map((b) => norm(b.textContent)).join('|') : '';
+        ok(!!hd && !dmDlg() && !FD.demo.active() && hd.matches(':modal') && hd.classList.contains('dlg-wide') && norm(hd.querySelector('h2').textContent) === 'How ' + name + ' works' && !!hd.querySelector('.howto-lede') && hd.querySelectorAll('.howto-steps > li').length === 4 && foot === 'Watch a quick demo|Got it' && FD.store.howtoSeen('play') === true, 'demo: the How to play button on the ' + name + ' page opens the text popup (How ' + name + ' works, its four steps, Watch a quick demo and Got it) with no demo running yet', hd ? norm(hd.querySelector('h2').textContent) + ' / ' + foot : 'no popup');
+        hd.querySelector('[data-dlg="demo"]').click(); await sleep(450);
+      }
       const dd = dmDlg(), tabs = dd ? Array.from(dd.querySelectorAll('[role="tab"]')) : [];
-      ok(!!dd && !hwDlg() && dd.matches(':modal') && norm(dd.querySelector('h2').textContent) === 'How to play' && dd.classList.contains('dlg-wide') && FD.demo.active() && FD.demo.current().kind === kind && !!dd.querySelector('.demo-stage[data-kind="' + kind + '"].is-still'), 'demo: the How to play button on the ' + name + ' page opens ONE popup, on the ' + name + ' tab (no separate how-to popup any more)', dd && dd.className);
+      ok(!!dd && !hwDlg() && dd.matches(':modal') && norm(dd.querySelector('h2').textContent) === 'How to play' && dd.classList.contains('dlg-wide') && FD.demo.active() && FD.demo.current().kind === kind && !!dd.querySelector('.demo-stage[data-kind="' + kind + '"].is-still'), 'demo: Watch a quick demo opens ONE popup with the demos of the three game modes, on the ' + name + ' tab', dd && dd.className);
       ok(tabs.length === 3 && tabs.map((t) => norm(t.textContent)).join('|') === order.map((k) => NAMES[k]).join('|') && tabs.every((t, i) => (t.getAttribute('aria-selected') === 'true') === (i === idx) && t.tabIndex === (i === idx ? 0 : -1) && t.getAttribute('aria-controls') === 'demo-panel') && dd.querySelector('[role="tablist"]').getAttribute('aria-label') === 'Game modes' && dd.querySelector('[role="tabpanel"]').getAttribute('aria-labelledby') === 'demo-tab-' + kind && dd.querySelectorAll('.demo-stage').length === 1, 'demo: the popup has a tab for each game mode (Feature Hunt, Scenario Match, Prompt Pick) with the ' + name + ' one selected, and one example on screen', tabs.map((t) => norm(t.textContent) + ':' + t.getAttribute('aria-selected')).join(' '));
       const back = dd.querySelector('[data-demo-nav="back"]'), next = dd.querySelector('.dlg-foot [data-demo-nav="next"], .dlg-foot [data-demo-nav="done"]');
       ok(back.hidden === (idx === 0) && (idx === 2 ? next.dataset.demoNav === 'done' && norm(next.textContent) === 'Got it' : next.dataset.demoNav === 'next' && norm(next.textContent) === 'Next: ' + NAMES[order[idx + 1]]) && dd.querySelectorAll('.dlg-foot [data-dlg]').length === 0, 'demo: Back and Next along the bottom move through the game modes in order (Next names the one after, and the last says Got it)', norm(dd.querySelector('.dlg-foot').textContent));
@@ -8856,7 +8861,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       /* the first-time how-to popup has no such link, and the same guide opens on Prompt Pick\u2019s own page */
       FD.howto.dialog('prompts'); await sleep(350);
       const hd = D().querySelector('dialog[open]');
-      ok(!!hd && hd.classList.contains('dlg-demo') && !hd.querySelector('.howto-link') && !hd.querySelector('[data-action="pl-recipe"]'), 'daily ready: the How to play popup has no "What makes a good prompt?" link (only the card on the page has it)');
+      ok(!!hd && hd.classList.contains('dlg-howto') && !hd.querySelector('.howto-link') && !hd.querySelector('[data-action="pl-recipe"]'), 'daily ready: the How to play popup has no "What makes a good prompt?" link (only the card on the page has it)');
       await closeDialogs();
       const fromReady = rdlg ? norm(rdlg.textContent) : '';
       await go('#/prompts', 500);
@@ -9063,10 +9068,23 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const btn = q('[data-action="howto"][data-kind="' + id + '"]');
       ok(!!btn && btn.tagName === 'BUTTON' && norm(btn.textContent) === 'How to play', 'how to play: the ' + name + ' set-up screen has a "How to play" button');
       if (btn) { btn.click(); await sleep(300); }
-      const dlg = dmDlg();
-      ok(!!dlg && norm(dlg.querySelector('h2').textContent) === 'How to play' && FD.store.howtoSeen('play') === true && FD.demo.current().kind === (id === 'free' ? 'hunt' : id), 'how to play: the button opens the one popup, on ' + (id === 'free' ? 'Feature Hunt' : name));
+      const dlg = hwDlg(), WANT = { hunt: 'Read the hint|Guess the feature|Learn from every miss|Fewer hints, more points', match: 'Read the scenario|Choose a feature|See why|Fewer guesses, more points', prompts: 'Read the scenario|Drag them into order|Check your order|Learn why', free: 'Choose what to play|Pick your rounds|Play and learn' };
+      ok(!!dlg && !dmDlg() && norm(dlg.querySelector('h2').textContent) === 'How ' + name + ' works' && Array.from(dlg.querySelectorAll('.howto-steps > li h3')).map((h) => norm(h.textContent)).join('|') === WANT[id] && !!dlg.querySelector('.howto-pip svg') && FD.store.howtoSeen('play') === true && !/\bpicks\b|\btries\b/i.test(norm(dlg.querySelector('.howto-body').textContent)), 'how to play: the button opens the ' + name + ' text popup (Pip, what it is, its steps, and nothing about picks or tries: Scenario Match says guesses)', dlg ? norm(dlg.querySelector('h2').textContent) : 'no popup');
+      ok(!!dlg && Array.from(dlg.querySelectorAll('.dlg-foot [data-dlg]')).map((b) => norm(b.textContent)).join('|') === 'Watch a quick demo|Got it' && dlg.querySelector('[data-dlg="ok"]').classList.contains('btn-primary') && dlg.querySelector('[data-dlg="demo"]').classList.contains('btn-ghost'), 'how to play: the ' + name + ' popup has Watch a quick demo and Got it (Got it is the main button)');
+      if (dlg) { dlg.querySelector('[data-dlg="demo"]').click(); await sleep(450); }
+      const dlg2 = dmDlg();
+      ok(!!dlg2 && !hwDlg() && norm(dlg2.querySelector('h2').textContent) === 'How to play' && dlg2.querySelectorAll('[role="tab"]').length === 3 && FD.demo.current().kind === (id === 'free' ? 'hunt' : id), 'how to play: Watch a quick demo opens the one demo popup on ' + (id === 'free' ? 'Feature Hunt' : name));
       await closeDialogs();
+      if (id === 'hunt') {
+        btn.click(); await sleep(300);
+        hwDlg().querySelector('[data-dlg="ok"]').click(); await sleep(400);
+        ok(!hwDlg() && !dmDlg() && !FD.demo.active(), 'how to play: Got it just closes the popup (no demo starts)');
+      }      await closeDialogs();
     }
+    /* Packs has no button of its own, but its steps are the same ones (the popup is FD.howto.dialog('packs')): the monthly spotlights share updates, and Play remaining or Play all is how to carry on */
+    { await boot('#/packs'); FD.howto.dialog('packs'); await sleep(350); const pk = hwDlg(), pt = pk ? norm(pk.querySelector('.howto-body').textContent) : '';
+      ok(!!pk && norm(pk.querySelector('h2').textContent) === 'How Packs works' && Array.from(pk.querySelectorAll('.howto-steps > li h3')).map((h) => norm(h.textContent)).join('|') === 'Pick a pack|Play at your own pace|Finish the pack' && /Monthly spotlights share what Microsoft updated each month, with puzzles when there are new features\./.test(pt) && /Play remaining to carry on where you left off, or Play all to start the pack again\./.test(pt) && /View shows a spotlight\u2019s updates any time\./.test(pt), 'how to play: the Packs steps say what a monthly spotlight is, that Play remaining carries on and Play all starts again, and that View shows the updates');
+      await closeDialogs(); }
     /* Prompt Pick explains ordering (on the Daily Challenge ready screen): 20 points for each place (half one place out) and 80 at most, solved = the strongest first with no more than 2 out of place (from the game's own numbers) */
     hwFresh();
     await boot('#/');
@@ -9263,7 +9281,8 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token()); FD.store.setSetting('motion', motion); FD.store.saveNow();
       frame.style.height = h + 'px';
       await boot('#/hunt', { width: w }); FD.store.setSetting('motion', motion); await sleep(200);
-      q('[data-action="howto"][data-kind="hunt"]').click(); await sleep(500);
+      q('[data-action="howto"][data-kind="hunt"]').click(); await sleep(400);
+      { const wd = D().querySelector('dialog[open].dlg-howto [data-dlg="demo"]'); if (wd) { wd.click(); await sleep(600); } }
       const dd = dmDlg(), tag = w + 'x' + h + ' ' + motion;
       if (!dd) { bad.push(tag + ': no popup'); return; }
       const card = dd.querySelector('.dlg-card').getBoundingClientRect(), tabs = dd.querySelector('.demo-tabs'), view = dd.querySelector('.demo-view'), bar = dd.querySelector('.demo-bar'), foot = dd.querySelector('.demo-foot'), body = dd.querySelector('.dlg-body');
@@ -10774,6 +10793,9 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     await boot('#/hunt', { welcome: true }); await injectAxe(); await waitFor(() => !!D().querySelector('dialog[open].dlg-demo'), 3000); await sleep(600);
     await check('how to play: the one popup the first time Play is opened (Pip, the three tabs and the Feature Hunt example)');
     for (const [tab, nm] of [['match', 'Scenario Match'], ['prompts', 'Prompt Pick']]) { const tb = D().querySelector('dialog[open].dlg-demo [data-demo-tab="' + tab + '"]'); if (tb) { tb.click(); await sleep(500); await check('how to play: the popup on the ' + nm + ' tab'); } }
+    await closeDialogs();
+    FD.howto.dialog('hunt'); await sleep(500); await check('how to play: the text popup a How to play button opens (Pip, what the game mode is, its steps, Watch a quick demo and Got it)');
+    { const wd = D().querySelector('dialog[open].dlg-howto [data-dlg="demo"]'); if (wd) { wd.click(); await sleep(600); await check('how to play: Watch a quick demo opens the demos from it'); } }
     await closeDialogs();
     FD.store.setSetting('motion', 'system');
     /* Brush Up and Prompt Pick */

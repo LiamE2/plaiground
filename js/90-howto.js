@@ -1,5 +1,6 @@
-/* PLAIGROUND · how to play. The rules of each game mode in a few short steps, on the Daily Challenge's ready screen (FD.howto.card). The How to play button on each mode's setup screen, and the first visit to Play,
-   open ONE popup with the animated demos of all three game modes (FD.demo.start, js/90-demo.js). The numbers come from the game's own settings, so they are never out of date. */
+/* PLAIGROUND · how to play. The rules of each game mode in a few short steps, on the Daily Challenge's ready screen (FD.howto.card) and in the popup the How to play button on each mode's screen opens (FD.howto.dialog):
+   Pip, what the mode is and its steps, with a Watch a quick demo button that opens the demos (FD.howto.demo). The demos are ONE popup for all three game modes (FD.demo.start, js/90-demo.js), which the first visit to Play
+   shows on its own, once. The numbers come from the game's own settings, so they are never out of date. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -45,9 +46,9 @@
       ['Play and learn', 'Every puzzle you answer earns points and XP straight away, and you see what you learned at the end.']
     ] }),
     packs: () => ({ name: 'Packs', icon: 'package', color: 'red', lede: 'Bundles of puzzles that mix all three game modes.', steps: [
-      ['Pick a pack', 'Monthly spotlights cover new features. Packs made for you come from your Knowledge Check-in, and Brush Up collects puzzles you missed.'],
-      ['Play at your own pace', 'Your progress is saved. A puzzle you have already done counts, so you never repeat one by accident.'],
-      ['Finish the pack', 'Complete every puzzle in a pack to finish it and earn a badge along the way.']
+      ['Pick a pack', 'Monthly spotlights share what Microsoft updated each month, with puzzles when there are new features. Packs made for you come from your Knowledge Check-in, and Brush Up collects puzzles you missed.'],
+      ['Play at your own pace', 'Your progress is saved. Choose <strong>Play remaining</strong> to carry on where you left off, or <strong>Play all</strong> to start the pack again.'],
+      ['Finish the pack', 'Complete every puzzle in a pack to finish it and earn a badge along the way. <strong>View</strong> shows a spotlight\u2019s updates any time.']
     ] })
   };
   MODES.prompt = MODES.prompts;
@@ -63,18 +64,29 @@
     /* the steps on their own, to sit inside a page (the Daily Challenge's ready screen) */
     card(kind) { const m = MODES[kind](); return html`<div class="howto-card"><h2 class="howto-h">${FD.icon(m.icon, { size: 22 })}How ${m.name} works</h2>${steps(kind, { recipe: true })}</div>`; },
     button(kind) { return html`<button class="btn btn-ghost" type="button" data-action="howto" data-kind="${kind}">${FD.icon('info', { size: 20 })}How to play</button>`; },
-    /* The demos are ONE popup, the same for every game mode (js/90-demo.js): the button opens it on the tab of the mode it belongs to (Free Play and Packs open it on Feature Hunt). */
+    /* the How to play popup: Pip, what the game mode is and its steps, with a Watch a quick demo button (the demos are one popup for all three game modes, so Free Play and Packs open it on Feature Hunt) */
     dialog(kind) {
+      if (!MODES[kind]) return null;
+      const m = MODES[kind]();
+      FD.store.setHowtoSeen(SEEN);
+      return ui.dialog({
+        title: `How ${m.name} works`, cls: 'dlg-wide dlg-howto',
+        body: html`<div class="howto"><div class="howto-pip" aria-hidden="true">${FD.pip('hello', { size: 96, plain: true })}</div><div class="howto-body"><p class="howto-lede">${m.lede}</p>${steps(kind)}</div></div>`,
+        actions: (FD.demo ? [{ id: 'demo', label: 'Watch a quick demo', cls: 'btn-ghost' }] : []).concat([{ id: 'ok', label: 'Got it', cls: 'btn-primary' }]),
+        onClose: (v) => { if (v === 'demo') FD.howto.demo(kind); }
+      });
+    },
+    /* The demos are ONE popup, the same for every game mode (js/90-demo.js): it opens on the tab of the mode it is asked for (Free Play and Packs open it on Feature Hunt). */
+    demo(kind) {
       if (!MODES[kind] || !FD.demo) return null;
       FD.store.setHowtoSeen(SEEN);
       return FD.demo.start(DEMO_KIND[KIND_ID[kind]] || 'hunt');
-    },
-    /* the first time a player opens Play (any of its screens): Pip shows the demos, once, in that one popup (tests and screenshots keep it away with ?nowelcome, as they do the welcome).
+    },    /* the first time a player opens Play (any of its screens): Pip shows the demos, once, in that one popup (not the text one: that is what the How to play button opens) (tests and screenshots keep it away with ?nowelcome, as they do the welcome).
        A player who already met the old, separate how-to popups of a game mode has seen enough, so it never turns up for them. */
     first() {
       const seen = () => FD.store.howtoSeen(SEEN) || Object.keys(KIND_ID).some((k) => FD.store.howtoSeen(KIND_ID[k]));
       if (seen() || /[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return;
-      setTimeout(() => { if (!document.querySelector('dialog[open]') && !seen()) FD.howto.dialog('hunt'); }, 350);
+      setTimeout(() => { if (!document.querySelector('dialog[open]') && !seen()) FD.howto.demo('hunt'); }, 350);
     }
   };  ui.actions.howto = (el) => FD.howto.dialog(el.dataset.kind);
 })();
