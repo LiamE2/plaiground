@@ -357,6 +357,16 @@ dialog.dlg-wide { max-width: min(94vw, 900px); }
 .pf-pic:focus-within { outline: 3px solid var(--navy); outline-offset: 5px; }
 .pf-pic input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .pf-pic-actions { margin-top: .75rem; }
+/* the pictures that are still locked: greyed out with a lock on them, and a button each so the keyboard can reach them too */
+.pf-pics-sub { margin: 1.1rem 0 0; font-size: 1rem; }
+.pf-pics-locked { margin-top: .4rem; }
+.pf-pic.is-locked { border: 0; font: inherit; cursor: help; }
+.pf-pic.is-locked .pf-pic-face { filter: grayscale(1); opacity: .45; }
+.pf-pic.is-locked:hover { box-shadow: 0 0 0 3px var(--navy-50); }
+.pf-pic.is-locked:focus-visible { outline: 3px solid var(--navy); outline-offset: 5px; }
+.pf-lock { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff; box-shadow: 0 0 0 2px #fff; }
+.pf-lock-info { min-height: 2.8em; margin: .5rem 0 0; }
+[data-contrast="high"] .pf-pic.is-locked .pf-pic-face { opacity: .65; outline: 2px dashed var(--navy); outline-offset: -2px; }
 .pf-upload:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
 dialog.dlg-checkin { max-width: min(94vw, 580px); }
 dialog.dlg-pics { max-width: min(94vw, 520px); }

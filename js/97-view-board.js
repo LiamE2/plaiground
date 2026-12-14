@@ -10,11 +10,10 @@
     { id: 'daily', label: 'Today', icon: 'calendar', heading: 'Daily challenge rankings', empty: 'Nobody has finished today\u2019s challenge yet. Be the first on the board!',
       metric: (p) => html`<strong>${p.today.score}</strong><small>pts</small>`, sub: (p) => `${p.today.kind === 'prompt' ? 'Prompt order' : (p.today.kind && p.today.kind !== 'hunt' ? FD.u.plural(p.today.hints, 'guess', 'guesses') : FD.u.plural(p.today.hints, 'hint'))}${p.today.timeMs ? ' \u00B7 ' + FD.u.fmtSeconds(p.today.timeMs) : ''}` },
     { id: 'streak', label: 'Longest streak', icon: 'flame', heading: 'Longest Daily Challenge streak', empty: 'No streaks yet. Take on the Daily Challenge two weekdays running to get one going.',
-      metric: (p) => html`<strong>${p.maxStreak}</strong><small>${p.maxStreak === 1 ? 'day' : 'days'}</small>`, sub: (p) => `${p.totalScore} pts overall` },
+      metric: (p) => html`<strong>${p.maxStreak}</strong><small>${p.maxStreak === 1 ? 'day' : 'days'}</small>`, sub: (p) => (p.streakOn === true ? 'Ongoing' : p.streakOn === false ? 'Ended' : '') },
     { id: 'score', label: 'Highest scores', icon: 'star', heading: 'Highest total scores', empty: 'No scores yet \u2013 play a game to get on the board.',
       metric: (p) => html`<strong>${p.totalScore}</strong><small>pts</small>`, sub: (p) => `${FD.u.plural(p.played, 'puzzle')} played` },
-    { id: 'puzzles', label: 'Most puzzles', icon: 'target', heading: 'Most puzzles played', empty: 'No puzzles yet \u2013 your first one is just a click away.',
-      metric: (p) => html`<strong>${p.played}</strong><small>${p.played === 1 ? 'puzzle' : 'puzzles'}</small>`, sub: (p) => `${p.totalScore} pts overall` },
+
     { id: 'mastery', label: 'Mastery', icon: 'crown', heading: 'Most features mastered', noAction: true, empty: 'Nobody has mastered a feature yet. Complete every puzzle a feature has (Know it, Use it and Prompt it) to master it.',
       metric: (p) => html`<strong>${p.mastered}</strong><small>${p.mastered === 1 ? 'feature' : 'features'}</small>`, sub: (p) => `${p.collected} of ${p.collectedTotal} collected` }
   ];

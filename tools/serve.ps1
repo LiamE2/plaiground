@@ -167,7 +167,7 @@ try {
           if ($b.today) { $today = [pscustomobject]@{ score = Clamp-Int $b.today.score 0 2000; hints = Clamp-Int $b.today.hints 0 5; timeMs = Clamp-Int $b.today.timeMs 0 86400000; won = [bool]$b.today.won; date = $date } }
           $board[$code][$playerId] = [pscustomobject]@{
             name = Clean-Name ([string]$b.name); fullName = $(if ($b.fullName) { Clean-FullName ([string]$b.fullName) } else { Clean-Name ([string]$b.name) }); color = $(if ($allowedColors -contains [string]$b.color) { [string]$b.color } else { 'blue' }); today = $today
-            maxStreak = Clamp-Int $b.maxStreak 0 10000; totalScore = Clamp-Int $b.totalScore 0 10000000; bestScore = Clamp-Int $b.bestScore 0 2000; played = Clamp-Int $b.played 0 100000
+            maxStreak = Clamp-Int $b.maxStreak 0 10000; streak = $(if ($null -ne $b.streak) { Clamp-Int $b.streak 0 10000 } else { $null }); totalScore = Clamp-Int $b.totalScore 0 10000000; bestScore = Clamp-Int $b.bestScore 0 2000; played = Clamp-Int $b.played 0 100000
             xp = Clamp-Int $b.xp 0 10000000; collected = Clamp-Int $b.collected 0 1000; mastered = Clamp-Int $b.mastered 0 1000; achievements = Clamp-Int $b.achievements 0 200
           }
           Save-Board
@@ -179,7 +179,7 @@ try {
             foreach ($k in $board[$code].Keys) {
               $p = $board[$code][$k]
               $today = if ($p.today -and $p.today.date -eq $date) { $p.today } else { $null }
-              $players += [pscustomobject]@{ playerId = $k; name = $p.name; fullName = $p.fullName; color = $p.color; today = $today; maxStreak = $p.maxStreak; totalScore = $p.totalScore; bestScore = $p.bestScore; played = $p.played; xp = [int]$p.xp; collected = [int]$p.collected; mastered = [int]$p.mastered; achievements = [int]$p.achievements }
+              $players += [pscustomobject]@{ playerId = $k; name = $p.name; fullName = $p.fullName; color = $p.color; today = $today; maxStreak = $p.maxStreak; streak = $p.streak; totalScore = $p.totalScore; bestScore = $p.bestScore; played = $p.played; xp = [int]$p.xp; collected = [int]$p.collected; mastered = [int]$p.mastered; achievements = [int]$p.achievements }
             }
           }
           Send-Text $res 200 (@{ players = $players } | ConvertTo-Json -Depth 6 -Compress) 'application/json; charset=utf-8'

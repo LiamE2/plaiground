@@ -650,7 +650,7 @@
   /* ---------- What's New: data/changelog.json is the one place to edit (see the README) ---------- */
   const fmtLongDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? FD.u.fmtDateLong(`${m[1]}-${m[2]}-${m[3]}`).replace(/^\w+ /, '') + ' ' + m[1] : String(s || ''); };
   const fmtMonth = (s) => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
-  /* ui.changelog() is the whole What's New. ui.changelog({ microsoftOnly: true }) is just the Microsoft updates, with a year and a month to choose (nothing chosen to start with); add month: '2026-06' to open it on that month. */
+  /* ui.changelog() is the whole What's New. ui.changelog({ only: 'game' }) is just the game updates and ui.changelog({ only: 'microsoft' }) just the Microsoft updates (what Pip opens when only one kind is new); the Microsoft updates always have a year and a month to choose, on the current month to start with. */
   ui.changelog = (opts = {}) => {
     const c = FD.changelog && FD.changelog.data;
     if (!c) { ui.toast('What\u2019s New isn\u2019t available right now.', { icon: 'x' }); return null; }
@@ -677,15 +677,7 @@
       ys.addEventListener('change', () => { sel.innerHTML = flat(monthOpts(ys.value, '')); sel.disabled = !ys.value; out.innerHTML = ''; if (d.fixScroll) d.fixScroll(); });
       sel.addEventListener('change', () => { out.innerHTML = sel.value ? flat(monthBody(sel.value)) : ''; if (d.fixScroll) d.fixScroll(); });
     };
-    if (opts.microsoftOnly) {
-      const d = ui.dialog({
-        title: 'Microsoft updates', cls: 'dlg-wide dlg-changelog',
-        body: html`<div class="cl"><section aria-label="Microsoft updates">${picker(opts.month || '')}</section></div>`,
-        actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }]
-      });
-      wire(d);
-      return d;
-    }
+
     /* Microsoft updates come first, on the current month to start with (a year and a month can be chosen); then the game updates: this version in blue boxes, the earlier versions as bullet points in a drop-down */
     picks.extra = thisMonth;
     const dlg = ui.dialog({

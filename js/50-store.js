@@ -120,6 +120,7 @@
       if (!e || typeof e !== 'object' || Array.isArray(e)) { delete p.packs[k]; return; }
       e.done = Array.isArray(e.done) ? e.done.filter((x) => typeof x === 'string') : [];
       if (e.since !== undefined) e.since = Number(e.since) || 0;
+      if (e.opened !== undefined) e.opened = Number(e.opened) || 0;
       if (e.queue !== undefined) e.queue = Array.isArray(e.queue) ? e.queue.filter((x) => typeof x === 'string').slice(0, 80) : [];
     });
     p.history = Array.isArray(p.history) ? p.history : [];
@@ -444,7 +445,16 @@
     const p = profile(), e = p.packs[id], review = id === 'review';
     const since = (e && e.since) || packBorn(p, id);
     const done = ids.filter((x) => (e && e.done.includes(x)) || (!review && doneAt(p, x) > since));
-    return { done, count: done.length, total: ids.length, pct: ids.length ? Math.round((done.length / ids.length) * 100) : 0, started: done.length > 0 || !!(ids.length && p.active['pack:' + id]), complete: ids.length > 0 && done.length >= ids.length };
+    /* opened: the player has opened this pack itself (Play took them into it), which is more than having done some of its puzzles elsewhere. A pack that already has a puzzle done in it, a finished run or a restart
+       was opened, even in a save from before this was kept. */
+    const opened = !!(e && (e.opened || e.finished || (e.runs || 0) > 0 || e.done.length));
+    return { done, count: done.length, total: ids.length, pct: ids.length ? Math.round((done.length / ids.length) * 100) : 0, started: done.length > 0 || !!(ids.length && p.active['pack:' + id]), complete: ids.length > 0 && done.length >= ids.length, opened };
+  }
+  function packOpened(id) {
+    const p = profile(), e = p.packs[id] || (p.packs[id] = { done: [], runs: 0, finished: null });
+    if (e.opened) return;
+    e.opened = Date.now();
+    changed();
   }
   function packMarkDone(id, featureId, ids) {
     const p = profile(), e = p.packs[id] || (p.packs[id] = { done: [], runs: 0, finished: null });
@@ -659,7 +669,7 @@
     profile, settings, setSetting, applySettings, profiles: () => Object.values(state.profiles),
     updateProfile, recordAssessment, cleanAssessment, checkinDue, checkinHandled, checkinXpDue, resetAll,
     getActive, setActive, clearActive, dailyStreak, dailyResult, pauseState, pauseStreak, cancelPause, stopPause, extendPause, isPaused, recordGame, expireDailies, bump,
-    packProgress, packMarkDone, packRestart, reviewStart, recordQuizRound, recordQuizGame, recordRoundsGame, recordDailyQuiz,
+    packProgress, packOpened, packMarkDone, packRestart, reviewStart, recordQuizRound, recordQuizGame, recordRoundsGame, recordDailyQuiz,
     account: () => profile().account || null, signIn, signOut, hasProgress, guestProfile,
     exportJSON, importJSON, onboarded, setOnboarded, howtoSeen, setHowtoSeen, unlockState, setUnlockState, changelogSeen, setChangelogSeen, COLORS
   };

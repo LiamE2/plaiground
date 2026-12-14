@@ -36,27 +36,28 @@
 
   const badgeName = (id) => { const b = FD.badges.all(FD.lib).find((x) => x.id === id); return b ? b.name : ''; };
 
-  /* ---------- pausing the Daily streak (a holiday, leave): a card on the profile ----------
-     Choose the dates, and those weekdays neither break the streak nor add to it. A week of cooling off follows a pause. See FD.store.pauseState for the rules. */
+  /* ---------- pausing the Daily streak (a holiday, leave): a slim card on the profile ----------
+     One short line and one button (the explaining is in the dialog Pause my streak opens). Choose the dates, and those weekdays neither break the streak nor add to it. A week of cooling off follows a pause, and
+     while it lasts the button is greyed out and says when a pause can start again. See FD.store.pauseState for the rules. */
   const dayText = (k) => FD.u.fmtDateLong(k);
   function pauseCard() {
-    const S = FD.store, st = S.pauseState(), streak = S.dailyStreak();
+    const S = FD.store, st = S.pauseState();
     const text = {
-      none: html`Going on holiday or taking leave? Pause your Daily streak for the days you\u2019ll be away, and your${streak ? html` <strong>${streak}-day</strong>` : ''} streak will be waiting when you\u2019re back. Weekends never break a streak, so pause only the weekdays you\u2019ll miss.`,
-      scheduled: html`Your streak will be paused from <strong>${dayText(st.start)}</strong> to <strong>${dayText(st.end)}</strong>. You can cancel it any time before it starts, with no cooling off.`,
-      active: html`Your streak is paused until <strong>${dayText(st.end)}</strong>. Take on the Daily Challenge when you\u2019re back to keep it going. After a pause there\u2019s a week of cooling off before you can pause again.`,
-      cooling: html`Your last pause is over. A week of cooling off follows every pause, so you can pause again from <strong>${dayText(st.canStart)}</strong>.`
+      none: 'Keep your streak safe while you\u2019re away.',
+      scheduled: html`From <strong>${dayText(st.start)}</strong> to <strong>${dayText(st.end)}</strong>.`,
+      active: html`Until <strong>${dayText(st.end)}</strong>.`,
+      cooling: html`You\u2019re in the cooling off period. Pause again from <strong>${dayText(st.canStart)}</strong>.`
     }[st.kind];
-    const buttons = st.kind === 'scheduled' ? html`<button class="btn btn-ghost" type="button" data-action="pause-cancel" id="pause-cancel">${FD.icon('x', { size: 18 })}Cancel the pause</button>`
-      : st.kind === 'active' ? html`<button class="btn btn-ghost" type="button" data-action="pause-extend" id="pause-extend">${FD.icon('calendar', { size: 18 })}Make it longer</button><button class="btn btn-ghost" type="button" data-action="pause-stop" id="pause-stop">${FD.icon('play', { size: 18 })}Stop the pause</button>`
-        : html`<button class="btn btn-primary" type="button" data-action="pause-open" id="pause-open">${FD.icon('snow', { size: 18 })}Pause my streak</button>`;
+    const buttons = st.kind === 'scheduled' ? html`<button class="btn btn-ghost btn-sm" type="button" data-action="pause-cancel" id="pause-cancel">${FD.icon('x', { size: 16 })}Cancel the pause</button>`
+      : st.kind === 'active' ? html`<button class="btn btn-ghost btn-sm" type="button" data-action="pause-extend" id="pause-extend">${FD.icon('calendar', { size: 16 })}Make it longer</button><button class="btn btn-ghost btn-sm" type="button" data-action="pause-stop" id="pause-stop">${FD.icon('play', { size: 16 })}Stop the pause</button>`
+        : st.kind === 'cooling' ? html`<button class="btn btn-primary btn-sm" type="button" id="pause-open" aria-disabled="true" aria-describedby="pause-text">${FD.icon('snow', { size: 16 })}Pause my streak</button>`
+          : html`<button class="btn btn-primary btn-sm" type="button" data-action="pause-open" id="pause-open">${FD.icon('snow', { size: 16 })}Pause my streak</button>`;
     return html`<section class="card pause-card c-blue is-${st.kind}" id="pause-card" aria-labelledby="pause-h">
-      <span class="pause-ic" aria-hidden="true">${FD.icon('snow', { size: 30 })}</span>
+      <span class="pause-ic" aria-hidden="true">${FD.icon('snow', { size: 22 })}</span>
       <div class="pause-body"><h2 id="pause-h">${st.kind === 'active' ? 'Your streak is paused' : st.kind === 'scheduled' ? 'A pause is set' : 'Pause your streak'}</h2><p id="pause-text">${text}</p></div>
       <div class="pause-actions">${buttons}</div>
     </section>`;
-  }
-  const PAUSE_WORDS = {
+  }  const PAUSE_WORDS = {
     dates: 'Choose a first day and a last day, with the last day on or after the first.',
     past: 'The first day can\u2019t be before today.',
     long: 'A pause can last up to a year.',
@@ -69,8 +70,13 @@
     const d = ui.dialog({
       title: extend ? 'Make your pause longer' : 'Pause your streak', cls: 'dlg-pause',
       body: html`<form id="pause-form" novalidate>
-        <p>${extend ? html`Your pause runs until <strong>${dayText(st.end)}</strong>. Choose a later last day, and the week of cooling off moves back with it.`
-          : html`Choose the first and last day you\u2019ll be away. Those weekdays won\u2019t break your streak or add to it. A week of cooling off follows, and you can cancel any time before it starts.`}</p>
+        ${extend ? html`<p>Your pause runs until <strong>${dayText(st.end)}</strong>. Choose a later last day, and the week of cooling off moves back with it.</p>`
+          : html`<p>Choose the first and last day you\u2019ll be away. Those weekdays won\u2019t break your streak or add to it, and weekends never do.</p>
+        <ul class="pause-notes">
+          <li>You can cancel before it starts, with no cooling off.</li>
+          <li>A week of cooling off follows every pause, so you can\u2019t pause again straight away.</li>
+          <li>You can make a pause longer, or stop it early (the cooling off then starts from that day).</li>
+        </ul>`}
         ${extend ? '' : html`<div class="field"><label for="pause-start">First day away</label><input class="input" id="pause-start" type="date" min="${min}" value="${min}" required></div>`}
         <div class="field"><label for="pause-end">${extend ? 'New last day' : 'Last day away'}</label><input class="input" id="pause-end" type="date" min="${min}" value="${extend ? min : ''}" required></div>
         <p class="kt-msg" id="pause-msg" role="alert"></p>
@@ -160,7 +166,7 @@
       };
 
       /* the picture: a popup with your initials, your photo (once you have added one) and the ready-made avatars you have won (the Pip of every rank you have reached, and the icon for a
-         badge that carries one). Nothing is saved until Save picture. */
+         badge that carries one). The ones you have not won yet are all shown too, greyed out with a lock: hovering over one (or selecting it) says how to unlock it. Nothing is saved until Save picture. */
       const pickPicture = () => {
         const start = FD.cleanPic(S.profile().avatar), draft = { pic: start };
         let photo = start && start.kind === 'photo' ? start.data : null;
@@ -172,10 +178,25 @@
           FD.avatarPresets.filter((a) => won.includes(a.id) || (cur && cur.kind === 'preset' && cur.id === a.id)).forEach((a) => list.push({ value: a.id, pic: { kind: 'preset', id: a.id }, label: a.badge ? `${a.label}, from the ${badgeName(a.badge)} badge` : a.label }));
           return html`${list.map((o) => { const on = same(o.pic, draft.pic); return html`<label class="pf-pic${on ? ' is-on' : ''}"><input type="radio" name="pf-pic" value="${o.value}"${attrs({ checked: on })}><span class="pf-pic-face">${FD.avatar(pr.name, pr.color, 64, '', o.pic)}</span><span class="sr-only">${o.label}</span></label>`; })}`;
         };
+        /* how a locked picture is won: the rank to reach, or the badge to earn */
+        const lockText = (a) => {
+          if (a.rank != null) { const r = FD.config.ranks[a.rank]; return `Reach the ${r.name} rank (${r.xp} XP).`; }
+          const b = FD.badges.all(FD.lib).find((x) => x.id === a.badge);
+          return b ? `Earn the ${b.name} badge: ${b.desc}` : 'Keep playing to unlock this one.';
+        };
+        const lockedPart = () => {
+          const pr = S.profile(), won = FD.avatarUnlocked(pr), cur = FD.cleanPic(pr.avatar);
+          const list = FD.avatarPresets.filter((a) => !won.includes(a.id) && !(cur && cur.kind === 'preset' && cur.id === a.id));
+          if (!list.length) return '';
+          return html`<h3 class="pf-pics-sub" id="pf-locked-h">Still to unlock</h3>
+            <div class="pf-pics pf-pics-locked" id="pf-locked" role="group" aria-labelledby="pf-locked-h">${list.map((a, i) => { const tip = lockText(a), said = `${a.label} is locked. ${tip}`; return html`<button class="pf-pic is-locked" type="button" aria-disabled="true" tabindex="${i ? -1 : 0}" title="${said}" aria-label="${said}"><span class="pf-pic-face">${FD.avatar(pr.name, pr.color, 64, '', { kind: 'preset', id: a.id })}</span><span class="pf-lock" aria-hidden="true">${FD.icon('lock', { size: 14 })}</span></button>`; })}</div>
+            <p class="field-hint pf-lock-info" id="pf-lock-info" aria-live="polite">Hover over a locked picture, or select it, to see how to unlock it.</p>`;
+        };
         const d = ui.dialog({
           title: 'Choose your picture', cls: 'dlg-pics',
           body: html`<p class="muted">More pictures unlock as you rank up and earn badges.</p>
             <fieldset class="pf-pic-set"><legend class="sr-only">Profile picture</legend><div class="pf-pics" id="pf-pics">${options()}</div></fieldset>
+            ${lockedPart()}
             <div class="btn-row pf-pic-actions">
               <label class="btn btn-ghost btn-sm pf-upload">${FD.icon('upload', { size: 16 })}<span>Upload a photo</span><input class="sr-only" id="pf-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
               <button class="btn btn-ghost btn-sm" type="button" id="pf-remove"${attrs({ hidden: !photo })}>${FD.icon('trash', { size: 16 })}Remove my photo</button>
@@ -193,6 +214,19 @@
         });
         const dq = (s) => d.querySelector(s), say = (text) => { dq('#pf-pic-msg').textContent = text; };
         const drawOptions = () => { dq('#pf-pics').innerHTML = flat(options()); dq('#pf-remove').hidden = !photo; };
+        /* the locked pictures: pointing at one, selecting it or moving onto it says how to unlock it (the arrow keys move between them, so they are one stop for the Tab key) */
+        const lk = dq('#pf-locked'), lkInfo = dq('#pf-lock-info');
+        if (lk) {
+          const items = () => Array.from(lk.querySelectorAll('.pf-pic'));
+          const tell = (e) => { const b = e.target.closest && e.target.closest('.pf-pic'); if (b) lkInfo.textContent = b.getAttribute('title'); };
+          lk.addEventListener('mouseover', tell); lk.addEventListener('focusin', tell); lk.addEventListener('click', tell);
+          lk.addEventListener('keydown', (e) => {
+            const all = items(), at = all.indexOf(document.activeElement);
+            const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? Math.min(all.length - 1, at + 1) : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? Math.max(0, at - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
+            if (at < 0 || to < 0) return;
+            e.preventDefault(); all.forEach((b, i) => { b.tabIndex = i === to ? 0 : -1; }); all[to].focus();
+          });
+        }
         dq('#pf-pics').addEventListener('change', (e) => {
           if (!e.target || e.target.name !== 'pf-pic') return;
           const v = e.target.value;

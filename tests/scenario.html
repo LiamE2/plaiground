@@ -304,8 +304,8 @@
     for (let i = 0; i < +(p.get('at') || 0); i++) { const b = D().querySelector('[data-demo="next"]'); if (!b) break; b.click(); await sleep(300); }
   }
   if (what === 'changelog') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); FD.ui.changelog(); await sleep(400); }
-  /* do=msupdates: the Microsoft updates popup from Packs (nothing chosen), or open on a month with &month=2026-06 */
-  if (what === 'msupdates') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/packs'); await sleep(300); FD.ui.changelog(p.get('month') ? { microsoftOnly: true, month: p.get('month') } : { microsoftOnly: true }); await sleep(400); }
+  /* do=msupdates: What's New with only the Microsoft updates, as Pip opens it when only they are new (on the current month; the &month=2026-06 option is gone) */
+  if (what === 'msupdates') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); FD.ui.changelog({ only: 'microsoft' }); await sleep(400); }
   /* the "Sam" profile behind the README screenshots: scenario.html?w=1280&h=1100&do=sam&hash=/free  (&meta={"free":{"rounds":3}} presets a screen's remembered choices) */
   if (what === 'sam') {
     const pr = FD.store.profile(), lib = FD.lib, now = Date.now(), byName = (n) => lib.features.find((x) => x.name === n);

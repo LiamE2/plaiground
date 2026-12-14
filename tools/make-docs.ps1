@@ -96,7 +96,7 @@ $jobs = @(
   @{ n = 'profile-menu';           q = 'do=sam&hash=/&click=%23pmenu-btn';                     w = 1136; h = 704;  crop = '540,0,596,400' },
   @{ n = 'leaderboard-pages';      q = 'do=sam&hash=/leaderboard&crowd=35&page=2';             w = 1136; h = 1500; rect = '#lb-panel'; pad = 8; b = 90000 },
   @{ n = 'settings';               q = 'do=sam&hash=/settings';                                w = 1136; h = 1800; fit = 36 },
-  @{ n = 'microsoft-updates';      q = 'do=msupdates&month=2026-06';                           w = 1136; h = 1300; rect = 'dialog[open] .dlg-card'; pad = 12 },
+  @{ n = 'microsoft-updates';      q = 'do=msupdates';                                        w = 1136; h = 1300; rect = 'dialog[open] .dlg-card'; pad = 12 },
   @{ n = 'whats-new';              q = 'do=changelog';                                         w = 1136; h = 1500; rect = 'dialog[open] .dlg-card'; pad = 12 },
   @{ n = 'more-sheet';             q = 'do=more&gates=on';                                     w = 390;  h = 844;  crop = '0,450,390,394' },
   # Pip, the welcome, the demo, the rank-up scene

@@ -86,7 +86,7 @@
   const MODE_PAGE = { '/free': 'Free Play', '/hunt': 'Feature Hunt', '/match': 'Scenario Match', '/prompts': 'Prompt Pick' };
   ui.actions['brush-packs'] = async () => {
     const page = MODE_PAGE[(ui.current() || {}).path];
-    if (page && !(await ui.confirm('Continue to the packs page?', `Your progress will be saved and the existing game can be resumed from the ${page} page.`, 'Continue'))) return;
+    if (page && !(await ui.confirm('Continue to the Packs page?', `Your progress will be saved and the existing game can be resumed from the ${page} page.`, 'Continue'))) return;
     ui.go('/packs');
   };
   /* the panel shown once a question is answered. o.buttons: the buttons that carry on (Next round, Play again...), o.note: anything to say first,

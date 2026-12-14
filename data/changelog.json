@@ -1,13 +1,13 @@
 {
-  "version": "1.8.21",
+  "version": "1.8.23",
   "date": "2026-12-14",
-  "intro": "Read a month's Microsoft updates whenever you like, a fuller View Pack screen and a calmer spotlight on Home.",
+  "intro": "Every picture on show with how to unlock it, a simpler leaderboard and a slimmer Pause your streak card.",
   "game": [
-    { "title": "View Updates", "text": "A month with Microsoft updates but no new puzzles now has a View Updates button in Packs, which opens the updates and says that no new features or puzzles came from them." },
-    { "title": "Read the updates again", "text": "A spotlight you have started, or whose puzzles you played in another game mode, has a View Updates button under Play remaining, so the month's updates are always one click away." },
-    { "title": "A fuller View Pack screen", "text": "A finished spotlight now lists what Microsoft updated that month, a box for each feature and every scenario and prompt that was in the pack." },
-    { "title": "Only this month says Coming soon", "text": "Future months are hidden, and an earlier month with nothing in it is not listed." },
-    { "title": "A calmer spotlight on Home", "text": "Only the Play, See updates and Browse all packs buttons on the spotlight card can be clicked now, not the whole card." }],"microsoft": [
+    { "title": "Locked pictures on show", "text": "When you choose your picture, the ones you have not won yet are shown greyed out under Still to unlock. Point at one, or tap it, to see the rank or badge that unlocks it." },
+    { "title": "Longest streak says Ongoing or Ended", "text": "Under each name on the Longest streak board, it now says whether that streak is still going or has ended, instead of repeating the points." },
+    { "title": "No Most puzzles board", "text": "It has gone from the leaderboard. Your most puzzles total is still on your profile." },
+    { "title": "A slimmer Pause your streak card", "text": "One short line and a button. The explaining is in the popup, and in the cooling off period the button is greyed out and tells you when you can pause again." }],
+  "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Federated connectors can write back", "feature": "copilot-connectors", "description": "Federated Copilot connectors can now create, update and delete content in third-party services from Copilot Chat, not just read it. Useful when a task ends with a change in another system.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -106,6 +106,8 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.22", "date": "2026-12-14", "notes": ["Simpler Play, View and Replay buttons on the spotlights, a Play remaining or Play all question and a Home spotlight that matches."] },
+    { "version": "1.8.21", "date": "2026-12-14", "notes": ["View Updates in Packs, a fuller View Pack screen, no future months and a calmer spotlight on Home."] },
     { "version": "1.8.20", "date": "2026-12-14", "notes": ["A quicker start, a pathway bar in your colour, a steadier How to play popup, no more dark mode, an About link on every Scenario Match answer, Pip speech bubbles for what has opened and a page for wrong addresses."] },
     { "version": "1.8.19", "date": "2026-12-14", "notes": ["A pathway bar that fills, a streak pause, one How to play popup, monthly spotlights that start with a read-up, a tidier Knowledge Check-in, Feature Hunt results and phone fixes."] },
     { "version": "1.8.18", "date": "2026-12-10", "notes": ["One See Microsoft Updates link with a year and a month to choose, a simpler What\u2019s New, a still monthly spotlight and evenly sized pack rows."] },
