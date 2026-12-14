@@ -14,6 +14,14 @@
     return Number.isFinite(n) ? Math.max(0, Math.min(lastStage(), n)) : 0;
   };
   P.taken = () => !!FD.store.profile().assessment;
+  /* how far through the content of the stage the player is on (0 to 1): the share of that learning pathway's puzzles they have done, the same count the Feature Library shows for the pathway. Reaching a stage means starting
+     its content, and 1 means it is finished and the player is ready for the next stage (or, on the last stage, is done). */
+  P.progress = () => {
+    const lib = FD.lib, st = (lib.stages || [])[P.stage()];
+    if (!st || !FD.badges) return 0;
+    const row = FD.badges.masterStatus(FD.store.profile(), lib).rows.find((r) => r.pathway.id === st.id);
+    return row && row.puzzleTotal ? Math.max(0, Math.min(1, row.done / row.puzzleTotal)) : 0;
+  };
   P.current = () => ((FD.lib.stages || [])[P.stage()] || FD.lib.stages[0]).id;
   P.meta = (id) => FD.data.pathMeta(id || P.current());
   /* the optional IT, admin and security pathway that sits beside the stages (Governance & Security) is switched on by the player's access: it is on once the player has said (in the Knowledge Check-in or the Feature Library) that they can use the Admin Centres.

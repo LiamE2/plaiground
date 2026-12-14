@@ -18,23 +18,24 @@
 
   /* What a pack (or a monthly spotlight) holds: a Feature Hunt puzzle for each of its features, then, for each of those features, one Scenario Match question (its first
      scenario) and every Prompt Pick question about it. So a pack that holds the Copilot in Excel puzzle also holds an Excel scenario and the Excel prompts.
-     A pack or spotlight can choose its own questions with "scenarios" in data/features.json: a list of scenario ids, from data/scenarios.json or data/prompts.json,
-     which then replaces that default (an empty list means Feature Hunt puzzles only). */
+     A pack or spotlight can ADD questions of its own with "scenarios" in data/features.json: a list of scenario ids, from data/scenarios.json or data/prompts.json. A monthly spotlight's `features` are the features that were
+     new that month, and its `scenarios` the questions that exist because of that month's updates to older features (an empty list adds nothing). */
   function content(def, features) {
     const items = features.map((f) => ({ key: f.id, kind: 'feature', id: f.id }));
-    const have = new Set(features.map((f) => f.id)), M = FD.scenarios, P = FD.prompts;
+    const have = new Set(features.map((f) => f.id)), M = FD.scenarios, P = FD.prompts, keys = new Set(items.map((i) => i.key));
     const ready = (e) => !!e && e.ready;
     /* a question about a feature the player cannot use (see js/21-access.js) is left out of the pack */
-    const add = (kind, s) => !(s.feature && !FD.access.featureOk(s.feature)) && items.push({ key: QK[kind] + s.id, kind, id: s.id, feature: s.feature && have.has(s.feature) ? s.feature : '' });
+    const add = (kind, s) => {
+      if ((s.feature && !FD.access.featureOk(s.feature)) || keys.has(QK[kind] + s.id)) return;
+      keys.add(QK[kind] + s.id);
+      items.push({ key: QK[kind] + s.id, kind, id: s.id, feature: s.feature && have.has(s.feature) ? s.feature : '' });
+    };
+    if (ready(M)) features.forEach((f) => { const s = M.scenarios.find((x) => x.feature === f.id); if (s) add('match', s); });
+    if (ready(P)) P.scenarios.filter((s) => s.feature && have.has(s.feature)).forEach((s) => add('prompt', s));
     if (Array.isArray(def.scenarios)) {
-      const seen = new Set();
       def.scenarios.map(String).forEach((id) => {
-        if (seen.has(id)) return; seen.add(id);
         if (ready(M) && M.byId[id]) add('match', M.byId[id]); else if (ready(P) && P.byId[id]) add('prompt', P.byId[id]);
       });
-    } else {
-      if (ready(M)) features.forEach((f) => { const s = M.scenarios.find((x) => x.feature === f.id); if (s) add('match', s); });
-      if (ready(P)) P.scenarios.filter((s) => s.feature && have.has(s.feature)).forEach((s) => add('prompt', s));
     }
     return items;
   }
@@ -112,7 +113,7 @@
   FD.packs = { all: allPacks, find: findPack, mixParts, mine: minePacks, mineOpen: minePacksOpen, homeSpot: () => homeSpot() };
 
   /* the monthly spotlights have a year toggle, and it only moves between years that have spotlights */
-  const spotYears = () => Array.from(new Set((FD.lib.themes || []).filter((t) => FD.data.themeFeatures(t).length).map((t) => t.year))).sort((a, b) => a - b);
+  const spotYears = () => Array.from(new Set(allPacks().spots.filter((s) => s.ids.length).map((s) => s.year))).sort((a, b) => a - b);
   let spotYear = 0;
   function currentSpotYear() {
     const ys = spotYears(), now = new Date().getFullYear();
@@ -226,11 +227,41 @@
       main.innerHTML = flat(html`<div class="container hub">
         ${ui.modeHead('packs')}
         ${ui.modeNav('packs')}
-        ${mine.length || made ? ui.section('Made for you', madeBody, { id: 'pk-made' }) : ''}
-        ${ui.section('Monthly spotlights', html`<div id="sp-host">${spotList()}</div>`, { id: 'pk-themes', aside: yearStepper() })}
+        ${mine.length || made ? ui.section('Made for you', madeBody, { id: 'pk-made', tip: ui.infoTip('What is Made for you?', 'Made for you', 'Packs built around you: the ones from your Knowledge Check-in, plus Brush Up, which collects any puzzle you missed so you can try it again.') }) : ''}
+        ${ui.section('Monthly spotlights', html`<div id="sp-host">${spotList()}</div>`, { id: 'pk-themes', aside: yearStepper(), tip: ui.infoTip('What are monthly spotlights?', 'Monthly spotlights', 'One pack for each month, about what is new in Microsoft 365 Copilot. Read up on the month\u2019s updates first, then play the puzzles about the new features.') })}
       </div>`);
     }
   };
+
+  /* ---------- the read-up page: where a monthly spotlight starts. Play opens this first (before any puzzle), so the month's updates and its new features are read, and then the puzzles are played. ----------
+     It shows what Microsoft updated that month (the ones that matter to this player), then each new feature in the pack, with a button to its Feature Library card. Start the puzzles goes on to the pack. */
+  function readUp(main, pk) {
+    const key = monthKey(pk), mon = monthName(pk.month), d = FD.changelog && FD.changelog.data;
+    const news = d ? (d.microsoft || []).concat(d.microsoftEarlier || []).filter((it) => it.month === key && FD.changelog.relevant(it)) : [];
+    const ids = Array.from(new Set(pk.items.filter((i) => i.kind === 'feature').map((i) => i.id))).filter((id) => FD.lib.byId[id] && FD.access.featureOk(id));
+    const extra = pk.items.filter((i) => i.kind !== 'feature' && !(i.feature && ids.includes(i.feature))).length;
+    const pr = FD.store.packProgress(pk.id, pk.ids);
+    main.innerHTML = flat(html`<div class="container hub pk-read c-${pk.color}">
+      <header class="hub-head"><p class="eyebrow">Monthly spotlight \u00B7 ${mon} ${pk.year}</p><h1 id="rd-h">${pk.name}</h1>
+        <p class="lede">Read up on what changed, then play the puzzles to make it stick.</p></header>
+      ${news.length ? html`<section class="card rd-card" aria-labelledby="rd-news-h">
+        <h2 id="rd-news-h">${FD.icon('agent', { size: 22 })}What Microsoft updated in ${mon}</h2>
+        <ul class="rd-list">${news.map((it) => html`<li class="rd-item"><strong>${it.name || it.title}</strong>${it.description || it.text ? html`<span>${it.description || it.text}</span>` : ''}</li>`)}</ul>
+      </section>` : ''}
+      ${ids.length ? html`<section class="card rd-card" aria-labelledby="rd-feat-h">
+        <h2 id="rd-feat-h">${FD.icon('sparkle', { size: 22 })}${ids.length === 1 ? 'The new feature' : 'The new features'}</h2>
+        <ul class="rd-list">${ids.map((id) => { const f = FD.lib.byId[id], cat = FD.data.pathMeta(f.pathway); return html`<li class="rd-feat c-${cat.color}">
+          <span class="rd-feat-ic" aria-hidden="true">${FD.icon(cat.icon || 'sparkle', { size: 26 })}</span>
+          <div class="rd-feat-body"><h3>${f.name}</h3><p>${f.description}</p>${f.why ? html`<p class="rd-why"><strong>Why it matters:</strong> ${f.why}</p>` : ''}
+            <button class="btn btn-ghost btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></div></li>`; })}</ul>
+      </section>` : ''}
+      ${extra ? html`<p class="note c-blue rd-note">${FD.icon('puzzle', { size: 18 })}<span>${extra === 1 ? 'One more question comes' : `${extra} more questions come`} from this month\u2019s updates, so you can try what they make possible.</span></p>` : ''}
+      <section class="card rd-go" aria-labelledby="rd-go-h"><h2 id="rd-go-h">Ready to play?</h2>
+        <p>${pk.ids.length === 1 ? 'There is 1 puzzle' : `There are ${pk.ids.length} puzzles`} in this spotlight. Your progress is saved as you go.</p>
+        <div class="btn-row"><a class="btn btn-primary btn-lg" id="rd-start" href="#/pack/${encodeURIComponent(pk.id)}?play=1">${FD.icon('play', { size: 20 })}${pr.started ? 'Carry on with the puzzles' : 'Start the puzzles'}</a><a class="btn btn-ghost btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div></section>
+    </div>`);
+    ui.scrollTop(); const h = $('#rd-h', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  }
 
   /* ---------- playing a pack: one puzzle at a time (a Feature Hunt puzzle, a Scenario Match question or a Prompt Pick question), never repeating one you have already played ---------- */
   FD.views.pack = {
@@ -244,11 +275,13 @@
         pk = reviewPack();
       }
       if (!pk || !pk.ids.length) { ui.toast('That pack isn\u2019t available yet.', { icon: 'x' }); ui.go('/packs'); return; }
+      /* a monthly spotlight that has not been started begins with the read-up page (the month's updates and new features); Start the puzzles goes on from there (?play=1) */
+      if (pk.kind === 'spot' && !(ctx.query && ctx.query.play) && !FD.store.packProgress(pk.id, pk.ids).started) { readUp(main, pk); return; }
       const review = pk.kind === 'review';
       let ctl = null, qctl = null; /* ctl: the Feature Hunt game on screen, qctl: the question on screen */
       const KEY = 'pack:' + pk.id;
       /* a pack moves on to the next puzzle (Brush Up too: its puzzles come from all three game modes) */
-      const nextLabel = 'Next puzzle', retryLabel = 'Try it again', finishLabel = review ? 'Finish run' : 'Finish pack';
+      const nextLabel = 'Next puzzle', retryLabel = 'Try it again', finishLabel = 'Finish pack';
       /* the same round tracker the games of rounds show, in the same place, counting puzzles: "Puzzle 3 of 46" (a pack with a single puzzle has no use for one) */
       const tracker = (pr) => (pr.total > 1 ? ui.roundTracker({ noun: 'Puzzle', n: pr.count + 1, total: pr.total }) : '');
       const sayPuzzle = (pr) => { if (pr.total > 1) announce(`Puzzle ${pr.count + 1} of ${pr.total}.`); };
@@ -343,6 +376,8 @@
             const back = { label: 'Back to Packs', href: '#/packs', icon: 'package' };
             /* the last puzzle ends on the pack's complete screen (the same one every pack gets), like the last round of the other game modes */
             if (!(data.pack && data.pack.complete)) return [{ label: data.pack && data.pack.retry ? retryLabel : nextLabel, action: 'pack-next', icon: data.pack && data.pack.retry ? 'refresh' : 'right', cls: 'btn-primary' }, back];
+            /* the end of a Brush Up run has no Finish button: its note says it is complete, and Back to Packs is the way on */
+            if (review) return [Object.assign({}, back, { cls: 'btn-primary' })];
             return [{ label: finishLabel, action: 'pack-next', icon: 'check', cls: 'btn-primary' }, back];
           }
         });
@@ -379,10 +414,10 @@
           },
           finish: () => {
             const after = FD.store.packProgress(pk.id, pk.ids);
-            const back = html`<a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a>`;
+            const back = html`<a class="btn ${after.complete && review ? 'btn-primary' : 'btn-ghost'}" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a>`;
             /* the last puzzle ends on the pack's complete screen: Finish takes you there (the same screen every pack gets), like the last round of the other game modes */
             const buttons = after.complete
-              ? html`<button class="btn btn-primary" type="button" data-action="pack-next" id="pl-next">${finishLabel} ${FD.icon('check', { size: 18 })}</button>${back}`
+              ? (review ? back : html`<button class="btn btn-primary" type="button" data-action="pack-next" id="pl-next">${finishLabel} ${FD.icon('check', { size: 18 })}</button>${back}`)
               : !solvedHere && !review && after.count === after.total - 1
                 ? html`<button class="btn btn-primary" type="button" data-action="pack-next" id="pl-next">${retryLabel} ${FD.icon('refresh', { size: 18 })}</button>${back}`
                 : html`<button class="btn btn-primary" type="button" data-action="pack-next" id="pl-next">${nextLabel} ${FD.icon('right', { size: 18 })}</button>${back}`;

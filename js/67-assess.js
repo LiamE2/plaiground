@@ -105,9 +105,14 @@
   const capOf = (exp, self) => Math.min(capOfExp(exp || []), (selfOf(self) || { cap: lastStage() }).cap);
   /* the groups offered as choices (not the legacy experiences of the earlier list, and not the "look back" entries) */
   const groupList = () => cfg().exp.filter((e) => !e.legacy && !e.look);
-  /* the groups a LATER check-in offers: not the ones whose pathway the player cannot use (a first check-in offers all of them: it asks the experiences before what the player can use) */
-  const groupsOpen = () => groupList().filter((e) => e.gate == null || stOk(Math.min(e.gate, lastStage())));
-  const groupsFor = (first) => (first ? groupList() : groupsOpen());
+  /* a group is offered only while the player can use something in it: a group whose features all need what they cannot use (Copilot Cowork, Copilot Studio) is left out. The first check-in asks what the player can use
+     BEFORE the experiences, so this holds for every check-in. */
+  const groupHas = (e) => !(e.feats || []).length || e.feats.some(featOk);
+  /* the groups a check-in offers: not the ones whose pathway the player cannot use, nor the ones with nothing in them they can use */
+  const groupsOpen = () => groupList().filter((e) => (e.gate == null || stOk(Math.min(e.gate, lastStage()))) && groupHas(e));
+  const groupsFor = () => groupsOpen();
+  /* a group that has another face for a player who cannot use what it names: "Agent Builder or Copilot Studio" is just "Agent Builder" without Copilot Studio */
+  const faceOf = (e) => { const a = e.alt, ac = acc(); return a && ac && typeof ac.isSet === 'function' && ac.isSet() && typeof ac.get === 'function' && !ac.get().includes(a.without) ? a : null; };
   /* the groups an earlier check-in already covered: a group is ticked when its own id was saved, or a legacy experience that goes into it was ("any", not "all": having met one thing of a group is enough
      to count the group as met, so a player is never asked again about what they said they have used) */
   const coveredOf = (exp) => groupList().filter((e) => exp.includes(e.id) || cfg().exp.some((l) => l.legacy && exp.includes(l.id) && (l.into || []).includes(e.id))).map((e) => e.id);
@@ -160,20 +165,21 @@
       /* nothing is ticked to start with (the player turns on what they can use, and may turn on nothing); what they already set is shown exactly as they set it */
       const dflt = set ? uniq(AC.get()).filter((id) => all.includes(id)) : [];
       const opts = AC.OPTIONS.map((o) => ({ id: o.id, name: o.label, text: o.desc || '', exclusive: false }));
-      return { kind: 'profile', topic: 'about', q: A.ask.access.q, hint: A.ask.access.hint, sentences: false, type: 'multi', optional: true, opts, access: true, dflt };
+      return { kind: 'profile', topic: 'about', q: A.ask.access.q, hint: A.ask.access.hint, sentences: false, type: 'multi', optional: true, keepNext: true, opts, access: true, dflt };
     }
     if (qid === 'exp' || qid === 'self' || qid === 'goals') {
       if (qid === 'exp' && S.done) {
         const opts = lookList(S.itOn).map((e) => ({ id: e.id, name: pathOf(e.look).name, text: pathOf(e.look).blurb || '', exclusive: false, prev: false }));
         opts.push({ id: NONE, name: A.none.paths, text: '', exclusive: true, prev: false });
-        return { kind: 'profile', topic: 'about', q: A.ask.expPaths.q, hint: A.ask.expPaths.hint, sentences: false, type: 'multi', opts, again: false, paths: true };
+        return { kind: 'profile', topic: 'about', q: A.ask.expPaths.q, hint: A.ask.expPaths.hint, sentences: false, type: 'multi', opts, again: false, paths: true, optional: true, keepNext: true };
       }
-      const groups = groupsFor(S.first), all = qid === 'exp' && !S.first && groups.every((e) => S.covered.includes(e.id)), t = A.ask[qid === 'exp' ? (S.first ? 'exp' : all ? 'expAgain' : 'expNew') : qid];
+      const groups = groupsFor(), all = qid === 'exp' && !S.first && groups.every((e) => S.covered.includes(e.id)), t = A.ask[qid === 'exp' ? (S.first ? 'exp' : all ? 'expAgain' : 'expNew') : qid];
       const base = { kind: 'profile', topic: 'about', q: t.q, hint: qid === 'exp' && !S.first && !all && !S.prevExp.length && t.hintFresh ? t.hintFresh : t.hint, sentences: qid !== 'exp' };
       if (qid === 'exp') {
-        const opts = groups.map((e) => ({ id: e.id, name: e.name, text: e.blurb || '', exclusive: false, prev: !S.first && S.covered.includes(e.id) }));
+        /* nothing has to be ticked: Next with nothing ticked is the same as "nothing new" */
+        const opts = groups.map((e) => { const f = faceOf(e) || e; return { id: e.id, name: f.name, text: f.blurb || '', exclusive: false, prev: !S.first && S.covered.includes(e.id) }; });
         opts.push({ id: NONE, name: S.first ? A.none.first : all ? A.none.again : A.none.later, text: '', exclusive: true, prev: false });
-        return Object.assign(base, { type: 'multi', opts, again: all });
+        return Object.assign(base, { type: 'multi', opts, again: all, optional: true, keepNext: true });
       }
       if (qid === 'self') return Object.assign(base, { type: 'single', opts: A.self.filter((o) => !o.legacy).map((o) => ({ id: o.id, name: o.name, text: '', exclusive: false })) });
       return Object.assign(base, { type: 'multi', optional: true, max: A.maxGoals, opts: goalsFor(S).map((g) => ({ id: g.id, name: g.name, text: '', exclusive: false })) });
@@ -219,14 +225,23 @@
   function newState(run) {
     /* a later check-in knows from the start whether the Admin Centres are open to the player; a first one learns it from its answer to the access question */
     const b = run.base, itOn = !!b && adminOn(), done = isDone(b, itOn);
-    return {
+    const S = {
       first: !b, done, itOn,
       prevStage: b ? Math.min(b.stage, lastOk()) : 0, prevRaw: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], covered: b ? coveredOf(b.exp) : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, prevSelf: b ? selfNorm(b.self) : '', prevIt: b ? b.it : null,
       allPrev: !!b && groupsOpen().every((e) => coveredOf(b.exp).includes(e.id)),
-      /* where it starts: the experiences, for everyone (a later check-in never asks how they use Copilot or what they can use) */
-      step: 'exp', exp: b ? b.exp.slice() : [], newExp: [], again: [], capExp: b ? capOfExp(b.exp) : 0, self: '', selfCap: lastStage(), selfStart: null, access: null, cap: 0, floor: 0, goals: b ? b.goals.slice() : [],
+      /* where it starts: a first check-in asks what the player can use at work first (so the experiences that follow are only the ones they can use); a later one starts with the experiences (and never asks how they use Copilot or what they can use) */
+      step: !b && accessOn() ? 'access' : 'exp', exp: b ? b.exp.slice() : [], newExp: [], again: [], capExp: b ? capOfExp(b.exp) : 0, self: '', selfCap: lastStage(), selfStart: null, access: null, cap: 0, floor: 0, goals: b ? b.goals.slice() : [],
       back: [], backN: {}, lad: null, it: null, asked: [], log: [], valid: 0
     };
+    /* every experience was ticked in an earlier check-in, so there is nothing new to ask about: the check-in goes straight to the scenarios, as if nothing new had been ticked */
+    if (b && !done && S.allPrev) {
+      S.exp = S.prevExp.slice();
+      S.capExp = capOfExp(S.exp);
+      S.cap = Math.max(S.capExp, Math.min(lastOk(), S.prevStage + 1));
+      S.floor = Math.min(S.prevStage, S.cap);
+      startLadder(S);
+    }
+    return S;
   }
   /* a stage (or the IT pathway) is passed, failed, or needs one more question: `max` is the most it is worth asking */
   function verdict(avg, n, max) {
@@ -330,9 +345,9 @@
     const p = backNext(S);
     return p ? pickQ(S, run, stOfPath(p)) : null;
   }
-  /* where the questions about the player lead: a first check-in goes on to what they can use at work (when FD.access is there), then to what they want most (goals: the only check-in that asks either), a later one straight to the scenarios */
+  /* where the questions about the player lead: a first check-in asks what they can use at work FIRST (when FD.access is there), then the experiences, then what they want most (goals: the only check-in that asks either), a later one straight to the scenarios */
   const accessOn = () => !!(FD.access && Array.isArray(FD.access.OPTIONS) && FD.access.OPTIONS.length);
-  function afterAbout(S) { if (S.first) S.step = accessOn() ? 'access' : 'goals'; else startLadder(S); }
+  function afterAbout(S) { if (S.first) S.step = 'goals'; else startLadder(S); }
   /* take one answer in */
   function apply(S, a, qid) {
     const sp = spec(qid, S);
@@ -367,7 +382,7 @@
     } else if (qid === 'access') {
       S.access = ids.includes(ALL) ? FD.access.OPTIONS.map((o) => o.id) : ids.slice();
       S.itOn = S.access.includes('admin'); /* the Admin Centres open the Governance & Security pathway: it is asked about from here on */
-      S.step = 'goals';
+      S.step = 'exp'; /* the experiences come next, and are only the ones this player can use */
     } else if (qid === 'goals') {
       S.goals = ids.slice();
       startLadder(S);
@@ -390,8 +405,7 @@
      two or three questions each (one stage when there is room for only one). */
   function estLeft(S) {
     const L = cfg().ladder, back = S.back.reduce((s, p) => s + Math.max(0, L.back - (S.backN[p] || 0)), 0);
-    const ac = S.first && accessOn() ? 1 : 0;
-    let left = S.first ? (S.step === 'exp' || S.step === 'self' ? 2 + ac : S.step === 'access' ? 2 : S.step === 'goals' ? 1 : 0) : (S.step === 'exp' ? 1 : 0);
+    let left = S.first ? (S.step === 'access' ? 3 : S.step === 'exp' || S.step === 'self' ? 2 : S.step === 'goals' ? 1 : 0) : (S.step === 'exp' ? 1 : 0);
     if (S.step !== 'ladder') {
       let cap = S.cap, floor = S.floor;
       if (S.step === 'exp') { cap = S.first || S.done ? lastOk() : Math.max(S.capExp, Math.min(lastOk(), S.prevStage + 1)); floor = S.first ? 0 : S.prevStage; } else if (S.step === 'self') { cap = Math.min(2, lastOk()); floor = 0; }

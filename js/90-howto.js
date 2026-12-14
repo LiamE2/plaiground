@@ -1,5 +1,5 @@
-/* PLAIGROUND · how to play. The rules of each game mode in a few short steps: shown in a Pip popup the first time a player opens a mode, again from the "How to play" button
-   on each mode's setup screen, and on the Daily Challenge's ready screen (FD.howto.card). The first-open popup has a "Watch a quick demo" button that opens that mode's animated demo (FD.demo.start, js/90-demo.js). The numbers come from the game's own settings, so they are never out of date. */
+/* PLAIGROUND · how to play. The rules of each game mode in a few short steps, on the Daily Challenge's ready screen (FD.howto.card). The How to play button on each mode's setup screen, and the first visit to Play,
+   open ONE popup with the animated demos of all three game modes (FD.demo.start, js/90-demo.js). The numbers come from the game's own settings, so they are never out of date. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -22,9 +22,9 @@
       const c = FD.config.scenarioMatch;
       return { name: 'Scenario Match', icon: 'puzzle', color: 'purple', lede: 'Match a real work scenario to the Copilot feature that fits best.', steps: [
         ['Read the scenario', 'It is a realistic work situation. Think about what the person is trying to get done.'],
-        ['Choose a feature', `Pick the Copilot feature you think fits best. You have <strong>${c.maxTries} picks</strong>, and a weaker pick just crosses itself out.`],
+        ['Choose a feature', `Pick the Copilot feature you think fits best. You have <strong>${c.maxTries} guesses</strong>, and a weaker guess just crosses itself out.`],
         ['See why', 'Once you find the best fit, you see why it works and how it helps in that situation.'],
-        ['Fewer picks, more points', `You score <strong>${pts(c.points)} points</strong> on your first, second or third pick.`]
+        ['Fewer guesses, more points', `You score <strong>${pts(c.points)} points</strong> on your first, second or third guess.`]
       ] };
     },
     prompts: () => {
@@ -52,6 +52,8 @@
   };
   MODES.prompt = MODES.prompts;
   const KIND_ID = { hunt: 'hunt', match: 'match', prompt: 'prompts', prompts: 'prompts', free: 'free', packs: 'packs' };
+  const DEMO_KIND = { hunt: 'hunt', match: 'match', prompts: 'prompts' }; /* the three game modes have a worked example */
+  const SEEN = 'play'; /* the one flag for the demo popup (the old per-mode flags are only read, to know a player has met the how-tos before) */
 
   /* o.recipe puts a "What makes a good prompt?" link beside the step that mentions the four ingredients (Prompt Pick, on the Daily Challenge's ready screen); it opens the same guide as on the Prompt Pick screen */
   const steps = (kind, o = {}) => { const m = MODES[kind](); return html`<ol class="howto-steps">${m.steps.map(([t, x], i) => html`<li class="c-${m.color}"><span class="step-n" aria-hidden="true">${i + 1}</span><div><h3>${t}</h3><p>${html([x])}${o.recipe && m.recipe === i ? html` <button class="howto-link" type="button" data-action="pl-recipe">${FD.icon('bulb', { size: 16 })}What makes a good prompt?</button>` : ''}</p></div></li>`)}</ol>`; };
@@ -61,24 +63,18 @@
     /* the steps on their own, to sit inside a page (the Daily Challenge's ready screen) */
     card(kind) { const m = MODES[kind](); return html`<div class="howto-card"><h2 class="howto-h">${FD.icon(m.icon, { size: 22 })}How ${m.name} works</h2>${steps(kind, { recipe: true })}</div>`; },
     button(kind) { return html`<button class="btn btn-ghost" type="button" data-action="howto" data-kind="${kind}">${FD.icon('info', { size: 20 })}How to play</button>`; },
+    /* The demos are ONE popup, the same for every game mode (js/90-demo.js): the button opens it on the tab of the mode it belongs to (Free Play and Packs open it on Feature Hunt). */
     dialog(kind) {
-      if (!MODES[kind]) return null;
-      const m = MODES[kind](), id = KIND_ID[kind];
-      FD.store.setHowtoSeen(id);
-      const demoKind = { hunt: 'hunt', match: 'match', prompts: 'prompts' }[id]; /* the three game modes have a worked example (js/90-demo.js) */
-      return ui.dialog({
-        title: `How ${m.name} works`, cls: 'dlg-wide dlg-howto',
-        body: html`<div class="howto"><div class="howto-pip" aria-hidden="true">${FD.pip('hello', { size: 96, plain: true })}</div><div class="howto-body"><p class="howto-lede">${m.lede}</p>${steps(kind)}</div></div>`,
-        actions: (demoKind && FD.demo ? [{ id: 'demo', label: 'Watch a quick demo', cls: 'btn-ghost' }] : []).concat([{ id: 'ok', label: 'Got it', cls: 'btn-primary' }]),
-        onClose: (v) => { if (v === 'demo' && FD.demo) FD.demo.start(demoKind); }
-      });
+      if (!MODES[kind] || !FD.demo) return null;
+      FD.store.setHowtoSeen(SEEN);
+      return FD.demo.start(DEMO_KIND[KIND_ID[kind]] || 'hunt');
     },
-    /* the first time a player opens a mode: Pip explains it, once (tests and screenshots keep it away with ?nowelcome, as they do the welcome) */
-    first(kind) {
-      const id = KIND_ID[kind];
-      if (!id || FD.store.howtoSeen(id) || /[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return;
-      setTimeout(() => { if (!document.querySelector('dialog[open]') && !FD.store.howtoSeen(id)) FD.howto.dialog(kind); }, 350);
+    /* the first time a player opens Play (any of its screens): Pip shows the demos, once, in that one popup (tests and screenshots keep it away with ?nowelcome, as they do the welcome).
+       A player who already met the old, separate how-to popups of a game mode has seen enough, so it never turns up for them. */
+    first() {
+      const seen = () => FD.store.howtoSeen(SEEN) || Object.keys(KIND_ID).some((k) => FD.store.howtoSeen(KIND_ID[k]));
+      if (seen() || /[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return;
+      setTimeout(() => { if (!document.querySelector('dialog[open]') && !seen()) FD.howto.dialog('hunt'); }, 350);
     }
-  };
-  ui.actions.howto = (el) => FD.howto.dialog(el.dataset.kind);
+  };  ui.actions.howto = (el) => FD.howto.dialog(el.dataset.kind);
 })();

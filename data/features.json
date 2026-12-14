@@ -59,6 +59,8 @@
       "id": "new-year-prompts",
       "title": "Agents take shape",
       "blurb": "Agent Builder, multi-agent teamwork, Computer Use and Researcher, plus the Copilot APIs and the new Library in the Copilot app.",
+      "features": [],
+      "scenarios": ["cea-foundry-agent", "mao-hr-front-door", "apis-grounded-policy-helper"],
       "color": "blue"
     },
     {
@@ -68,6 +70,7 @@
       "title": "Better recaps, richer agents",
       "blurb": "Customisable Teams meeting recaps and a fuller Copilot in Teams meetings.",
       "features": ["copilot-in-teams-meetings", "teams-meeting-recap"],
+      "scenarios": [],
       "color": "purple"
     },
     {
@@ -76,6 +79,8 @@
       "id": "data-day",
       "title": "Copilot starts doing the work",
       "blurb": "Copilot Wave 3, Copilot Cowork and Edit with Copilot bring agentic work into Word, Excel and PowerPoint, with Work IQ tools for agents.",
+      "features": ["copilot-cowork"],
+      "scenarios": ["editwith-variance-workbook", "builder-leave-policy-helper"],
       "color": "green"
     },
     {
@@ -84,6 +89,8 @@
       "id": "agent-season",
       "title": "Agents get identities",
       "blurb": "Entra Agent ID, the Agent Registry and multi-agent updates, plus plugins for Copilot Cowork and Copilot Chat in Teams chats and channels.",
+      "features": ["agent-registry", "intelligent-call-delegation"],
+      "scenarios": ["agentid-third-party-agent", "channel-catch-up", "monday-email-roundup"],
       "color": "orange"
     },
     {
@@ -92,6 +99,8 @@
       "id": "build-season",
       "title": "Agent 365 goes live",
       "blurb": "Agent 365 reaches general availability alongside Computer Use, agent flows and the new Data Security Posture Management, with Copilot Cowork on mobile.",
+      "features": [],
+      "scenarios": ["a365-quarantine-unapproved", "cu-legacy-data-entry", "dspm-copilot-exposure-objective"],
       "color": "navy"
     },
     {
@@ -100,6 +109,8 @@
       "id": "inbox-zero",
       "title": "Context meets autonomy",
       "blurb": "Autopilot, Work IQ and Microsoft IQ give agents context, while Copilot Cowork, Teams Phone Agent and the GitHub Copilot Harness put them to work.",
+      "features": ["autopilot-scout", "work-iq", "microsoft-iq"],
+      "scenarios": ["word-regulatory-refresh", "phoneagent-clinic-bookings", "harness-invoice-matching"],
       "color": "red"
     },
     {
@@ -108,6 +119,8 @@
       "id": "collaboration-summer",
       "title": "Share what works",
       "blurb": "Company-wide Prompt Gallery, scheduled prompts for agents, Agent Store submissions and Copilot Notebooks that build Word, Excel and PowerPoint files.",
+      "features": ["facilitator"],
+      "scenarios": ["notebooks-hybrid-work-map", "store-publish-maker-agent", "cowork-friday-leadership-report"],
       "color": "pink"
     },
     {
@@ -116,6 +129,8 @@
       "id": "back-to-learning",
       "title": "Coaching and smarter context",
       "blurb": "Outlook coaching, Planner Agent and a Work IQ button in Chat, with Researcher model choice, Microsoft IQ and Agent 365 onboarding for agents.",
+      "features": ["outlook-coaching-by-copilot"],
+      "scenarios": ["a365-onboard-studio-agent", "chat-web-and-work-files", "notebooks-project-hub"],
       "color": "yellow"
     },
     {
@@ -124,6 +139,8 @@
       "id": "wave-riders",
       "title": "New ways to ask",
       "blurb": "A Copilot chat pane in Forms, Vision for your screen and camera and Planner Agent chat, plus new knowledge sources and workflow steps for agents.",
+      "features": ["copilot-vision"],
+      "scenarios": ["forms-resident-feedback", "iq-store-performance", "flows-invoice-approval"],
       "color": "blue"
     },
     {
@@ -132,6 +149,8 @@
       "id": "secure-and-sound",
       "title": "Governance and reports",
       "blurb": "SharePoint Advanced Management and Data Access Governance reports, Copilot usage reports, custom MCP connectors and Work IQ in every new agent.",
+      "features": [],
+      "scenarios": ["sam-spot-and-fix-oversharing", "dag-guest-and-eeeu-sites", "mcp-shared-tool-server"],
       "color": "purple"
     },
     {
@@ -140,6 +159,8 @@
       "id": "everyday-automation",
       "title": "Ignite announcements",
       "blurb": "Home and Office in Copilot go live, Autopilot starts to roll out, Agent 365 expands and Teams Phone Agent works with voice agents.",
+      "features": [],
+      "scenarios": ["phoneagent-order-status", "autopilot-mention-in-teams", "a365-one-source-of-truth"],
       "color": "orange"
     },
     {
@@ -148,6 +169,8 @@
       "id": "greatest-hits",
       "title": "Agents join the workflow",
       "blurb": "The agent node for workflows, connectors that write back, Planner Agent chat in basic plans and more for Copilot Cowork and Copilot in Teams.",
+      "features": [],
+      "scenarios": ["mcp-ticketing-tool"],
       "color": "green"
     }
   ],

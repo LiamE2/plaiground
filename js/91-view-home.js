@@ -25,6 +25,13 @@
     return html`<p class="weekend-note">${FD.icon('shield', { size: 18 })}<span>${text}</span></p>`;
   }
 
+  /* a streak pause that is running (set from the profile): the streak is on hold until its last day */
+  function pauseNote() {
+    const st = FD.store.pauseState();
+    if (st.kind !== 'active') return '';
+    return html`<p class="weekend-note pause-note">${FD.icon('snow', { size: 18 })}<span>Your streak is paused until ${FD.u.fmtDateShort(st.end)}. <a href="#/profile">Change your pause</a></span></p>`;
+  }
+
   /* The revolver in the hero: the four game modes take turns in one small pill, sliding up every few seconds, and each is a link to that mode. It stops while the pointer or focus is on it, and does
      not turn by itself at all for anyone who prefers reduced motion (the little arrow still turns it by hand). Only the showing mode can be tabbed to. */
   const REEL = [
@@ -73,12 +80,12 @@
         dailyState = html`<p class="daily-msg">${FD.icon('calendar', { size: 20 })}<span>There\u2019s no Daily Challenge on Saturdays and Sundays. See you on Monday! In the meantime, try Free Play or a Pack.</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/free">${FD.icon('shuffle', { size: 22 })}Free Play</a>`;
       } else if (res) {
-        const unit = (res.kind || 'hunt') === 'hunt' ? 'hint' : 'pick';
+        const unit = (res.kind || 'hunt') === 'hunt' ? 'hint' : 'guess';
         chips = html`${kindChip}<span class="chip chip-solid ${res.won ? 'c-green' : 'c-orange'}">${res.won ? 'Solved' : 'Revealed'}</span>`;
         dailyState = res.won
           ? (res.kind === 'prompt'
             ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
-            : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
+            : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit === 'guess' ? 'guesses' : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
           : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time. ${res.kind === 'prompt' && res.score ? `That order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points. ` : ''}You\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
       } else if (inProgress) {
@@ -88,7 +95,7 @@
           dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>You\u2019re on <strong>hint ${Math.min(act.guesses.length + 1, FD.config.maxAttempts)} of ${FD.config.maxAttempts}</strong>. The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${g ? g.startedAt : ''}" data-paused="${g ? g.pausedMs : 0}">${ui.bonusText(g ? g.activeMs : 0)}</strong>.</span></p>`;
         } else {
           const wrong = Array.isArray(act.wrong) ? act.wrong.length : 0;
-          dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${wrong ? `${FD.u.plural(wrong, 'weaker pick')} so far. ` : 'You\u2019ve opened today\u2019s question. '}The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${act.startedAt || ''}" data-paused="0">${ui.bonusText(Date.now() - (act.startedAt || Date.now()))}</strong>.</span></p>`;
+          dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${wrong ? `${FD.u.plural(wrong, 'weaker guess', 'weaker guesses')} so far. ` : 'You\u2019ve opened today\u2019s question. '}The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${act.startedAt || ''}" data-paused="0">${ui.bonusText(Date.now() - (act.startedAt || Date.now()))}</strong>.</span></p>`;
         }
         dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Continue today\u2019s challenge</a>`;
       } else {
@@ -124,6 +131,7 @@
               <div class="chips">${chips}</div>
               ${dailyState}
               ${weekendNote(streak, today)}
+              ${pauseNote()}
               <div class="btn-row">${dailyCta}${res ? html`<a class="btn btn-ghost" href="#/free">${FD.icon('shuffle', { size: 20 })}Free Play</a>` : ''}</div>
             </div>
             <div class="daily-side">

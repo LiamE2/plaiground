@@ -1,12 +1,15 @@
 {
-  "version": "1.8.18",
-  "date": "2026-12-10",
-  "intro": "One See Microsoft Updates link with a year and a month to choose, a simpler What\u2019s New, a still monthly spotlight and evenly sized pack rows.",
+  "version": "1.8.19",
+  "date": "2026-12-14",
+  "intro": "A pathway bar that fills as you learn, a streak pause for leave, one How to play popup, monthly spotlights that start with a read-up and a tidier Knowledge Check-in, plus lots of phone fixes.",
   "game": [
-    { "title": "See Microsoft Updates in Packs", "text": "One See Microsoft Updates button now sits beside the year on the Packs screen. Choose a year, then a month, to read that month\u2019s updates." },
-    { "title": "A simpler What\u2019s New", "text": "The Microsoft updates have the same year and month choices, set to this month, and show just a name and a description. The game updates show this version in blue boxes, with the earlier versions as bullet points." },
-    { "title": "A still monthly spotlight", "text": "The green card on Home no longer moves when you point at it, and Play turns navy with white text like the other two buttons." },
-    { "title": "Evenly sized pack rows", "text": "Every pack now has a progress bar, description and puzzle types of the same width, whether it has Play all or Play remaining too." }
+    { "title": "A pathway bar that fills", "text": "The learning pathway in your Feature Library is now a proper progress bar. You reach a pathway when you start learning it, and the bar fills as you do the puzzles, with a bar after the last pathway too." },
+    { "title": "Pause your streak", "text": "Away on holiday or leave? Your profile has a Pause my streak button. Choose the dates, and a week of cooling off follows. You can cancel before it starts, stop it early or make it longer." },
+    { "title": "One How to play popup", "text": "The demos of Feature Hunt, Scenario Match and Prompt Pick now share one popup. It opens the first time you visit Play, and from every How to play button." },
+    { "title": "Monthly spotlights start with a read-up", "text": "Play now opens a page about the month\u2019s updates and new features first. The puzzles are only for new features and for questions that came from an update." },
+    { "title": "A tidier Knowledge Check-in", "text": "It asks what you can use first, so the experiences only list what you have. You can press Next with nothing ticked, and a clearer Outlook question and OneDrive question replace two that were open to doubt." },
+    { "title": "Feature Hunt results", "text": "Every Feature Hunt game, even one round, now ends with See my results, the same page you see after Scenario Match and Prompt Pick." },
+    { "title": "Easier on a phone", "text": "Pip\u2019s Hints are easier to spot, the demos fit the screen, the Library header and filters fit side by side, and Prompt Pick scrolls up to your points." }
   ],"microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -106,6 +109,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.18", "date": "2026-12-10", "notes": ["One See Microsoft Updates link with a year and a month to choose, a simpler What\u2019s New, a still monthly spotlight and evenly sized pack rows."] },
     { "version": "1.8.17", "date": "2026-12-09", "notes": ["Admin Centres in the access question, no more Your work, and Wave 2, Wave 3 and Spring Release removed."] },
     { "version": "1.8.16", "date": "2026-12-09", "notes": ["A Fresh Face badge for changing your picture, a monthly spotlight that lifts when you point at it, and a tidier access question."] },
     { "version": "1.8.15", "date": "2026-12-09", "notes": ["A calmer monthly spotlight, a Pack complete screen that matches the rest of the game, and Pip only tells you what is new."] },

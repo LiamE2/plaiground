@@ -73,14 +73,14 @@ $jobs = @(
   @{ n = 'free-play';              q = 'do=sam&assess=best&hash=/free';                        w = 1264; h = 1000; fit = 36 },
   @{ n = 'prompt-pick-setup';      q = 'do=sam&assess=best&hash=/prompts';                     w = 1264; h = 900;  fit = 36 },
   @{ n = 'prompt-pick-guide';      q = 'do=sam&hash=/prompts&click=.pl-recipe-link';           w = 1264; h = 900;  rect = 'dialog[open] .dlg-card'; pad = 30; ok = @(40, 90) },
-  @{ n = 'how-to-play';            q = 'do=howto&welcome=1&hash=/hunt';                        w = 1264; h = 900;  rect = 'dialog[open] .dlg-card'; pad = 30; ok = @(40, 90) },
+  @{ n = 'how-to-play';            q = 'do=howto&welcome=1&still=1&hash=/hunt';                w = 1264; h = 900;  rect = 'dialog[open] .dlg-card'; pad = 30; ok = @(40, 90) },
   @{ n = 'packs';                  q = 'do=sam&hash=/packs';                                   w = 1264; h = 940;  crop = '0,0,1264,906' },
   # games in play and their results
   @{ n = 'hunt-result';            q = 'do=win&today=2026-11-16';                              w = 1264; h = 960;  crop = '0,100,1264,830' },
   @{ n = 'play-mobile';            q = 'do=mid&type=cop&today=2026-11-16';                     w = 390;  h = 844 },
   @{ n = 'scenario-match';         q = 'do=qmid&kind=match&n=3';                               w = 1120; h = 1200; fit = 36 },
   @{ n = 'prompt-pick';            q = 'do=qmid&kind=prompt&n=5';                              w = 1104; h = 1700; fit = 36 },
-  @{ n = 'rounds-results';         q = 'do=rounds&play=1&n=3';                                 w = 1264; h = 1500; rect = '.rounds-summary'; pad = 8; fit = 8; b = 90000 },
+  @{ n = 'rounds-results';         q = 'do=rounds&play=1&n=3';                                 w = 1264; h = 1900; rect = '.rounds-summary'; pad = 8; fit = 8; b = 90000 },
   @{ n = 'prompt-pick-results';    q = 'do=prompts&n=3';                                       w = 1264; h = 1900; rect = '.speed-summary'; pad = 8; fit = 8; b = 90000 },
   # Feature Library
   @{ n = 'book';                   q = 'do=sam&hash=/library';                                 w = 1264; h = 944 },

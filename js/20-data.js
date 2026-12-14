@@ -140,15 +140,15 @@
     const want = FD.u.selList(v), list = lib.pathways.map((p) => p.id).filter((id) => want.includes(id));
     return list.length >= lib.pathways.length ? [] : list;
   };
-  /* the features of a monthly spotlight. A theme with a eatures list of feature ids takes exactly those; a theme with a tag (and a plain tag string, for older callers) takes the features that carry that tag;
-     a theme without one takes the features Microsoft released or updated in that theme's month (the "YYYY-MM" values in a feature's months) */
+  /* the features of a monthly spotlight: the NEW features of its month. A theme with a `features` list of feature ids takes exactly those (an empty list is a month with no new feature); a theme with a tag (and a plain tag string, for older
+     callers) takes the features that carry that tag; any other takes the features that launched in that theme's month (the "YYYY-MM" in a feature's `introduced`). The questions that come from an update are the theme's `scenarios`. */
   const themeFeatures = (theme) => {
     if (typeof theme === 'string') return lib.features.filter((f) => f.tags.includes(theme));
     if (!theme) return [];
-    if (Array.isArray(theme.features)) return lib.features.filter((f) => theme.features.includes(f.id)); /* a theme can name its features itself (a short pack, for testing) */
+    if (Array.isArray(theme.features)) return lib.features.filter((f) => theme.features.includes(f.id)); /* a theme can name its features itself */
     if (theme.tag) return lib.features.filter((f) => f.tags.includes(theme.tag));
     const key = theme.year + '-' + String(theme.month).padStart(2, '0');
-    return lib.features.filter((f) => f.months.includes(key));
+    return lib.features.filter((f) => f.introduced === key);
   };
 
   FD.data = { load, build, normFeature, pool, cleanPathways, themeFeatures, pathMeta, pathColor, BRAND_KEYS };

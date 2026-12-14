@@ -84,7 +84,7 @@
         ? html`All ${run.total} rounds played \u00B7 ${plural(FD.rounds.solvedOf(run), 'puzzle')} solved \u00B7 ${plural(FD.rounds.pointsOf(run), 'point')}, and the results are waiting`
         : html`Round <strong>${run.done ? run.i + 2 : run.i + 1}</strong> of ${run.total} \u00B7 ${plural(FD.rounds.solvedOf(run), 'puzzle')} solved \u00B7 ${plural(FD.rounds.pointsOf(run), 'point')} so far`)
       : g ? html`Hint <strong>${Math.min(g.guesses.length + 1, cfg.maxAttempts)}</strong> of ${cfg.maxAttempts} \u00B7 ${plural(g.guesses.length, 'guess', 'guesses')} so far, waiting just as you left it`
-        : q ? html`${q.wrong.length ? plural(q.wrong.length, 'weaker pick') + ' so far' : 'Not answered yet'}, waiting just as you left it`
+        : q ? html`${q.wrong.length ? plural(q.wrong.length, 'weaker guess', 'weaker guesses') + ' so far' : 'Not answered yet'}, waiting just as you left it`
           : html`A puzzle, waiting for you`;
     return html`<section class="card in-progress" aria-labelledby="ip-h">
       <div class="ip-pip" aria-hidden="true">${FD.pip('think', { size: 52 })}</div>

@@ -129,7 +129,7 @@
   if (what === 'locked') { FD.store.resetAll(); FD.store.setOnboarded(); await go(p.get('hash') ? '#' + p.get('hash') : '#/'); await sleep(500); }
   /* the "How ... works" popup the first time a setup screen opens (needs &welcome=1): scenario.html?do=howto&welcome=1&hash=/hunt  (/match, /prompts or /free too) */
   if (what === 'howto') {
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token());
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token()); if (p.get('still')) FD.store.setSetting('motion', 'reduce');
     D().querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch (e) { /* already closed */ } });
     const h = p.get('hash') ? '#' + p.get('hash') : '#/hunt';
     if (W.location.hash === h) FD.ui.render(); else await go(h);

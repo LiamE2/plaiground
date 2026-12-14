@@ -5,7 +5,7 @@
 
    FD.demo.mount(host, kind, opts)  puts one in any element and returns its controller { kind, el, play, pause, toggle, replay, next, prev, goto, state, focus, destroy }
                                     (kind: 'hunt' | 'match' | 'prompts'; opts.autoplay = false keeps it still, showing the puzzle and a big Start button, until Start is pressed)
-   FD.demo.start(kind)              opens one on its own in a dialog: the "Watch a quick demo" button of the first-open How to play popup (90-howto.js) calls it, and it plays at once
+   FD.demo.start(kind)              opens all three in one popup, on the tab for `kind` (tabs and Back / Next move between the game modes): the first visit to Play shows it once, and every How to play button opens it (90-howto.js)
    FD.demo.info(kind)               { kind, name, verb, icon, color, lede, steps } so a caller can describe a mode without mounting it
    FD.demo.active()                 true while any example is on screen
 
@@ -207,15 +207,15 @@
     };
     return {
       name: M.name || 'Scenario Match', verb: M.verb || 'Use it', icon: M.icon || 'puzzle', color: M.color || 'purple',
-      lede: `Use it: read a work scenario and pick the Copilot feature that fits best, in up to ${Q.tries} picks.`,
+      lede: `Use it: read a work scenario and pick the Copilot feature that fits best, in up to ${Q.tries} guesses.`,
       poster: (c) => { c.show('[data-d="scn"]'); },
       build: () => html`
         <div class="demo-head"><p class="eyebrow">${M.name || 'Scenario Match'}</p><p class="demo-q">Which Copilot feature fits best?</p></div>
         <section class="card pl-scenario is-match" data-d="scn" hidden><div class="pl-scn-top"><p class="pl-scn-label">Scenario</p></div><p class="pl-sit">I\u2019ve been away for a week and there\u2019s a long email thread I need to catch up on. I want a quick summary before I reply.</p></section>
         <ul class="pl-options" data-d="opts">${OPT.map((f, i) => item(f, i))}</ul>
         <section class="card pl-win demo-win" data-d="win" hidden>
-          <div class="pl-win-top"><span class="pl-pts"><strong>+${Q.pts[1]}</strong> points</span><h2>Got it on the second pick.</h2></div>
-          ${ladder('The sooner you find the best fit, the more you score:', Q.pts, 1, 'Pick')}
+          <div class="pl-win-top"><span class="pl-pts"><strong>+${Q.pts[1]}</strong> points</span><h2>Got it on the second guess.</h2></div>
+          ${ladder('The sooner you find the best fit, the more you score:', Q.pts, 1, 'Guess')}
         </section>`,
       steps: [
         { title: 'Read the scenario', mood: 'think',
@@ -228,7 +228,7 @@
             await c.wait(3000);
           } },
         { title: 'Choose a feature', mood: 'hello',
-          say: 'Our player tries Copilot in Word first. It is a good tool, but not the best fit here, so it crosses itself out and says why. You can pick again for fewer points.',
+          say: 'Our player tries Copilot in Word first. It is a good tool, but not the best fit here, so it crosses itself out and says why. You can guess again for fewer points.',
           run: async (c) => {
             c.qa('[data-d="item"]').forEach((li) => { li.hidden = false; });
             const li = c.qa('[data-d="item"]')[0];
@@ -249,8 +249,8 @@
             c.follow(li, 0.05);
             await c.wait(3600);
           } },
-        { title: 'Fewer picks, more points', mood: 'cheer', hold: 2400,
-          say: `Found on the second pick, so that is ${Q.pts[1]} points. The first pick earns ${Q.pts[0]} and the third ${Q.pts[2]}. Miss all ${Q.tries} and there are no points, but you still see the answer.`,
+        { title: 'Fewer guesses, more points', mood: 'cheer', hold: 2400,
+          say: `Found on the second guess, so that is ${Q.pts[1]} points. The first guess earns ${Q.pts[0]} and the third ${Q.pts[2]}. Miss all ${Q.tries} and there are no points, but you still see the answer.`,
           run: async (c) => {
             c.show('[data-d="win"]'); c.pop('[data-d="win"]');
             c.follow('[data-d="win"]', 0.05);
@@ -685,22 +685,53 @@
     return ctl;
   }
 
-  /* one example on its own, in a dialog */
+  /* The demos in ONE popup (it is what the first Play visit shows, and what every How to play button opens): a tab for each game mode, and Back / Next to move through them in order.
+     Switching mode ends the demo that was playing and starts the next, so only one is ever running. kindIn picks the tab it opens on; a name it does not know opens nothing. */
   function start(kindIn) {
     const kind = kindOf(kindIn);
     if (!kind) return null;
-    if (solo) return solo.dlg;
+    if (solo) { if (solo.kind !== kind) solo.select(kind); return solo.dlg; }
     if (FD.tour && FD.tour.active && FD.tour.active()) return null;
-    const spec = SPEC[kind]();
+    const specs = KINDS.map((k) => ({ kind: k, spec: SPEC[k]() }));
     const dlg = ui.dialog({
-      title: spec.name + ' in action', cls: 'dlg-wide dlg-demo',
-      body: html`<div class="demo-host"></div>`,
-      actions: [{ id: 'close', label: 'Close', cls: 'btn-primary' }],
-      onClose: () => { if (solo) { const s = solo; solo = null; s.ctl.destroy(); } }
+      title: 'How to play', cls: 'dlg-wide dlg-demo',
+      body: html`<div class="demo-tabs" role="tablist" aria-label="Game modes">${specs.map(({ kind: k, spec }) => html`<button class="demo-tab c-${spec.color}" type="button" role="tab" id="demo-tab-${k}" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-demo-tab="${k}">${ic(spec.icon, 18)}<span>${spec.name}</span></button>`)}</div><div class="demo-host" id="demo-panel" role="tabpanel"></div>`,
+      actions: [],
+      onClose: () => { if (solo) { const s = solo; solo = null; if (s.ctl) s.ctl.destroy(); } }
     });
-    const ctl = mount(dlg.querySelector('.demo-host'), kind);
-    solo = { dlg, ctl };
-    if (ctl) ctl.focus();
+    dlg.querySelector('.dlg-card').insertAdjacentHTML('beforeend', flat(html`<footer class="dlg-foot demo-foot"><button class="btn btn-ghost" type="button" data-demo-nav="back">${ic('left', 18)}<span>Back</span></button><button class="btn btn-primary" type="button" data-demo-nav="next"></button></footer>`));
+    const host = dlg.querySelector('.demo-host'), tabs = Array.prototype.slice.call(dlg.querySelectorAll('[data-demo-tab]'));
+    const back = dlg.querySelector('[data-demo-nav="back"]'), next = dlg.querySelector('[data-demo-nav="next"]');
+    const s = { dlg, ctl: null, kind: '', select };
+    solo = s;
+    function select(k, focusIt) {
+      if (s.ctl) { s.ctl.destroy(); s.ctl = null; }
+      s.kind = k;
+      const i = KINDS.indexOf(k), last = i === KINDS.length - 1;
+      tabs.forEach((t) => { const on = t.dataset.demoTab === k; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+      host.setAttribute('aria-labelledby', 'demo-tab-' + k);
+      back.hidden = i === 0;
+      next.dataset.demoNav = last ? 'done' : 'next';
+      next.innerHTML = flat(last ? html`<span>Got it</span>${ic('check', 18)}` : html`<span>Next: ${specs[i + 1].spec.name}</span>${ic('right', 18)}`);
+      s.ctl = mount(host, k);
+      if (focusIt && s.ctl) s.ctl.focus();
+    }
+    dlg.addEventListener('click', (e) => {
+      const t = e.target.closest && e.target.closest('[data-demo-tab]'), nav = e.target.closest && e.target.closest('[data-demo-nav]');
+      if (t) { select(t.dataset.demoTab, true); return; }
+      if (!nav) return;
+      const i = KINDS.indexOf(s.kind), what = nav.dataset.demoNav;
+      if (what === 'done') dlg.dismiss(); else select(KINDS[Math.max(0, Math.min(KINDS.length - 1, i + (what === 'back' ? -1 : 1)))], true);
+    });
+    /* the tabs move with the arrow keys, as any set of tabs does */
+    dlg.addEventListener('keydown', (e) => {
+      const t = e.target.closest && e.target.closest('[data-demo-tab]'); if (!t) return;
+      const at = tabs.indexOf(t), to = e.key === 'ArrowRight' ? (at + 1) % tabs.length : e.key === 'ArrowLeft' ? (at + tabs.length - 1) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+      if (to < 0) return;
+      e.preventDefault(); select(tabs[to].dataset.demoTab); tabs[to].focus();
+    });
+    select(kind, false);
+    const first = tabs.find((t) => t.dataset.demoTab === kind); if (first) first.focus();
     return dlg;
   }
 

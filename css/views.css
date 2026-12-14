@@ -191,6 +191,14 @@ body:has(.home-page) .site-footer { margin-top: 2.25rem; }
   .x-row .name-word { flex-wrap: nowrap; }
 }
 .extras small { color: var(--grey); }
+/* Pip's Hints has to be noticed: a yellow frame around the box, each locked hint a solid white row that says how far off it is, and an open one in yellow with a green tick */
+.extras { border: 3px solid var(--yellow); box-shadow: 0 0 0 4px var(--yellow-10), var(--shadow-sm); }
+.extras .x-count { padding: .25rem .8rem; font-size: .8rem; background: var(--orange); color: #000; }
+.x-row.is-locked { border: 2px solid var(--navy-50); background: #fff; }
+.x-row.is-locked .x-label .ic { color: var(--navy); }
+.x-lockrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .6rem; }
+.extras .x-lock { color: var(--navy); font-weight: 700; }
+.x-togo { flex: none; padding: .1rem .6rem; border-radius: var(--r-pill); background: var(--yellow); color: #000; font: 700 .72rem var(--font-head); white-space: nowrap; }
 .result-host { margin: 1.5rem 0; scroll-margin-top: calc(var(--header-h) + .5rem); }
 .result-host:empty { display: none; }
 
@@ -281,8 +289,12 @@ body:has(.home-page) .site-footer { margin-top: 2.25rem; }
   .play-main { display: contents; }
   .play-side { position: static; }
   .hint-card { order: 1; }
-  .guess-form { order: 2; }
-  .play-side { order: 3; }
+  .play-side { order: 2; }
+  .guess-form { order: 3; }
+  /* on a phone each locked hint is a single line (the name and how far off it is), so all of Pip's Hints is seen at once, right under the hint */
+  .x-row.is-locked { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .8rem; }
+  .x-row.is-locked .x-lock { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .x-row.is-locked .x-lockrow { position: static; justify-content: flex-end; }
   .earlier { order: 4; }
   .history { order: 5; }
   .recap-body { grid-template-columns: minmax(0, 1fr); }
@@ -359,6 +371,9 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .jr-step.is-now .jr-node { box-shadow: 0 0 0 5px var(--c-tint); }
 .jr-step.is-todo .jr-node { border-color: var(--navy-50); color: var(--navy-50); }
 .jr-name { padding: 0 .3rem; font: 700 .86rem/1.2 var(--font-head); color: var(--navy); overflow-wrap: anywhere; }
+/* how far through the stage the player is on, under its name; the last mark is the end of the bar */
+.jr-pct { margin-top: -.2rem; padding: .12rem .55rem; border-radius: var(--r-pill); background: var(--c-tint); font: 800 .72rem/1.2 var(--font-head); color: var(--navy); white-space: nowrap; }
+.jr-step.jr-end .jr-name { color: var(--navy-75); }
 .jr-div { flex: none; width: 2px; border-radius: 2px; background: var(--navy-50); }
 .jr-it { --node: 38px; --here: 2rem; flex: 0 0 11rem; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--here) var(--node) auto; justify-items: center; text-align: center; }
 .jr-it .jr-here { top: 0; }
@@ -415,6 +430,7 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
   .jr-node { grid-column: 1; grid-row: 1; }
   .jr-name { grid-column: 2; grid-row: 1; padding: 0; }
   .jr-here { position: static; translate: none; grid-column: 3; grid-row: 1; }
+  .jr-pct { grid-column: 2; grid-row: 2; margin-top: 0; justify-self: start; }
   .jr-here::after { display: none; }
 }
 

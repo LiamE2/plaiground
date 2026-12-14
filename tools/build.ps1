@@ -53,12 +53,12 @@ function Edit-Distance($a, $b) {
   }
   $prev[$b.Length]
 }
-# the features of a monthly spotlight: the same rule as FD.data.themeFeatures in js\20-data.js (a theme with a tag takes the features with that tag; one without takes the features whose months hold its year-month)
+# the features of a monthly spotlight: the same rule as FD.data.themeFeatures in js\20-data.js (a theme with a features list takes exactly those; with a tag, the features with that tag; any other takes the features that launched in its month: their introduced year-month)
 function ThemeMembers($th) {
   if ($th.PSObject.Properties.Name -contains 'features') { $ids = @(L $th.features); return @($lib.features | Where-Object { $ids -contains $_.id }) }
   if ($th.tag) { return @($lib.features | Where-Object { @(L $_.tags) -contains $th.tag }) }
   $key = "{0}-{1:00}" -f $th.year, [int]$th.month
-  @($lib.features | Where-Object { @(L $_.months) -contains $key })
+  @($lib.features | Where-Object { "$($_.introduced)" -eq $key })
 }
 foreach ($f in $lib.features) {
   $label = "[$($f.name)]"
@@ -98,13 +98,10 @@ foreach ($t in @($lib.themes)) {
   if (-not $t.year) { $warns.Add("monthly spotlight '$($t.title)' has no year (it will count as the year the library was last updated)") } elseif ("$($t.year)" -notmatch '^\d{4}$') { $errors.Add("monthly spotlight '$($t.title)': year must look like 2026") }
   $slot = "$($t.year)-$($t.month)"; if ($themeSlots.ContainsKey($slot)) { $warns.Add("two monthly spotlights share $slot") } else { $themeSlots[$slot] = 1 }
   $tm = @(ThemeMembers $t).Count
-  if ($t.PSObject.Properties.Name -contains 'features') { foreach ($fid in @(L $t.features)) { if (-not (@($lib.features | Where-Object { $_.id -eq $fid }).Count)) { $errors.Add("monthly spotlight '$($t.title)' lists a feature that does not exist: '$fid'") } }; if ($tm -lt 2) { $errors.Add("monthly spotlight '$($t.title)' lists only $tm feature(s) (it needs at least 2 for a pack)") } }
+  # a monthly spotlight holds only what is NEW that month: its features (new that month) and its scenarios (questions that exist because of an update). Either can be empty; with neither it shows Coming soon.
+  if ($t.PSObject.Properties.Name -contains 'features') { foreach ($fid in @(L $t.features)) { if (-not (@($lib.features | Where-Object { $_.id -eq $fid }).Count)) { $errors.Add("monthly spotlight '$($t.title)' lists a feature that does not exist: '$fid'") } } }
   elseif ($t.tag) { if (-not $tm) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") } }
-  else {
-    # no tag: the spotlight holds the features Microsoft released or updated in that month (features have a months list)
-    if ($tm -lt 2) { $errors.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has no tag and only $tm feature(s) with that month in their months list (it needs at least 2 for a pack)") }
-    elseif ($tm -lt 3) { $warns.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has only $tm features (3 or more make a better pack)") }
-  }
+  if (-not $tm -and -not @(L $t.scenarios).Count) { $warns.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has no new features and no scenarios, so it shows Coming soon") }
 }
 
 Write-Host ("   {0} features" -f @($lib.features).Count)
@@ -441,7 +438,7 @@ if (-not (Test-Path $scPath)) {
     Write-Host ("   {0} scenarios across {1} of {2} features (per feature: {3} to {4}, average {5:N1})" -f $scSeen.Count, @($counts | Where-Object { $_ -gt 0 }).Count, $counts.Count, $cm.Minimum, $cm.Maximum, $cm.Average)
 
     # packs and monthly spotlights hold a Feature Hunt puzzle for each feature, one Scenario Match question for each (its first scenario) and the Prompt Pick questions about it,
-    # unless the pack lists its own "scenarios" (ids from either file; [] means Feature Hunt puzzles only)
+    # plus the questions the pack lists in its own "scenarios" (ids from either file): for a monthly spotlight, the ones that exist because of that month's updates
     Write-Host '   what each pack and monthly spotlight holds:'
     $rows = @()
     foreach ($tDef in @(L $lib.themes)) { $rows += , @("spotlight $($tDef.id)", $tDef, @(ThemeMembers $tDef)) }
@@ -449,16 +446,14 @@ if (-not (Test-Path $scPath)) {
       $rowLabel = $row[0]; $rowDef = $row[1]
       $memberIds = @(@($row[2]) | ForEach-Object { if ($_.id) { "$($_.id)" } else { Slug $_.name } })
       $ownList = $rowDef.PSObject.Properties['scenarios']
-      $nm = 0; $np = 0
+      $nm = @($memberIds | Where-Object { $perFeature.ContainsKey("$_") }).Count
+      $np = @(@(L $pl.scenarios) | Where-Object { $_.feature -and ($memberIds -contains "$($_.feature)") }).Count
       if ($ownList) {
         foreach ($sid in @(L $ownList.Value)) {
           if ($scSeen.ContainsKey("$sid")) { $nm++ } elseif ($plIds.ContainsKey("$sid")) { $np++ } else { $scErrors.Add("${rowLabel}: scenarios lists '$sid', which is not in scenarios.json or prompts.json") }
         }
-      } else {
-        $nm = @($memberIds | Where-Object { $perFeature.ContainsKey("$_") }).Count
-        $np = @(@(L $pl.scenarios) | Where-Object { $_.feature -and ($memberIds -contains "$($_.feature)") }).Count
       }
-      Write-Host ("   {0,-36} {1,3} Feature Hunt + {2,3} Scenario Match + {3,3} Prompt Pick{4}" -f $rowLabel, $memberIds.Count, $nm, $np, $(if ($ownList) { ' (its own list)' } else { '' }))
+      Write-Host ("   {0,-36} {1,3} Feature Hunt + {2,3} Scenario Match + {3,3} Prompt Pick{4}" -f $rowLabel, $memberIds.Count, $nm, $np, $(if ($ownList) { ' (with its update questions)' } else { '' }))
     }
     $scMin = ($scRaw | ConvertFrom-Json | ConvertTo-Json -Depth 20 -Compress)
   }

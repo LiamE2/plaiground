@@ -146,12 +146,13 @@
       ['Ask Copilot to post a summary to the channel every Friday on its own, so that nobody has to ask it again.', 0]
     ], ['copilot-in-teams-chats-channels']),
     W('e-create', 1, 'create', 'You need a simple poster for a team event, and you have no design skills.', 'copilot-create', [['copilot-in-powerpoint', 0.5], ['copilot-in-whiteboard', 0], ['copilot-in-forms', 0]]),
-    Q('e-coach', 1, 'apps', 'You\u2019re about to send a firm email to a customer who is already frustrated. What can Copilot in Outlook do before you hit send?', [
-      ['Review your draft and suggest changes to tone and clarity, which you can apply one by one or all at once.', 1],
-      ['Rewrite your draft in a calmer tone if you ask, and then you compare its version with your own.', 0.5],
-      ['Check the customer\u2019s history of complaints and warn you if the email could make the situation any worse for you.', 0],
-            ['Hold the email until your manager has approved the wording, then send it for you automatically once they have approved.', 0]
-    ], ['outlook-coaching-by-copilot']),
+    M('e-coach', 1, 'apps', 'You\u2019re about to send a firm email to a customer who is already frustrated. What can Copilot in Outlook do for you before you hit send?', [
+      ['Review your draft and suggest changes to tone and clarity, which you can apply one by one or all at once', true],
+      ['Rewrite your draft in a calmer tone when you ask it to, so you can compare its version with your own', true],
+      ['Summarise a long email thread, so you are sure what the customer has already said before you reply', true],
+      ['Hold the email until your manager has approved the wording, then send it for you once they have', false],
+      ['Send the email at the moment the customer is most likely to be calm, by working out their mood from past replies', false]
+    ], ['outlook-coaching-by-copilot', 'outlook-summary-by-copilot']),
     Q('e-priority', 1, 'apps', 'Your inbox has 150 unread messages and only a few of them matter. How does Prioritize My Inbox decide what\u2019s important?', [
       ['From the topics, keywords and people you tell Copilot matter, marking new mail high, normal or low.', 1],
             ['From how quickly you usually reply to each sender and how often you open their messages, with nothing to set up.', 0],
@@ -164,7 +165,7 @@
             ['Copilot refuses every labelled file, so you have to remove the label first before it can help you with the file at all.', 0],
             ['Copilot can use the file if you have access, but you\u2019ll need to add the label to the new draft yourself afterwards.', 0.5]
     ], ['copilot-in-word']),
-    W('e-compare', 1, 'choose', 'You have three supplier quotes saved in OneDrive and want a quick comparison of the prices and terms.', 'copilot-in-onedrive', [['copilot-chat', 0.5], ['copilot-in-forms', 0], ['copilot-in-whiteboard', 0]]),
+    W('e-compare', 1, 'choose', 'You have three supplier quotes saved in OneDrive and want a quick comparison of the prices and terms.', 'copilot-in-onedrive', [['copilot-chat', 1], ['copilot-in-forms', 0], ['copilot-in-whiteboard', 0]]),
     Q('e-onenote', 1, 'apps', 'You want Copilot in OneNote to turn one section of your workshop notes into action items, not the whole notebook. What do you do?', [
       ['Open that section or page, or select the text, so that Copilot works on just what you point it at.', 1],
       ['Ask Copilot to turn the notebook into action items and tell it to ignore anything that isn\u2019t about the workshop.', 0.5],

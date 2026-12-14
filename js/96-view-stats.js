@@ -25,7 +25,8 @@
   const dayLabel = (k, st, r, today) => {
     const d = FD.u.fmtDateLong(k);
     if (st === 'off') return `${d}: weekend, no challenge`;
-    if (st === 'won') return r.kind === 'prompt' ? `${d}: solved, the strongest prompt first` : `${d}: solved in ${FD.u.plural(r.hints, r.kind && r.kind !== 'hunt' ? 'pick' : 'hint')}`;
+    if (st === 'paused') return `${d}: streak paused`;
+    if (st === 'won') return r.kind === 'prompt' ? `${d}: solved, the strongest prompt first` : `${d}: solved in ${r.kind && r.kind !== 'hunt' ? FD.u.plural(r.hints, 'guess', 'guesses') : FD.u.plural(r.hints, 'hint')}`;
     if (st === 'tried') return `${d}: tried, not solved. Your streak carried on`;
     if (r && r.expired) return `${d}: started but not finished`;
     return k === today ? `${d}: today, not played yet` : k > today ? `${d}: still to come` : `${d}: not played`;
@@ -37,8 +38,8 @@
     for (let n = 1; n <= count; n++) {
       const k = `${m}-${FD.u.pad2(n)}`, r = p.daily.results[k];
       if (!r && k < FD.config.dailyEpoch) { out.push(html`<li class="blank" aria-hidden="true"></li>`); continue; } /* before the first challenge there is nothing to show */
-      const st = FD.u.isWeekend(k) ? 'off' : r ? (r.won ? 'won' : r.expired ? 'none' : 'tried') : 'none', past = k < today, label = dayLabel(k, st, r, today);
-      out.push(html`<li class="day ${st}${k === today ? ' today' : ''}${past ? ' past' : ''}" title="${label}"><span class="sr-only">${label}</span><span class="day-n" aria-hidden="true">${n}</span>${past ? html`<svg class="day-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line x1="5" y1="90" x2="95" y2="10"></line></svg>` : ''}</li>`);
+      const st = FD.u.isWeekend(k) ? 'off' : r ? (r.won ? 'won' : r.expired ? 'none' : 'tried') : FD.store.isPaused(k, p) ? 'paused' : 'none', past = k < today && st !== 'paused', label = dayLabel(k, st, r, today);
+      out.push(html`<li class="day ${st}${k === today ? ' today' : ''}${past ? ' past' : ''}" title="${label}"><span class="sr-only">${label}</span><span class="day-n" aria-hidden="true">${n}</span>${st === 'paused' ? html`<span class="day-ic" aria-hidden="true">${FD.icon('snow', { size: 12 })}</span>` : ''}${past ? html`<svg class="day-slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line x1="5" y1="90" x2="95" y2="10"></line></svg>` : ''}</li>`);
     }
     return out;
   };

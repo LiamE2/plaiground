@@ -109,7 +109,7 @@
       const unlocked = [lvl.pathway, lvl.shape, lvl.first].filter(Boolean).length;
       const row = (open, at, label, verb, body) => html`<li class="x-row ${open ? 'is-open' : 'is-locked'} ${open && isNew && !game.over && n === at ? 'is-new' : ''}">
         <span class="x-label">${FD.icon(open ? 'check' : 'lock', { size: 16 })}${label}${open && isNew && !game.over && n === at ? html`<span class="x-new">New!</span>` : ''}</span>
-        ${open ? body : html`<small class="x-lock">${label} ${verb} at hint ${at}</small>`}</li>`;
+        ${open ? body : html`<div class="x-lockrow"><small class="x-lock">${label} ${verb} at hint ${at}</small><span class="x-togo">${at - n === 1 ? 'Next hint' : `${at - n} hints to go`}</span></div>`}</li>`;
       return html`<h2 class="mini-h extras-h" id="extras-h">${FD.icon('sparkle', { size: 18 })}Pip\u2019s Hints <span class="x-count">${unlocked} of 3 unlocked</span></h2>
         <ul class="extras-list">
           ${row(lvl.pathway, 3, 'Learning pathway', 'unlocks', ui.pathChip(f.pathway))}

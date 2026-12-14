@@ -271,8 +271,8 @@
         const h = $('#pk-reveal-h', host);
         if (h && !noFocus && !spec.noFocus) {
           h.focus({ preventScroll: true });
-          const r = h.getBoundingClientRect();
-          if (fresh && (r.top < 70 || r.bottom > window.innerHeight)) h.scrollIntoView({ block: 'center', behavior: reduce() ? 'auto' : 'smooth' });
+          /* a fresh answer scrolls back up to the points and the heading, so the result is the first thing seen (the cards have slid into place further down the page) */
+          if (fresh) head.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' });
         }
       };
       rev = { force() { timers.forEach(clearTimeout); doHead(); doMarks(); doFoot(); doDone(); }, cancel() { timers.forEach(clearTimeout); } };

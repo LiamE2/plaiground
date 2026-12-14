@@ -2,7 +2,7 @@
    A game is a few rounds (the player chooses 1 to 10 on the setup screen). Free Play deals one puzzle a round from the game modes that are ticked (Feature Hunt, Scenario Match,
    Prompt Pick); Feature Hunt deals Feature Hunt puzzles only. Every puzzle counts the moment it is answered (its points are XP, and it joins the stats and the Feature Library),
    and the game is saved as it goes, so leaving never loses it. A rank-up is held until the game is over or you leave it.
-   A game of one round is just a puzzle: it ends with the full answer and Play again. A longer game moves on with Next round and ends on a results page.
+   A game of one round is still a game: it ends with the full answer and See my results, and every longer game moves on with Next round and ends on the same results page.
    The setup screens live in 94-view-modes.js; this file runs the game itself and shows its results. */
 (function () {
   'use strict';
@@ -52,7 +52,7 @@
   }
   /* what is on screen is saved with the game: a Feature Hunt puzzle (its hints and guesses), or a question (which one, in what order, and any weaker picks so far; a Prompt Pick question keeps the order on screen in `live`) */
   function persist() {
-    const r = eng.run; if (!r || r.over) return;
+    const r = eng.run; if (!r) return;
     r.savedAt = Date.now();
     if (eng.ctl && !eng.ctl.game.over) r.game = eng.ctl.game.serialize();
     if (eng.qctl && !eng.qctl.state.done) r.q = { kind: eng.qctl.kind, id: eng.qctl.scn.id, order: eng.qctl.state.order.slice(), wrong: eng.qctl.state.wrong.slice(), live: eng.qctl.kind === 'prompt' ? eng.qctl.state.live.slice() : undefined };
@@ -72,7 +72,7 @@
     unhook();
     /* hiding the page or closing the app pauses the puzzle's clock, and the game is saved as it was */
     eng.unhook = FD.play.track({ suspend: () => { if (eng.ctl) eng.ctl.suspend(); persist(); }, wake: () => { if (eng.ctl) eng.ctl.wake(); persist(); } });
-    ui.holdRankUp(eng.run.total > 1);
+    ui.holdRankUp(true); /* a rank-up waits for the results (the same as Scenario Match and Prompt Pick) */
     show();
   }
   function start(mode, total, filters) {
@@ -129,18 +129,16 @@
   function roundDone(item) {
     const r = eng.run;
     r.items.push(item); r.done = true; r.game = null; r.q = null;
-    if (r.total === 1) { r.over = true; FD.store.clearActive(MODES[r.mode].key); } else persist(); /* a single puzzle that is answered is over: nothing is left to resume */
+    persist();
     updateMeter();
   }
   const endActions = () => {
-    const r = eng.run, M = MODES[r.mode];
+    const r = eng.run;
     /* the About button for the feature is added after these, the same ending a Scenario Match or Prompt Pick question has */
-    if (r.total === 1) return [{ label: 'Play again', action: 'rounds-again', icon: M.icon, cls: 'btn-primary' }, { label: 'Change settings', action: 'rounds-setup', icon: 'sliders' }];
     return [{ label: last(r) ? 'See my results' : 'Next round', action: 'rounds-next', icon: 'right', after: true, cls: 'btn-primary' }];
   };
   const questionButtons = () => {
-    const r = eng.run, M = MODES[r.mode];
-    if (r.total === 1) return html`<button class="btn btn-primary" type="button" data-action="rounds-again" id="pl-next">${FD.icon(M.icon, { size: 18 })}Play again</button><button class="btn btn-ghost" type="button" data-action="rounds-setup">${FD.icon('sliders', { size: 18 })}Change settings</button>`;
+    const r = eng.run;
     return html`<button class="btn btn-primary" type="button" data-action="rounds-next" id="pl-next">${last(r) ? 'See my results' : 'Next round'} ${FD.icon('right', { size: 18 })}</button>`;
   };
 
@@ -208,27 +206,21 @@
     const xp = items.reduce((a, it) => a + (it.xp || 0), 0), n = items.length;
     FD.fx.play('win'); if (out.solved) FD.fx.confetti({ count: out.solved === n ? 220 : 120 });
     ui.celebrate(out);
-    const [title, lede] = out.solved === n ? ['Clean sweep!', `You solved all ${plural(n, 'puzzle')}.`]
+    const [title, lede] = n === 1 ? (out.solved ? ['Nicely done!', 'You solved it.'] : ['Good effort!', 'No solve this time, but you met a new feature.'])
+      : out.solved === n ? ['Clean sweep!', `You solved all ${plural(n, 'puzzle')}.`]
       : out.solved / n >= 0.6 ? ['Nicely done!', `You solved ${out.solved} of ${n}.`]
         : ['Good effort!', out.solved ? `You solved ${out.solved} of ${n}.` : 'No solves this time, but you met a few new features.'];
     const missed = items.filter((it) => !it.won).length;
     const p = FD.store.profile(), rk = FD.scoring.rank(p.xp);
     const kinds = FD.puzzles.KINDS.filter((k) => items.some((it) => it.kind === k && it.won));
-    const rows = items.map((it) => ({ f: FD.lib.byId[it.fid || it.id], it })).filter((x) => x.f);
-    eng.main.innerHTML = flat(html`<div class="container hub"><section class="speed-summary rounds-summary card" aria-labelledby="ss-h">
+    eng.main.innerHTML = flat(html`<div class="container hub"><section class="speed-summary rounds-summary card pl-summary" aria-labelledby="ss-h">
       <div class="ss-top">${FD.pip(out.solved ? 'cheer' : 'hello', { size: 130 })}<div><p class="eyebrow">${[M.name + ' complete', plural(n, 'round')].join(' \u00B7 ')}</p><h1 id="ss-h">${title}</h1>
         <p class="lede">${lede}${missed ? ` The ${missed === 1 ? 'one' : 'ones'} you missed ${missed === 1 ? 'is' : 'are'} waiting in Brush Up.` : ''}</p></div></div>
       <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.solved}/${n}</strong><span>solved</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${p.roundsBest || 0}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
       <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
       ${r.mode === 'free' && kinds.length > 1 ? html`<div class="chips ss-kinds" role="list" aria-label="Solved in each game mode">${kinds.map((k) => { const m = FD.puzzles.META[k]; return html`<span class="chip c-${m.color}" role="listitem">${FD.icon(m.icon, { size: 14 })}${m.name}: ${items.filter((it) => it.kind === k && it.won).length} solved</span>`; })}</div>` : ''}
       ${FD.quizUI.reviewSection(items)}
-      <section class="met" aria-labelledby="met-h">
-        <h2 id="met-h">Puzzles you played</h2>
-        <p class="met-help">${FD.icon('info', { size: 18 })}Tap any puzzle below to see everything about its feature: Know it, Use it and Prompt it.</p>
-        <ul class="met-grid">${rows.map(({ f, it }) => { const cat = FD.data.pathMeta(f.pathway); return html`<li><button class="met-card c-${cat.color} ${it.won ? 'is-won' : 'is-missed'}" type="button" data-action="met-open" data-id="${f.id}">
-          <span class="met-ic" aria-hidden="true">${FD.icon(cat.icon || 'sparkle', { size: 24 })}</span>
-          <span class="met-body"><span class="met-name">${f.name}</span><span class="met-meta">${ui.kindChip(it.kind)}</span></span>
-          <span class="met-go">Learn more${FD.icon('right', { size: 18 })}</span></button></li>`; })}</ul></section>
+      ${FD.quizUI.recapSection(items, { kindChip: r.mode === 'free', title: r.mode === 'hunt' ? 'The features worth remembering' : 'Worth remembering', help: 'Here\u2019s what each puzzle was about and how it helps. Select About to learn more in the Feature Library.' })}
       <div class="btn-row"><button class="btn btn-primary" type="button" data-action="rounds-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="rounds-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a></div>
     </section></div>`);
     ui.scrollTop(); const h = $('#ss-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }

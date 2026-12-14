@@ -51,20 +51,28 @@
   /* ---------- your learning pathway: the journey, the Knowledge Check-in that found it, and how it has moved ---------- */
   const when = (t) => { try { return new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const whenShort = (t, withYear) => { try { return new Date(t).toLocaleDateString('en-AU', withYear ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
-  /* The journey is a progress bar through the stages, filled up to where the player is. The optional Governance & Security pathway (switched on by the player's access to the Admin Centres) is not on it: it sits to the
+  /* The journey is a real progress bar through the stages: reaching a stage (the Knowledge Check-in placed the player on it) means starting its content, and the bar then fills across that stage as its puzzles are done (30% of the way
+     to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage has one too, running to a finish mark. The optional Governance & Security pathway (switched on by the player's access to the Admin Centres) is not on it: it sits to the
      right, past a gap and a vertical line, with a bar of its own that fills with how they did on its questions in the last Knowledge Check-in. */
   function journeyHtml() {
     const p = FD.store.profile(), stages = FD.lib.stages, taken = FD.pathway.taken(), cur = FD.pathway.stage(), a = p.assessment, now = FD.pathway.meta();
-    const last = Math.max(1, stages.length - 1), fill = taken ? (cur / last) * 100 : 0;
+    const n = stages.length, pct = taken ? FD.pathway.progress() : 0, pctText = Math.round(pct * 100), fill = taken && n ? ((cur + pct) / n) * 100 : 0, all = taken && n > 0 && cur >= n - 1 && pct >= 1;
     const steps = stages.map((pw, i) => {
       const state = !taken ? 'todo' : i < cur ? 'passed' : i === cur ? 'now' : 'todo';
       return html`<li class="jr-step is-${state} c-${pw.color}"${FD.u.attrs({ 'aria-current': state === 'now' ? 'step' : '' })}>
         ${state === 'now' ? html`<span class="jr-here" aria-hidden="true">You are here</span>` : ''}
         <span class="jr-node" aria-hidden="true">${FD.icon(state === 'passed' ? 'check' : pw.icon, { size: 18 })}</span>
         <span class="jr-name">${pw.name}</span>
-        <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? 'You are here.' : 'Still ahead.'}</span>
+        ${state === 'now' ? html`<span class="jr-pct" aria-hidden="true">${pctText}% through</span>` : ''}
+        <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? `You are here, ${pctText}% of the way through it.` : 'Still ahead.'}</span>
       </li>`;
     });
+    /* the end of the bar: the last stage has a stretch of bar after it too, and it ends here */
+    steps.push(html`<li class="jr-step jr-end is-${all ? 'passed' : 'todo'} c-green">
+        <span class="jr-node" aria-hidden="true">${FD.icon(all ? 'check' : 'flag', { size: 18 })}</span>
+        <span class="jr-name">All pathways done</span>
+        <span class="sr-only">${all ? 'Finished.' : 'Still ahead.'}</span>
+      </li>`);
     const hist = Array.isArray(p.assessHistory) ? p.assessHistory : [];
     const it = FD.lib.pathById.it, lvl = FD.pathway.itLevel(), lvlName = lvl ? FD.pathway.itLevels[lvl - 1] : 'Not checked yet';
     /* Governance & Security looks like one more stage (a circle with its icon on a bar, the name underneath, and the pill above) but on a bar of its own, after a gap and a line: the bar fills with the level */
@@ -83,13 +91,13 @@
         <div class="jr-intro">
           <h2 id="jr-h">Your learning pathway</h2>
           ${taken
-            ? html`<p>You\u2019re on <strong>${now.name}</strong>. ${now.blurb}.</p>`
+            ? html`<p>You\u2019re on <strong>${now.name}</strong>, ${pctText}% of the way ${cur < n - 1 ? html`to <strong>${stages[cur + 1].name}</strong>` : 'through the last pathway'}. ${now.blurb}.</p>`
             : html`<p>Take a Knowledge Check-in to find your place on the learning pathway. It\u2019s a short set of questions, and it tailors your puzzles and packs to you. Until then, everything starts at the beginning.</p>`}
         </div>
         <div class="jr-go"><a class="btn ${taken ? 'btn-ghost' : 'btn-primary'}" href="#/knowledge">${FD.icon('target', { size: 20 })}${taken ? 'Do a Knowledge Check-in' : 'Take your first Knowledge Check-in'}</a></div>
       </div>
       <div class="jr-prog">
-        <ol class="jr-track" style="--n:${stages.length};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>
+        <ol class="jr-track" style="--n:${stages.length + 1};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>
         ${itBox}
       </div>
       ${hist.length ? html`<div class="jr-tl"><button class="btn btn-ghost btn-sm" type="button" id="jr-tl-btn" aria-expanded="false" aria-controls="jr-tl-panel">${FD.icon('up', { size: 16 })}<span class="jr-tl-label">Show my timeline</span></button>
@@ -138,7 +146,7 @@
       const states = Object.fromEntries(lib.features.map((x) => [x.id, FD.scoring.bookState(p, x)]));
       const have = lib.features.filter((x) => states[x.id] === 'collected' || states[x.id] === 'mastered').length;
       const master = FD.badges.masterStatus(p, lib);
-      const hidden = FD.access.hiddenCount(), offPaths = FD.access.hiddenPathways(); /* what the player said they cannot use: a learning pathway with nothing left in it stays on the list, greyed */
+      const offPaths = FD.access.hiddenPathways(); /* what the player said they cannot use: a learning pathway with nothing left in it stays on the list, greyed */
       const f = { q: '', path: 'all', status: 'all', page: 1 };
       let openPath = '';
 
@@ -153,7 +161,6 @@
           <div class="trk-top"><h2 id="trk-h">Features by learning pathway</h2>
             <button class="btn btn-ghost btn-sm acc-btn" type="button" id="bk-access" data-action="access-open" aria-haspopup="dialog">${FD.icon('sliders', { size: 16 })}What I can use</button></div>
           <p class="muted">Collect a feature with any puzzle, and master it by finishing them all. Select a learning pathway to see your progress across each game mode.</p>
-          ${hidden ? html`<p class="muted acc-hidden" id="bk-hidden">${hidden === 1 ? '1 feature is' : hidden + ' features are'} hidden because you said you can\u2019t use them. <button class="btn btn-link btn-sm" type="button" data-action="access-open">Change what I can use</button></p>` : ''}
           <ul class="master-list" aria-labelledby="trk-h">${master.rows.map((r) => { return html`<li><button class="mtile c-${r.pathway.color} ${r.master ? 'is-master' : ''}" type="button" data-action="trk-open" data-path="${r.pathway.id}" aria-expanded="false" aria-controls="trk-detail"><span class="m-ic" aria-hidden="true">${FD.icon(r.master ? 'crown' : r.pathway.icon || 'sparkle', { size: 20 })}</span><span class="m-name">${r.pathway.name}</span>${ui.nbar(r.have, r.mastered, r.total, r.pathway.color)}<span class="m-nums"><span class="sr-only">${r.have} of ${r.total} features collected, ${r.mastered} of ${r.total} mastered.</span><span aria-hidden="true"><strong>${r.have}/${r.total}</strong> collected<span class="m-sep"></span><strong>${r.mastered}/${r.total}</strong> mastered</span></span></button></li>`; })}
             ${offPaths.map((pw) => html`<li><div class="mtile mtile-off c-${pw.color}"><span class="m-ic" aria-hidden="true">${FD.icon('lock', { size: 20 })}</span><span class="m-name">${pw.name}</span><span class="m-nums">Not available to you</span></div></li>`)}</ul>
           <div class="trk-detail" id="trk-detail" role="region" aria-labelledby="trk-detail-h" hidden></div>

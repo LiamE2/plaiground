@@ -117,7 +117,22 @@
 .book-filters .field.grow { flex: 0 1 19rem; }
 .book-filters .field:not(.grow) .select { width: 15rem; max-width: 100%; }
 .book-filters .field:last-child .select { width: 10.5rem; }
-@media (max-width: 640px) { .book-filters .field.grow { flex: 1 1 100%; } }
+/* on a phone the three filters (search, learning pathway, show) sit side by side, each a little narrower, and the Library's title has its progress circle at the top right, smaller, with the words beside it */
+@media (max-width: 640px) {
+  .book-filters { flex-wrap: nowrap; gap: .45rem; flex: 1 1 100%; }
+  .book-filters .field, .book-filters .field.grow { flex: 1 1 0; min-width: 0; }
+  .book-filters .field:last-child { flex-grow: 1.25; }
+  .book-filters label { font-size: .8rem; }
+  .book-filters .field:not(.grow) .select, .book-filters .field:last-child .select { width: 100%; }
+  .book-filters .select, .book-filters .input { min-height: 44px; padding-left: .65rem; padding-right: 1.5rem; font-size: .84rem; }
+  .book-filters .select { background-position: right .55rem center; background-size: 1rem; }
+  .book-filters .search .input { padding-left: 2rem; padding-right: .5rem; }
+  .book-filters .search > span { left: .6rem; }
+  .book-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .25rem 1rem; }
+  .book-head .book-ring .ring { --sz: 76px !important; }
+  .book-head .book-ring .ring svg { width: 100%; height: 100%; }
+  .book-head .book-ring .ring-label small { font-size: .6rem; }
+}
 .fgrid { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
 /* A feature you have done nothing with is plain white and grey (Not collected). Collected (any puzzle done) takes a wash of
    its category colour. Mastered (every puzzle done) is the Collected card plus gold: a gold border with a soft gold halo and a gold Mastered chip, so it is clear at a
@@ -245,6 +260,8 @@
 .day-n { position: relative; z-index: 1; }
 .day.won { background: var(--green); }
 .day.tried { background: var(--blue-10); box-shadow: inset 0 0 0 2px var(--blue-50); --slash: rgba(18, 19, 75, .45); }
+.day.paused { background: var(--blue-10); box-shadow: inset 0 0 0 2px var(--blue-50); }
+.day-ic { position: absolute; top: 2px; right: 3px; display: inline-flex; line-height: 0; color: var(--navy); }
 .day.off { background: transparent; box-shadow: inset 0 0 0 2px var(--navy-50); color: var(--grey); --slash: var(--navy-50); }
 .day.today { outline: 2px solid var(--navy); outline-offset: 1px; }
 .day-slash { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -414,10 +431,16 @@
 /* a heading with one of these beside it is centred on it, not sat on its bottom edge: the first heading on the Packs screen then starts no further below the mode selector than it needs to */
 .section-head:has(.yr) { align-items: center; }
 /* See Microsoft Updates sits to the left of the year selector and is as tall as it */
-.pk-aside { display: inline-flex; align-items: stretch; gap: .75rem; flex-wrap: wrap; }
-.pk-ms { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: 0 1.25rem; border: 0; border-radius: var(--r-pill); background: var(--blue-10); color: var(--navy); font: 700 .95rem var(--font-head); cursor: pointer; }
+.pk-aside { display: inline-flex; align-items: stretch; gap: .6rem; flex-wrap: wrap; }
+.pk-ms { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: 0 1rem; border: 0; border-radius: var(--r-pill); background: var(--blue-10); color: var(--navy); font: 700 .95rem var(--font-head); cursor: pointer; }
 .pk-ms:hover { background: var(--navy); color: #fff; }
 .pk-ms:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+/* a small (i) button after a section heading, with the bubble that explains it (ui.infoTip) */
+.sh-title { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
+.tip-btn { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--blue-10); color: var(--navy); cursor: help; transition: background .15s, color .15s; }
+.tip-btn:hover, .info-wrap.is-open > .tip-btn { background: var(--navy); color: #fff; }
+.tip-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.section-head:has(.sh-title) { align-items: center; column-gap: .8rem; }
 .yr-n { min-width: 3.6rem; text-align: center; font: 800 1.05rem var(--font-head); font-variant-numeric: tabular-nums; color: var(--navy); }
 .yr-btn, .pk-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--navy); cursor: pointer; }
 .yr-btn:hover, .pk-btn:hover { background: var(--navy); color: #fff; }
@@ -566,11 +589,10 @@
 .pl-chip.is-on { background: var(--c); border-color: var(--c); color: var(--c-ink); }
 .pl-chip.is-off { border: 2px dashed var(--navy-50); background: transparent; color: var(--grey); }
 .pl-status { min-height: 1.4rem; margin: 0 0 .5rem; font-weight: 700; color: var(--navy); }
-/* the heading row of an explanation: "Not quite" on the left and the About <feature> pill in the top right (it wraps under the heading on a narrow phone) */
-.pl-fb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; margin: 0 0 .3rem; }
-.pl-fb-top .pl-fb-h { flex: 0 1 auto; margin: 0; }
-/* the pill sits at the right end of the row, level with the heading; it takes the room it needs up to its full width, and only drops under the heading when even a narrow pill (9rem) will not fit beside it */
-.pl-fb-top .pl-about { flex: 1 1 9rem; max-width: max-content; margin-left: auto; }
+/* the heading row of an explanation: "Not quite" or "What this one is for" on the left and a short About pill at the right end of the same line, on a phone too (the feature name is only read out, never written, so the pill never wraps) */
+.pl-fb-top { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; margin: 0 0 .3rem; }
+.pl-fb-top .pl-fb-h { flex: 1 1 auto; min-width: 0; margin: 0; }
+.pl-fb-top .pl-about { flex: none; margin-left: auto; white-space: nowrap; }
 .pl-about { flex: none; display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; margin: 0; padding: .25rem .8rem .25rem .6rem; border: 2px solid var(--navy-10); border-radius: var(--r-pill); background: #fff; color: var(--blue); font: 700 .82rem/1.3 var(--font-head); text-align: left; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
 .pl-about .ic { flex: none; }
 .pl-about > span { min-width: 0; overflow-wrap: anywhere; }
@@ -607,11 +629,47 @@ html[data-theme="dark"][data-contrast="high"] .pl-about { border-color: #fff; }
 .pl-recap-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .pl-learn { margin: 0 0 .5rem; }
 @media (max-width: 560px) {
+  /* Microsoft Updates and the year stay side by side on a phone (the button's words wrap rather than push the year onto its own line) */
+  .pk-aside { flex-wrap: nowrap; width: 100%; }
+  .pk-ms { flex: 1 1 auto; min-width: 0; padding: 0 .8rem; font-size: .88rem; line-height: 1.15; text-align: center; }
+  .yr { flex: none; }
   .pl-fb { padding-left: 1.2rem; }
   .pl-opt { padding: .9rem 1rem; gap: .7rem; }
   .pl-ings { grid-template-columns: minmax(0, 1fr); }
+  /* the notes under a puzzle in a pack (how far through you are, "Brush Up complete") run over several lines on a phone, so they are a softly rounded box and not a pill */
+  .pk-note, .result-notes .note { flex-wrap: nowrap; align-items: flex-start; width: auto; border-radius: var(--r-md); }
+  .pk-note > span, .result-notes .note > span { min-width: 0; }
+  .pk-note > .ic, .result-notes .note > .ic { flex: none; margin-top: .1rem; }
 }
 
+/* ---------- the read-up page that starts a monthly spotlight (js/98-view-packs.js readUp) ---------- */
+.pk-read .rd-card, .pk-read .rd-go { margin: 0 0 1.25rem; }
+.rd-card h2, .rd-go h2 { display: flex; align-items: center; gap: .55rem; margin: 0 0 1rem; font-size: 1.35rem; }
+.rd-card h2 .ic { flex: none; color: var(--blue-t, var(--blue)); }
+.rd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.rd-item { display: grid; gap: .2rem; padding: .85rem 1.1rem; border-radius: var(--r-md); background: var(--purple-10); }
+.rd-item strong { font: 700 1.02rem var(--font-head); }
+.rd-feat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; padding: 1rem 1.2rem; border: 2px solid var(--c-mid); border-radius: var(--r-lg); background: var(--c-tint); }
+.rd-feat-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
+.rd-feat-body h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
+.rd-feat-body p { margin: 0 0 .5rem; }
+.rd-note { margin: 0 0 1.25rem; }
+.rd-go p { margin: 0 0 1rem; }
+@media (max-width: 560px) { .rd-feat { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- pausing the Daily streak (the Your profile page) ---------- */
+.pause-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem 1.25rem; margin: 1.25rem 0; border-left: 6px solid var(--blue); }
+.pause-card.is-active { border-left-color: var(--navy); }
+.pause-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--blue-10); color: var(--navy); }
+.pause-body h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.pause-body p { margin: 0; max-width: 64ch; }
+.pause-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.dlg-pause .field { margin: 0 0 1rem; }
+.dlg-pause .btn-row { margin-top: .5rem; }
+@media (max-width: 760px) {
+  .pause-card { grid-template-columns: auto minmax(0, 1fr); }
+  .pause-actions { grid-column: 1 / -1; justify-content: stretch; }
+  .pause-actions .btn { flex: 1 1 auto; }
+}
 /* ---------- Microsoft account ---------- */
 .acct-who { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; }
 .acct-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }

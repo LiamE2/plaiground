@@ -21,7 +21,7 @@
   const newProfile = (name, color) => ({
     id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', access: null, checkin: dateKey().slice(0, 7),
     stats: { played: 0, won: 0, lost: 0, totalScore: 0, bestScore: 0, hist: [0, 0, 0, 0, 0], fails: 0, totalTimeMs: 0, fastestMs: null },
-    daily: { streak: 0, max: 0, last: null, results: {} },
+    daily: { streak: 0, max: 0, last: null, results: {}, pause: null, cool: '' },
     collection: {}, badges: {}, active: {}, counters: {}, packs: {}, history: [], roundsBest: 0, prompts: newQuizStats(), match: newQuizStats()
   });
 
@@ -110,6 +110,9 @@
     if (!Array.isArray(p.stats.hist) || p.stats.hist.length !== 5) p.stats.hist = [0, 0, 0, 0, 0];
     p.daily = Object.assign(d.daily, p.daily && typeof p.daily === 'object' ? p.daily : {});
     p.daily.results = p.daily.results && typeof p.daily.results === 'object' ? p.daily.results : {};
+    /* a streak pause ({ start, end }: the first and last day it covers) and the last day of the cooling off after one (a new pause cannot start before the day after it) */
+    p.daily.pause = pauseOf(p) ? { start: p.daily.pause.start, end: p.daily.pause.end } : null;
+    p.daily.cool = keyOkD(p.daily.cool) ? p.daily.cool : '';
     ['collection', 'badges', 'active', 'counters', 'packs'].forEach((k) => { p[k] = p[k] && typeof p[k] === 'object' && !Array.isArray(p[k]) ? p[k] : {}; });
     Object.keys(p.packs).forEach((k) => {
       const e = p.packs[k];
@@ -238,15 +241,78 @@
   function setActive(key, data) { profile().active[key] = data; save(); }
   function clearActive(key) { delete profile().active[key]; save(); }
 
-  /* ---------- streaks: trying a Daily Challenge keeps the streak (solved or not). A weekday with no Daily, or a Daily that ran out of time (expired), ends it. Saturdays and Sundays have no challenge, so they neither extend nor break a streak ---------- */
+  /* ---------- streaks: trying a Daily Challenge keeps the streak (solved or not). A weekday with no Daily, or a Daily that ran out of time (expired), ends it. Saturdays and Sundays have no challenge, so they neither extend nor break a streak.
+     A pause (for a holiday or leave) covers the weekdays the player chose: those days neither break the streak nor add to it. ---------- */
+  function keyOkD(k) { return typeof k === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(k); }
+  /* the pause the player has set: { start, end } (the first and the last day it covers), or null */
+  function pauseOf(p = profile()) { const z = p.daily && p.daily.pause; return z && keyOkD(z.start) && keyOkD(z.end) && z.start <= z.end ? z : null; }
+  const isPaused = (key, p = profile()) => { const z = pauseOf(p); return !!z && key >= z.start && key <= z.end; };
+  /* every weekday after `last`, up to and including `through`, was a day the player paused (so a streak that last played on `last` is still alive at `through`) */
+  const covered = (p, last, through) => { for (let w = through; w > last; w = prevWeekday(w)) { if (!isPaused(w, p)) return false; } return true; };
+  const streakHolds = (p, last, through) => { const l = lastWeekday(last); return l <= through && covered(p, l, through); };
   function dailyStreak(p = profile(), today = dateKey()) {
     const d = p.daily;
     if (!d.last) return 0;
-    const last = lastWeekday(d.last);
-    const alive = isWeekend(today) ? last === lastWeekday(today) : last === today || last === prevWeekday(today);
+    const alive = d.last === today || streakHolds(p, d.last, isWeekend(today) ? lastWeekday(today) : prevWeekday(today));
     return alive ? d.streak : 0;
   }
   const dailyResult = (key, p = profile()) => p.daily.results[key] || null;
+
+  /* ---------- pausing the streak (a holiday, leave) ----------
+     A pause is chosen for a run of dates (`start` and `end`, both included); only one is set at a time. Once a pause has started and then finished, or been stopped, a week of cooling off follows: a new pause cannot start until the day after it.
+     Cancelling a pause before it starts costs nothing (no cooling off); stopping one that has started begins the cooling off from that day; extending one that is running pushes the cooling off back with it. */
+  const COOL_DAYS = 7;
+  /* where the pause is: 'none', 'scheduled' (it has not started), 'active' (today is one of its days) or 'cooling' (it is over, and a new one cannot start yet). start and end are its days (or ''), coolEnd the last day of the cooling off
+     (or ''), and canStart the first day a new pause may start (today, or the day after the cooling off). */
+  function pauseState(p = profile(), today = dateKey()) {
+    const z = pauseOf(p), { addDays } = FD.u;
+    let cool = keyOkD(p.daily.cool) ? p.daily.cool : '';
+    if (z && z.start <= today) { const e = addDays(z.end, COOL_DAYS); if (e > cool) cool = e; }
+    const kind = z && today < z.start ? 'scheduled' : z && today <= z.end ? 'active' : cool && cool >= today ? 'cooling' : 'none';
+    return { kind, start: z ? z.start : '', end: z ? z.end : '', coolEnd: cool, canStart: cool && cool >= today ? addDays(cool, 1) : today };
+  }
+  const PAUSE_MAX_DAYS = 365;
+  /* set a pause: { ok: true } or { error } ('dates': not two days in order, 'past': it starts before today, 'busy': one is already set, 'cool': it starts in the cooling off (canStart says when it can), 'long': more than a year) */
+  function pauseStreak(start, end, today = dateKey()) {
+    const p = profile(), st = pauseState(p, today), { addDays } = FD.u;
+    if (!keyOkD(start) || !keyOkD(end) || end < start) return { error: 'dates' };
+    if (start < today) return { error: 'past' };
+    if (st.kind === 'scheduled' || st.kind === 'active') return { error: 'busy' };
+    if (start < st.canStart) return { error: 'cool', canStart: st.canStart };
+    if (end > addDays(start, PAUSE_MAX_DAYS)) return { error: 'long' };
+    p.daily.cool = st.coolEnd; /* the cooling off of the pause that was set before is kept, even if this new one is cancelled */
+    p.daily.pause = { start, end };
+    changed();
+    return { ok: true };
+  }
+  /* a pause that has not started can be cancelled at any time, with no cooling off */
+  function cancelPause(today = dateKey()) {
+    const p = profile();
+    if (pauseState(p, today).kind !== 'scheduled') return { error: 'none' };
+    p.daily.pause = null;
+    changed();
+    return { ok: true };
+  }
+  /* a pause that is running can be stopped: today is not paused any more, and the cooling off starts today */
+  function stopPause(today = dateKey()) {
+    const p = profile(), st = pauseState(p, today), { addDays } = FD.u;
+    if (st.kind !== 'active') return { error: 'none' };
+    const yesterday = addDays(today, -1), cool = addDays(today, COOL_DAYS - 1);
+    if (yesterday >= p.daily.pause.start) p.daily.pause.end = yesterday; else p.daily.pause = null;
+    if (!keyOkD(p.daily.cool) || cool > p.daily.cool) p.daily.cool = cool;
+    changed();
+    return { ok: true };
+  }
+  /* a pause that is running can be made longer (a later last day), and the cooling off moves back with it */
+  function extendPause(end, today = dateKey()) {
+    const p = profile(), st = pauseState(p, today);
+    if (st.kind !== 'active') return { error: 'none' };
+    if (!keyOkD(end) || end <= st.end) return { error: 'dates' };
+    if (end > FD.u.addDays(st.start, PAUSE_MAX_DAYS)) return { error: 'long' };
+    p.daily.pause.end = end;
+    changed();
+    return { ok: true };
+  }
 
   /* ---------- the big one: record a finished game ---------- */
   function recordGame(r) {
@@ -282,7 +348,7 @@
     /* daily bookkeeping */
     if (r.mode === 'daily' && r.dateKey) {
       const d = p.daily;
-      const continues = !!d.last && lastWeekday(d.last) === prevWeekday(r.dateKey);
+      const continues = !!d.last && streakHolds(p, d.last, prevWeekday(r.dateKey));
       d.results[r.dateKey] = { id: f.id, won: !!r.won, hints: r.hintsUsed, score: out.breakdown ? out.breakdown.total : 0, timeMs: r.timeMs, expired: !!r.expired };
       if (!r.expired) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); }
       else d.streak = 0;
@@ -323,7 +389,7 @@
     Object.keys(p.active).filter((k) => k.startsWith('daily:') && k.slice(6) < today).sort().forEach((k) => {
       const date = k.slice(6), saved = p.active[k];
       delete p.active[k];
-      if (isWeekend(date) || p.daily.results[date]) return;
+      if (isWeekend(date) || p.daily.results[date] || isPaused(date, p)) return; /* a day the player paused is not a missed one */
       if (saved && (saved.kind === 'match' || saved.kind === 'prompt')) {
         const scn = FD.quiz(saved.kind).byId[saved.id], qf = scn && FD.lib.byId[scn.feature];
         if (qf) { recordDailyQuiz(saved.kind, { scn, feature: qf, tries: FD.quiz(saved.kind).maxTries(), timeMs: 0, dateKey: date, won: false, expired: true }); done.push(date); }
@@ -502,7 +568,7 @@
     }
     out.review = markSeen(p, s, r.scn.id, won, pk ? exact : won && r.tries === 1);
     p.counters.played_daily = (p.counters.played_daily || 0) + 1;
-    const continues = !!d.last && lastWeekday(d.last) === prevWeekday(r.dateKey);
+    const continues = !!d.last && streakHolds(p, d.last, prevWeekday(r.dateKey));
     d.results[r.dateKey] = { id: f.id, kind, sid: r.scn.id, won, hints: r.tries, score: out.breakdown ? out.breakdown.total : 0, timeMs: r.timeMs, grid: [], expired: !!r.expired };
     if (pk) Object.assign(d.results[r.dateKey], { points: base, exact, order: Array.isArray(r.order) ? r.order.slice(0, 4).map((x) => Math.max(0, Math.min(3, Math.round(+x) || 0))) : null });
     if (!r.expired) { d.streak = d.last === r.dateKey ? d.streak : (continues ? d.streak + 1 : 1); d.max = Math.max(d.max, d.streak); } else d.streak = 0;
@@ -592,7 +658,7 @@
     get state() { return state; },
     profile, settings, setSetting, applySettings, profiles: () => Object.values(state.profiles),
     updateProfile, recordAssessment, cleanAssessment, checkinDue, checkinHandled, checkinXpDue, resetAll,
-    getActive, setActive, clearActive, dailyStreak, dailyResult, recordGame, expireDailies, bump,
+    getActive, setActive, clearActive, dailyStreak, dailyResult, pauseState, pauseStreak, cancelPause, stopPause, extendPause, isPaused, recordGame, expireDailies, bump,
     packProgress, packMarkDone, packRestart, reviewStart, recordQuizRound, recordQuizGame, recordRoundsGame, recordDailyQuiz,
     account: () => profile().account || null, signIn, signOut, hasProgress, guestProfile,
     exportJSON, importJSON, onboarded, setOnboarded, howtoSeen, setHowtoSeen, changelogSeen, setChangelogSeen, COLORS

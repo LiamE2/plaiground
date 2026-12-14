@@ -36,6 +36,76 @@
 
   const badgeName = (id) => { const b = FD.badges.all(FD.lib).find((x) => x.id === id); return b ? b.name : ''; };
 
+  /* ---------- pausing the Daily streak (a holiday, leave): a card on the profile ----------
+     Choose the dates, and those weekdays neither break the streak nor add to it. A week of cooling off follows a pause. See FD.store.pauseState for the rules. */
+  const dayText = (k) => FD.u.fmtDateLong(k);
+  function pauseCard() {
+    const S = FD.store, st = S.pauseState(), streak = S.dailyStreak();
+    const text = {
+      none: html`Going on holiday or taking leave? Pause your Daily streak for the days you\u2019ll be away, and your${streak ? html` <strong>${streak}-day</strong>` : ''} streak will be waiting when you\u2019re back. Weekends never break a streak, so pause only the weekdays you\u2019ll miss.`,
+      scheduled: html`Your streak will be paused from <strong>${dayText(st.start)}</strong> to <strong>${dayText(st.end)}</strong>. You can cancel it any time before it starts, with no cooling off.`,
+      active: html`Your streak is paused until <strong>${dayText(st.end)}</strong>. Take on the Daily Challenge when you\u2019re back to keep it going. After a pause there\u2019s a week of cooling off before you can pause again.`,
+      cooling: html`Your last pause is over. A week of cooling off follows every pause, so you can pause again from <strong>${dayText(st.canStart)}</strong>.`
+    }[st.kind];
+    const buttons = st.kind === 'scheduled' ? html`<button class="btn btn-ghost" type="button" data-action="pause-cancel" id="pause-cancel">${FD.icon('x', { size: 18 })}Cancel the pause</button>`
+      : st.kind === 'active' ? html`<button class="btn btn-ghost" type="button" data-action="pause-extend" id="pause-extend">${FD.icon('calendar', { size: 18 })}Make it longer</button><button class="btn btn-ghost" type="button" data-action="pause-stop" id="pause-stop">${FD.icon('play', { size: 18 })}Stop the pause</button>`
+        : html`<button class="btn btn-primary" type="button" data-action="pause-open" id="pause-open">${FD.icon('snow', { size: 18 })}Pause my streak</button>`;
+    return html`<section class="card pause-card c-blue is-${st.kind}" id="pause-card" aria-labelledby="pause-h">
+      <span class="pause-ic" aria-hidden="true">${FD.icon('snow', { size: 30 })}</span>
+      <div class="pause-body"><h2 id="pause-h">${st.kind === 'active' ? 'Your streak is paused' : st.kind === 'scheduled' ? 'A pause is set' : 'Pause your streak'}</h2><p id="pause-text">${text}</p></div>
+      <div class="pause-actions">${buttons}</div>
+    </section>`;
+  }
+  const PAUSE_WORDS = {
+    dates: 'Choose a first day and a last day, with the last day on or after the first.',
+    past: 'The first day can\u2019t be before today.',
+    long: 'A pause can last up to a year.',
+    busy: 'You already have a pause set.'
+  };
+  /* the pause dialogs: a form inside, so a mistake is said in the dialog and nothing is lost (the buttons along the bottom only close it) */
+  function pauseDialog(kind) {
+    const S = FD.store, st = S.pauseState(), today = FD.u.dateKey(), { addDays } = FD.u;
+    const extend = kind === 'extend', min = extend ? addDays(st.end, 1) : st.canStart;
+    const d = ui.dialog({
+      title: extend ? 'Make your pause longer' : 'Pause your streak', cls: 'dlg-pause',
+      body: html`<form id="pause-form" novalidate>
+        <p>${extend ? html`Your pause runs until <strong>${dayText(st.end)}</strong>. Choose a later last day, and the week of cooling off moves back with it.`
+          : html`Choose the first and last day you\u2019ll be away. Those weekdays won\u2019t break your streak or add to it. A week of cooling off follows, and you can cancel any time before it starts.`}</p>
+        ${extend ? '' : html`<div class="field"><label for="pause-start">First day away</label><input class="input" id="pause-start" type="date" min="${min}" value="${min}" required></div>`}
+        <div class="field"><label for="pause-end">${extend ? 'New last day' : 'Last day away'}</label><input class="input" id="pause-end" type="date" min="${min}" value="${extend ? min : ''}" required></div>
+        <p class="kt-msg" id="pause-msg" role="alert"></p>
+        <div class="btn-row"><button class="btn btn-primary" type="submit" id="pause-go">${FD.icon(extend ? 'calendar' : 'snow', { size: 18 })}${extend ? 'Make it longer' : 'Pause my streak'}</button></div>
+      </form>`,
+      actions: [{ id: 'cancel', label: 'Cancel' }]
+    });
+    const f = d.querySelector('#pause-form'), msg = d.querySelector('#pause-msg');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const end = f.querySelector('#pause-end').value, start = extend ? '' : f.querySelector('#pause-start').value;
+      const r = extend ? S.extendPause(end, today) : S.pauseStreak(start, end, today);
+      if (r.error) { msg.textContent = r.error === 'cool' ? `You can start a new pause from ${dayText(r.canStart)}: a week of cooling off follows every pause.` : PAUSE_WORDS[r.error] || PAUSE_WORDS.dates; return; }
+      S.saveNow(); d.dismiss();
+      ui.toast(extend ? 'Your pause is longer' : 'Your streak is paused', { icon: 'check' }); announce(extend ? 'Pause made longer' : 'Streak paused');
+      await ui.render(); const b = document.getElementById(extend ? 'pause-extend' : 'pause-cancel'); if (b) b.focus({ preventScroll: true });
+    });
+    const first = f.querySelector('input'); if (first) first.focus();
+    return d;
+  }
+  ui.actions['pause-open'] = () => pauseDialog('new');
+  ui.actions['pause-extend'] = () => pauseDialog('extend');
+  ui.actions['pause-cancel'] = async () => {
+    if (FD.store.cancelPause().error) return;
+    FD.store.saveNow(); ui.toast('Pause cancelled', { icon: 'check' }); announce('Pause cancelled');
+    await ui.render(); const b = document.getElementById('pause-open'); if (b) b.focus({ preventScroll: true });
+  };
+  ui.actions['pause-stop'] = async () => {
+    const again = FD.u.addDays(FD.u.dateKey(), 7);
+    if (!(await ui.confirm('Stop your pause?', `Your streak is live again from today, so take on today\u2019s Daily Challenge to keep it going. A week of cooling off starts today, so you can pause again from ${dayText(again)}.`, 'Stop the pause'))) return;
+    if (FD.store.stopPause().error) return;
+    FD.store.saveNow(); ui.toast('Pause stopped', { icon: 'check' }); announce('Pause stopped');
+    await ui.render(); const b = document.getElementById('pause-open'); if (b) b.focus({ preventScroll: true });
+  };
+
   FD.views.profile = {
     title: 'Your profile',
     render(main) {
@@ -61,6 +131,7 @@
         <header class="stats-head card c-blue pf-banner" id="pf-banner" aria-label="You">${bar(false)}</header>
         ${FD.account.note('You\u2019re playing as a guest. Sign in to put your name on the leaderboard.')}
         ${FD.statsUI.numbers(p)}
+        ${pauseCard()}
         ${FD.statsUI.columns(p)}
         ${FD.statsUI.badges(p)}
       </div>`);

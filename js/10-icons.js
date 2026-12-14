@@ -167,7 +167,7 @@
   }
   FD.pip = pip;
 
-  /* ---------- the name: PLAIGROUND. Written as text it has the AI in italics (FD.nameHtml); where only plain text is possible (the page title, labels, file names) it is FD.name ---------- */
+  /* ---------- the name: PLAIGROUND. Written as text it has the AI extra bold and upright (FD.nameHtml); where only plain text is possible (the page title, labels, file names) it is FD.name ---------- */
   FD.name = 'PLAIGROUND';
   FD.nameHtml = () => html`PL<i class="brand-ai">AI</i>GROUND`;
 

@@ -74,19 +74,26 @@
     const head = state === 'best' ? html`${FD.icon('check', { size: 18 })}${K.headBest}` : state === 'wrong' ? html`${FD.icon('x', { size: 18 })}Not quite` : html`${FD.icon('info', { size: 18 })}${K.headOther}`;
     const f = kind === 'match' ? FD.lib.byId[opt.feature] : null;
     fb.hidden = false;
-    fb.innerHTML = flat(html`<div class="pl-fb-top"><p class="pl-fb-h">${head}</p>${f && !opt.best ? html`<button class="pl-about" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}<span>About ${f.name}</span></button>` : ''}</div><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}`);
+    fb.innerHTML = flat(html`<div class="pl-fb-top"><p class="pl-fb-h">${head}</p>${f && !opt.best ? html`<button class="pl-about" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}<span>About</span><span class="sr-only"> ${f.name}</span></button>` : ''}</div><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}`);
   }
   /* what happened to Brush Up because of this answer: the one note every game mode uses (a Feature Hunt result, the Daily result, Scenario Match, Prompt Pick). "added" is a per-puzzle callout with only "Packs" as a link */
   const reviewNote = (out) => {
     if (!out || !out.review) return '';
-    const text = { added: html`Added to your Brush Up pack. Play it from <a href="#/packs">Packs</a> whenever you like.`, stays: html`Still on your Brush Up list. Get it right next time and it comes off.`, cleared: html`Off your Brush Up list. Nicely done!` }[out.review];
+    const text = { added: html`Added to your Brush Up pack. Play it from <a href="#/packs" data-action="brush-packs">Packs</a> whenever you like.`, stays: html`Still on your Brush Up list. Get it right next time and it comes off.`, cleared: html`Off your Brush Up list. Nicely done!` }[out.review];
     return html`<p class="note ${out.review === 'cleared' ? 'c-green' : 'c-orange'} pl-note brush-note" data-review="${out.review}">${FD.icon(out.review === 'cleared' ? 'check' : 'refresh', { size: 18 })}<span>${text}</span></p>`;
+  };
+  /* the Packs link in that note asks first, because leaving the page leaves the game: the game is saved, and waits on its own mode's page to be resumed (the Daily Challenge has nothing to resume, so it goes straight on) */
+  const MODE_PAGE = { '/free': 'Free Play', '/hunt': 'Feature Hunt', '/match': 'Scenario Match', '/prompts': 'Prompt Pick' };
+  ui.actions['brush-packs'] = async () => {
+    const page = MODE_PAGE[(ui.current() || {}).path];
+    if (page && !(await ui.confirm('Continue to the packs page?', `Your progress will be saved and the existing game can be resumed from the ${page} page.`, 'Continue'))) return;
+    ui.go('/packs');
   };
   /* the panel shown once a question is answered. o.buttons: the buttons that carry on (Next round, Play again...), o.note: anything to say first,
      o.out: what recording the answer returned (for the Brush Up note) */
   const winPanel = (kind, scn, it, o) => {
     const K = KIND[kind], f = featOf(scn), best = scn.options[scn.bestIndex];
-    const heading = it.tries === 1 ? K.first : it.tries === 2 ? 'Got it on the second pick.' : 'Got it on the third pick.';
+    const heading = it.tries === 1 ? K.first : it.tries === 2 ? 'Got it on the second guess.' : 'Got it on the third guess.';
     return html`
       <section class="card pl-win ${it.tries === 1 ? 'is-first' : ''}" aria-labelledby="pl-win-h">
         <div class="pl-win-top"><span class="pl-pts"><strong>+${it.points}</strong> points</span><h2 id="pl-win-h">${heading}</h2></div>
@@ -249,18 +256,18 @@
     const K = KIND[kind], best = scn.options[scn.bestIndex], f = featOf(scn);
     const state = e.solved === true ? (e.tries === 1 ? 'first' : 'later') : e.solved === false ? 'miss' : 'none', found = state === 'first' || state === 'later';
     const word = e.tries ? PICK_WORD[e.tries - 1] : '';
-    const chip = { first: ['check', 'Right first time'], later: ['check', word ? `Right on the ${word} pick` : 'Found the best answer'], miss: ['info', 'Showed the answer'], none: ['minus', 'Not answered'] }[state];
-    const note = { first: 'You picked this first time.', later: word ? `You picked this on your ${word} pick.` : 'You found this one.', miss: 'You didn\u2019t pick this one.', none: 'You didn\u2019t answer this round.' }[state];
+    const chip = { first: ['check', 'Right first time'], later: ['check', word ? `Right on the ${word} guess` : 'Found the best answer'], miss: ['info', 'Showed the answer'], none: ['minus', 'Not answered'] }[state];
+    const note = { first: 'You chose this first time.', later: word ? `You chose this on your ${word} guess.` : 'You found this one.', miss: 'You didn\u2019t choose this one.', none: 'You didn\u2019t answer this round.' }[state];
     const weaker = (e.picks || []).map((oi, k) => ({ oi, k })).filter((x) => x.oi !== scn.bestIndex);
-    const lost = !e.picks && (state === 'later' || state === 'miss') ? (state === 'miss' ? 'Your picks were not kept.' : 'Your earlier picks were not kept.') : '';
+    const lost = !e.picks && (state === 'later' || state === 'miss') ? (state === 'miss' ? 'Your guesses were not kept.' : 'Your earlier guesses were not kept.') : '';
     return html`<li class="ar-round is-${state}" data-kind="${kind}" data-id="${scn.id}">
         <div class="ar-top"><h3 class="ar-rh">Round ${n}</h3><span class="ar-result is-${state}">${FD.icon(chip[0], { size: 16 })}${chip[1]}</span></div>
         <p class="ar-sit">${kind === 'prompt' ? html`<span class="ar-using">You\u2019re using <strong>${f ? f.name : scn.app}</strong>.</span> ` : ''}${scn.situation}</p>
         ${lost ? html`<p class="ar-lost">${lost}</p>` : ''}
-        <ol class="ar-cards" aria-label="${weaker.length || found ? 'Your picks in order, and the best answer' : 'The best answer'}">
-          ${weaker.map(({ oi, k }) => html`<li class="ar-card is-wrong"><p class="ar-card-h"><span class="ar-pn">Your pick ${k + 1}</span><span class="ar-tag">${FD.icon('x', { size: 14 })}Not the best</span></p>
+        <ol class="ar-cards" aria-label="${weaker.length || found ? 'Your guesses in order, and the best answer' : 'The best answer'}">
+          ${weaker.map(({ oi, k }) => html`<li class="ar-card is-wrong"><p class="ar-card-h"><span class="ar-pn">Your guess ${k + 1}</span><span class="ar-tag">${FD.icon('x', { size: 14 })}Not the best</span></p>
             ${reviewOption(kind, scn, oi)}<p class="ar-why"><span class="ar-why-l">${K.headOther}:</span> ${scn.options[oi].why}</p></li>`)}
-          <li class="ar-card is-best"><p class="ar-card-h">${found && e.tries ? html`<span class="ar-pn">Your pick ${e.tries}</span>` : ''}<span class="ar-tag">${FD.icon('check', { size: 14 })}The best answer</span></p>
+          <li class="ar-card is-best"><p class="ar-card-h">${found && e.tries ? html`<span class="ar-pn">Your guess ${e.tries}</span>` : ''}<span class="ar-tag">${FD.icon('check', { size: 14 })}The best answer</span></p>
             ${reviewOption(kind, scn, scn.bestIndex)}<p class="ar-why"><span class="ar-why-l">Why it works:</span> ${best.why}</p>
             <p class="ar-note">${FD.icon(found ? 'check' : 'info', { size: 16 })}<span>${note}</span></p></li>
         </ol></li>`;
@@ -290,7 +297,7 @@
     btn.setAttribute('aria-expanded', String(open)); panel.hidden = !open;
   };
 
-  FD.quizUI = { KIND, QUESTIONS, LETTERS, featChip, featTag, ingStrip, scenarioCard, optionList, reveal, winPanel, missPanel, reviewNote, mount, head, freshOrder, validOrder, active: null, reviewSection, noteAnswer, noted };
+  FD.quizUI = { KIND, QUESTIONS, LETTERS, featChip, featTag, ingStrip, scenarioCard, optionList, reveal, winPanel, missPanel, reviewNote, mount, head, freshOrder, validOrder, active: null, reviewSection, recapSection, noteAnswer, noted };
 
   /* ======================================================================== the game: setup, rounds, results */
   const lab = { main: null, kind: 'prompt', run: null, scn: null, focus: null, ctl: null, pri: true };
@@ -472,6 +479,38 @@
     ui.scrollTop();
   };
 
+  /* One line of "worth remembering" at the end of a game: a Scenario Match round (the best fit and how it helps), a Prompt Pick round (the strongest prompt, ready to copy) or a Feature Hunt
+     puzzle (what the feature does and why it helps). o.kindChip adds the game mode, for a game that mixes them (Free Play). Every one ends with an About button. */
+  function recapItem(it, o = {}) {
+    if (it.kind === 'hunt') {
+      const f = FD.lib.byId[it.fid || it.id]; if (!f) return '';
+      return html`<li class="pl-recap-item c-${catOf(f).color}"><div class="pl-recap-top">${featChip(f)}${o.kindChip ? ui.kindChip('hunt') : ''}</div>
+            <p class="pl-recap-sit">${f.description}</p>
+            <p class="pl-recap-how">${f.why}</p>
+            <div class="pl-recap-foot"><button class="btn btn-ghost btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></div></li>`;
+    }
+    const P = FD.quiz(it.kind), scn = P && P.byId[it.id]; if (!scn) return '';
+    const f = featOf(scn), cat = catOf(f);
+    if (it.kind === 'match') return html`<li class="pl-recap-item c-${cat.color}"><div class="pl-recap-top">${featChip(f, scn.title)}${o.kindChip ? ui.kindChip('match') : ''}</div>
+            <p class="pl-recap-sit">${scn.need}</p>
+            <p class="pl-recap-how">${scn.text}</p>
+            <div class="pl-recap-foot"><button class="btn btn-ghost btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></div></li>`;
+    const best = scn.options[scn.bestIndex];
+    return html`<li class="pl-recap-item c-${cat.color}"><div class="pl-recap-top"><span class="pl-recap-tags">${featTag(scn)}${o.kindChip ? ui.kindChip('prompt') : ''}</span><button class="btn btn-ghost btn-sm pl-recap-copy" type="button" data-action="copy-prompt" data-copy="${best.text}">${FD.icon('copy', { size: 16 })}Copy prompt</button></div>
+            <p class="pl-recap-sit">${scn.situation}</p>
+            <blockquote class="pl-recap-q">${best.text}</blockquote></li>`;
+  }
+  /* the section of those lines for a results page: items are { kind, id (or fid) } in the order played */
+  function recapSection(items, o = {}) {
+    const rows = items.map((it) => recapItem(it, o)).filter(Boolean);
+    if (!rows.length) return '';
+    return html`<section class="pl-recap" aria-labelledby="pl-recap-h">
+        <h2 id="pl-recap-h">${o.title}</h2>
+        <p class="met-help">${FD.icon('info', { size: 18 })}${o.help}</p>
+        <ol class="pl-recap-list">${rows}</ol>
+      </section>`;
+  }
+
   /* the end of a game */
   function finish() {
     const kind = lab.kind, P = Q(), run = lab.run, items = run.items.slice(), focus = focusOf(kind, run);
@@ -493,29 +532,13 @@
         : out.points >= P.maxPoints(items.length) * 0.6 ? ['Nicely done!', isPrompt ? 'You know a strong prompt when you see one. Look at what the weaker ones left out and you\u2019ll be unstoppable.' : 'Great instincts. Check the scenarios you needed a second look at and you\u2019ll be unstoppable.']
           : ['Good start!', isPrompt ? 'You solved every round, and now you know what to add to the weaker prompts: a goal, context, a source and expectations.' : 'You found every best fit, and you now know what a few more Copilot features are really for.'];
     const p = FD.store.profile(), rk = FD.scoring.rank(p.xp), st = isPrompt ? p.prompts : p.match;
-    const recapItem = (it) => {
-      const scn = P.byId[it.id]; if (!scn) return '';
-      const f = featOf(scn), cat = catOf(f);
-      if (!isPrompt) return html`<li class="pl-recap-item c-${cat.color}"><div class="pl-recap-top">${featChip(f, scn.title)}</div>
-            <p class="pl-recap-sit">${scn.need}</p>
-            <p class="pl-recap-how">${scn.text}</p>
-            <div class="pl-recap-foot"><button class="btn btn-ghost btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></div></li>`;
-      const best = scn.options[scn.bestIndex];
-      return html`<li class="pl-recap-item c-${cat.color}"><div class="pl-recap-top"><span class="pl-recap-tags">${featTag(scn)}</span><button class="btn btn-ghost btn-sm pl-recap-copy" type="button" data-action="copy-prompt" data-copy="${best.text}">${FD.icon('copy', { size: 16 })}Copy prompt</button></div>
-            <p class="pl-recap-sit">${scn.situation}</p>
-            <blockquote class="pl-recap-q">${best.text}</blockquote></li>`;
-    };
     lab.main.innerHTML = flat(html`<div class="container hub"><section class="card speed-summary pl-summary" aria-labelledby="pl-done">
       <div class="ss-top">${FD.pip(out.perfect ? 'cheer' : 'hello', { size: 130 })}<div><p class="eyebrow">${[K().name + ' complete', focus, plural(items.length, 'round')].filter(Boolean).join(' \u00B7 ')}</p><h1 id="pl-done">${title}</h1><p class="lede">${lede}</p></div></div>
-      <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.firstTry}/${items.length}</strong><span>${isPrompt ? 'perfect orders' : 'first-pick matches'}</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${st.bestRun}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
+      <div class="ss-stats"><div><strong>${out.points}</strong><span>points</span></div><div><strong>${out.firstTry}/${items.length}</strong><span>${isPrompt ? 'perfect orders' : 'first-guess matches'}</span></div><div><strong>+${xp}</strong><span>XP earned</span></div><div><strong>${st.bestRun}</strong><span>best game${out.best ? ' (new!)' : ''}</span></div></div>
       ${out.bonusXp ? html`<div class="xp-row"><span class="chip">Perfect game bonus +${out.bonusXp} XP</span></div>` : ''}
       <div class="rank-row"><div><strong>${rk.rank.name}</strong><small class="muted">${rk.next ? ` \u00B7 ${rk.toNext} XP to ${rk.next.name}` : ' \u00B7 top rank!'}</small></div>${ui.rankBar(rk)}</div>
       ${reviewSection(items.map((it, i) => ({ kind, id: it.id, tries: it.tries, solved: it.solved, exact: it.exact, picks: (run.picks && run.picks[i]) || null })))}
-      <section class="pl-recap" aria-labelledby="pl-recap-h">
-        <h2 id="pl-recap-h">${K().recapTitle}</h2>
-        <p class="met-help">${FD.icon('info', { size: 18 })}${isPrompt ? 'Here\u2019s the strongest prompt from each round. Copy one and try it in Copilot with your own details.' : 'Here\u2019s the feature that best matched each scenario and how it helps. Select About to learn more in the Feature Library.'}</p>
-        <ol class="pl-recap-list">${items.map(recapItem)}</ol>
-      </section>
+      ${recapSection(items.map((it) => Object.assign({ kind }, it)), { title: K().recapTitle, help: isPrompt ? 'Here\u2019s the strongest prompt from each round. Copy one and try it in Copilot with your own details.' : 'Here\u2019s the feature that best matched each scenario and how it helps. Select About to learn more in the Feature Library.' })}
       <div class="btn-row"><button class="btn btn-primary" type="button" data-action="pl-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="pl-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a></div>
     </section></div>`);
     ui.scrollTop(); focusHead(lab.main);

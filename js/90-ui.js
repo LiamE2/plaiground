@@ -138,7 +138,13 @@
   ui.defChip = (iconName, label) => {
     const id = 'def-' + (++infoSeq);
     return html`<span class="info-wrap def-wrap"><button class="chip chip-def" type="button" data-action="info-toggle" aria-describedby="${id}">${FD.icon(iconName, { size: 14 })}${label}</button><span class="info-pop def-pop" id="${id}" role="tooltip">${ui.pathwayDef()}</span></span>`;
-  };  ui.actions['info-toggle'] = (el) => {
+  };
+  /* a small (i) button that explains a heading: hover, focus or tap it (the same bubble as the chips on a guess) */
+  ui.infoTip = (label, title, text) => {
+    const id = 'def-' + (++infoSeq);
+    return html`<span class="info-wrap tip-wrap"><button class="tip-btn" type="button" data-action="info-toggle" aria-describedby="${id}" aria-label="${label}">${FD.icon('info', { size: 18 })}</button><span class="info-pop def-pop" id="${id}" role="tooltip"><strong>${title}</strong>${text}</span></span>`;
+  };
+  ui.actions['info-toggle'] = (el) => {
     const w = el.closest('.info-wrap'), open = !w.classList.contains('is-open');
     $$('.info-wrap.is-open').forEach((x) => x.classList.remove('is-open'));
     w.classList.remove('is-dismissed');
@@ -146,7 +152,7 @@
   };
   /* keep the bubble on screen, whatever side of the page the chip sits (clientWidth leaves out any scrollbar) */
   const placeInfo = (w) => {
-    const b = w.querySelector('.chip-def'), p = w.querySelector('.info-pop');
+    const b = w.querySelector('.chip-def, .tip-btn'), p = w.querySelector('.info-pop');
     if (!b || !p) return;
     const cw = document.documentElement.clientWidth;
     const r = b.getBoundingClientRect(), pw = Math.round(Math.min(320, cw * 0.86));
@@ -314,7 +320,8 @@
   /* badge medallion */
   ui.badge = (b, earned, big) => html`<span class="medal ${earned ? 'is-earned' : 'is-locked'} c-${b.color} ${big ? 'medal-lg' : ''}" aria-hidden="true">${FD.icon(earned ? b.icon : 'lock', { size: big ? 34 : 26 })}</span>`;
 
-  ui.section = (title, body, o = {}) => html`<section class="section ${o.cls || ''}" ${FD.u.attrs({ 'aria-labelledby': o.id })}><div class="section-head"><h2${FD.u.attrs({ id: o.id })}>${title}</h2>${o.aside || ''}</div>${body}</section>`;
+  /* o.tip: a small (i) button after the heading that explains it (see ui.infoTip) */
+  ui.section = (title, body, o = {}) => html`<section class="section ${o.cls || ''}" ${FD.u.attrs({ 'aria-labelledby': o.id })}><div class="section-head">${o.tip ? html`<div class="sh-title"><h2${FD.u.attrs({ id: o.id })}>${title}</h2>${o.tip}</div>` : html`<h2${FD.u.attrs({ id: o.id })}>${title}</h2>`}${o.aside || ''}</div>${body}</section>`;
 
   /* ---------- router (hash based: #/daily, #/library/copilot-pages, #/pack/wave-2) ---------- */
   const routes = [];
