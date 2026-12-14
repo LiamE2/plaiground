@@ -18,7 +18,7 @@
      the bank (the ones marked `hard`), and a few more about every pathway they chose to look back at.
    The experiences (or how they use Copilot) set a ceiling, the "cap": a group has a gate (the stage it is evidence of having done), a player can be placed one stage past the highest gate they
    have shown, and each way of using Copilot has a cap of its own (when it is the one asked, it is the cap). Correct answers can never lift a player above it. Whoever cannot move (the cap is where they already are)
-   is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with two or three questions about that stage and passed or failed (a pass with a wrong answer in it is a narrow pass that keeps the player on that stage), and the player is placed one stage past the highest stage
+   is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with three questions about that stage (`ladder.ask`) and passed or failed (a pass with a wrong answer in it is a narrow pass that keeps the player on that stage), and the player is placed one stage past the highest stage
    they pass cleanly, never past the cap. The first check-in starts a stage under the cap and moves up or down. A later one starts a stage under the player's own (the test of their own stage and the one below it) and moves up;
    its cap is never under the stage after the player's own (so passing the questions of their own pathway places them on the next: they are ready to move on), and goes higher when they tick new experiences.
    THE STAGE NEVER GOES DOWN: the stage that is saved is the better of the earlier one and the result, and so is the Governance & Security level. What a question that was missed shows on a pathway that is below the
@@ -100,8 +100,15 @@
   const selfNorm = (id) => { const o = selfOf(id); return o ? (o.legacy ? o.into : o.id) : ''; };
   /* the highest gate among the experiences ticked (-1 when none has one) */
   const gateOf = (ids) => ids.reduce((g, id) => { const e = expOf(id); return e && e.gate != null && e.gate > g ? e.gate : g; }, -1);
-  /* the stage the experiences allow: with none that count they stay at the start, and otherwise one past the highest gate shown */
-  const capOfExp = (ids) => { const g = gateOf(ids); return g < 0 ? 0 : Math.min(lastOk(), g + 1); };
+  /* the stage the experiences allow: the first stage whose experiences have not all been used. A player is only placed past a stage when they have used everything that belongs to it (Everyday Copilot, say, covers both
+     Outlook or Teams and Word, PowerPoint or Excel), so the early learning is never skipped just because later things were ticked. With none ticked they stay at the start. */
+  const capOfExp = (ids) => {
+    const open = groupsOpen(), cov = coveredOf(ids), end = lastOk();
+    for (let k = 0; k < end; k++) if (open.some((e) => e.gate === k && !cov.includes(e.id))) return k;
+    return end;
+  };
+  /* how much of a stage's experiences have been used (0 to 1): the groups of that stage (counting from the full list of stages) that are ticked, of the ones the player is offered */
+  const coverage = (st, exp) => { const gs = groupsOpen().filter((e) => e.gate === st); if (!gs.length) return 0; const cov = coveredOf(Array.isArray(exp) ? exp : []); return gs.filter((e) => cov.includes(e.id)).length / gs.length; };
   const capOf = (exp, self) => Math.min(capOfExp(exp || []), (selfOf(self) || { cap: lastStage() }).cap);
   /* the groups offered as choices (not the legacy experiences of the earlier list, and not the "look back" entries) */
   const groupList = () => cfg().exp.filter((e) => !e.legacy && !e.look);
@@ -243,12 +250,15 @@
     }
     return S;
   }
-  /* a stage (or the IT pathway) is passed, failed, or needs one more question: `max` is the most it is worth asking */
-  function verdict(avg, n, max) {
+  /* how many questions a stage is asked before it can be passed or failed: `ladder.ask` (more than the `min` that is enough to open a stage), or fewer when the bank has fewer for it. Passing a pathway on the strength of one or two lucky answers is how an early pathway gets skipped. */
+  const needFor = (st, S) => (S && S.done ? cfg().ladder.min : Math.max(1, Math.min(cfg().ladder.ask || cfg().ladder.min, bank().filter((q) => q.st === st && qOk(q)).length)));
+  /* a stage (or the IT pathway) is passed, failed, or needs one more question: `max` is the most it is worth asking, `need` the fewest */
+  function verdict(avg, n, max, need) {
     const L = cfg().ladder;
     if (n < L.min) return '';
+    if (avg < L.fail) return 'fail'; /* clearly failing: no more questions are needed to say so */
+    if (n < (need || L.min)) return ''; /* but a stage is only passed once it has been asked about properly */
     if (avg >= L.pass) return 'pass';
-    if (avg < L.fail) return 'fail';
     return n >= max ? (avg >= L.settle ? 'pass' : 'fail') : '';
   }
   /* the learning pathway questions are skipped for someone just getting started or capped at the start, but the IT ones (only for whoever can use the Admin Centres) are asked whatever the cap.
@@ -282,7 +292,7 @@
     if (ph === 'back') { const p = q.st === 'it' ? 'it' : stageId(q.st); S.backN[p] = (S.backN[p] || 0) + 1; return; }
     const lad = S.lad;
     const t = lad.tally[q.st] || (lad.tally[q.st] = { n: 0, s: 0 }), avg = (t.s += sc) / ++t.n;
-    let v = verdict(avg, t.n, L.max);
+    let v = verdict(avg, t.n, L.max, needFor(q.st, S));
     if (!v && S.log.filter((x) => x.st !== 'it').length >= L.limit) v = avg >= L.settle ? 'pass' : 'fail';
     if (!v) return;
     lad.res[q.st] = v;
@@ -405,7 +415,7 @@
 
   /* ---------- how far along the check-in is ---------- */
   /* how many questions are left, the one being asked now included. Nothing about the ladder is known until the way they use Copilot (or their experiences) is, so before that it is a guess: about two stages tested, of
-     two or three questions each (one stage when there is room for only one). */
+     three questions each (one stage when there is room for only one). */
   function estLeft(S) {
     const L = cfg().ladder, back = S.back.reduce((s, p) => s + Math.max(0, L.back - (S.backN[p] || 0)), 0);
     let left = S.first ? (S.step === 'access' ? 3 : S.step === 'exp' || S.step === 'self' ? 2 : S.step === 'goals' ? 1 : 0) : (S.step === 'exp' ? 1 : 0);
@@ -413,14 +423,14 @@
       let cap = S.cap, floor = S.floor;
       if (S.step === 'exp') { cap = S.first || S.done ? lastOk() : Math.max(S.capExp, Math.min(lastOk(), S.prevStage + 1)); floor = S.first ? 0 : S.prevStage; } else if (S.step === 'self') { cap = Math.min(2, lastOk()); floor = 0; }
       const top = topOf(cap, floor, S.first), tested = top != null && !((S.step === 'goals' || S.step === 'access') && (selfOf(S.self) || {}).skip);
-      left += (tested ? Math.round(Math.min(2, top - floor + 1) * 2.3) : 0) + (S.itOn ? 2 : 0) + (S.done && S.step === 'exp' ? 2 : 0);
+      left += (tested ? Math.min(2, top - floor + 1) * (S.done ? 2 : 3) : 0) + (S.itOn ? 2 : 0) + (S.done && S.step === 'exp' ? 2 : 0);
       return left;
     }
     const lad = S.lad;
     if (lad && lad.cur != null) {
       const t = lad.tally[lad.cur] || { n: 0 };
-      left += Math.max(1, L.min - t.n);
-      if (!Object.keys(lad.res).length && (lad.cur < lad.top || lad.cur > lad.lo)) left += 2;
+      left += Math.max(1, needFor(lad.cur, S) - t.n);
+      if (!Object.keys(lad.res).length && (lad.cur < lad.top || lad.cur > lad.lo)) left += 3;
       if (S.it && !S.it.done) left += L.min;
     } else if (S.it && !S.it.done) left += Math.max(1, L.min - S.it.n);
     return left + back;
@@ -759,5 +769,5 @@
     return list.map((x) => x.pack);
   }
 
-  FD.assess = { start, flow, readRun, question, answer, back, finished, answered, result, review, packs, ready, score, best, capOf, accessOf, lastOk, MAX_AGE, internals: { fold, planNext, spec, check, placement, topOf, capOfExp, estLeft, whyOf, goalsFor, isDone, coveredOf, qOk, stOk } };
+  FD.assess = { start, flow, readRun, question, answer, back, finished, answered, result, review, packs, ready, score, best, capOf, coverage, accessOf, lastOk, MAX_AGE, internals: { fold, planNext, spec, check, placement, topOf, capOfExp, estLeft, whyOf, goalsFor, isDone, coveredOf, qOk, stOk } };
 })();

@@ -22,16 +22,20 @@
   /* the stage reached, as a position among the pathways the player can use (0 for the first); a player who has not done a Knowledge Check-in is at the start */
   P.stage = () => place().index;
   P.taken = () => !!FD.store.profile().assessment;
-  /* how far through the content of the stage the player is on (0 to 1): the share of that learning pathway's puzzles they have done, the same count the Feature Library shows for the pathway. Reaching a stage means starting
-     its content, and 1 means it is finished and the player is ready for the next stage (or, on the last stage, is done). A player placed on a pathway they can no longer use is at the end of the last one they can use. */
+  /* how far through the content of the stage the player is on (0 to 1). It starts where the Knowledge Check-in left them and grows with the puzzles they do: up to 60% of the stage is given for the experiences of that pathway they said they have
+     already used (the groups of it they ticked, so someone on Everyday Copilot who uses Outlook and Teams but not the Office apps starts part of the way along it), and the rest is the share of that learning pathway's puzzles they have
+     done, the same count the Feature Library shows for the pathway. Reaching a stage means starting its content, and 1 means it is finished and the player is ready for the next stage (or, on the last stage, is done). A player placed on a
+     pathway they can no longer use is at the end of the last one they can use. */
   P.progress = () => {
     const lib = FD.lib, pl = place(), st = (lib.stages || [])[pl.index];
     if (!st || !FD.badges) return 0;
     if (pl.past) return 1;
+    const a = FD.store.profile().assessment, full = (lib.allStages && lib.allStages.length ? lib.allStages : lib.stages).indexOf(st);
+    const credit = 0.6 * (a && FD.assess && FD.assess.coverage ? FD.assess.coverage(full, a.exp) : 0);
     const row = FD.badges.masterStatus(FD.store.profile(), lib).rows.find((r) => r.pathway.id === st.id);
-    return row && row.puzzleTotal ? Math.max(0, Math.min(1, row.done / row.puzzleTotal)) : 0;
-  };
-  P.current = () => ((FD.lib.stages || [])[P.stage()] || FD.lib.stages[0]).id;
+    const done = row && row.puzzleTotal ? Math.max(0, Math.min(1, row.done / row.puzzleTotal)) : 0;
+    return Math.max(0, Math.min(1, credit + (1 - credit) * done));
+  };  P.current = () => ((FD.lib.stages || [])[P.stage()] || FD.lib.stages[0]).id;
   P.meta = (id) => FD.data.pathMeta(id || P.current());
   /* the optional IT, admin and security pathway that sits beside the stages (Governance & Security) is switched on by the player's access: it is on once the player has said (in the Knowledge Check-in or the Feature Library) that they can use the Admin Centres.
      Until they have chosen it stays off (its features are in the games, but the check-in does not test it and the Library journey does not show it). When they say they cannot, FD.access locks the pathway the way it locks Copilot Studio. */

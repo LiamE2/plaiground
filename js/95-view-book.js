@@ -54,7 +54,7 @@
   /* The journey is a real progress bar through the stages: reaching a stage (the Knowledge Check-in placed the player on it) means starting its content, and the bar then fills across that stage as its puzzles are done (30% of the way
      to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage has one too, which simply ends. A stage keeps its own icon once it is passed (there are no ticks), and hovering, focusing or tapping a stage
      says what that learning pathway is about. A player who cannot use the last pathways (Copilot Studio, say) is at the end of the last one they can use, not stuck at the start of it (FD.pathway.slot). The optional Governance & Security pathway
-     (switched on by the player's access to the Admin Centres) is not on it: it sits to the right, past a gap and a vertical line, with a bar of its own where its icon sits at the player's place on it, from how they did on its questions in the last Knowledge Check-in. */
+     (switched on by the player's access to the Admin Centres) is not on it: it sits to the right, past a gap and a vertical line, with a bar of its own, with its icon and pill in the middle, that fills with how they did on its questions in the last Knowledge Check-in. */
   function journeyHtml() {
     const p = FD.store.profile(), stages = FD.lib.stages, taken = FD.pathway.taken(), cur = FD.pathway.stage(), now = FD.pathway.meta();
     const n = stages.length, pct = taken ? FD.pathway.progress() : 0, pctText = Math.round(pct * 100), fill = taken && n ? ((cur + pct) / n) * 100 : 0;
@@ -71,7 +71,7 @@
     steps.push(html`<li class="jr-tail" aria-hidden="true"></li>`);
     const hist = Array.isArray(p.assessHistory) ? p.assessHistory : [];
     const it = FD.lib.pathById.it, lvl = FD.pathway.itLevel(), lvlName = lvl ? FD.pathway.itLevels[lvl - 1] : 'Not checked yet';
-    /* Governance & Security looks like one more stage on a bar of its own, after a gap and a line: its icon sits on the bar where the player is (a third of the way for each level), with the pill above it and the name under it */
+    /* Governance & Security looks like one more stage on a bar of its own, after a gap and a line: its icon stays in the middle of the bar, which fills with the level (a third for each level), with the pill above it and the name under it */
     const itTip = it && ui.pathBubble(it);
     const itBox = it && FD.pathway.itOn()
       ? html`<span class="jr-div" aria-hidden="true"></span>

@@ -1,10 +1,11 @@
 {
-  "version": "1.8.28",
+  "version": "1.8.29",
   "date": "2026-12-15",
-  "intro": "The How to play button explains each game mode again, with a button to watch the demo.",
+  "intro": "Fewer pathways skipped in the Knowledge Check-in, a bar that moves along your pathway and Governance & Security back in the middle.",
   "game": [
-    { "title": "How to play is back", "text": "The How to play button on each game mode opens its steps again, with Pip, and a Watch a quick demo button for the demos. The demos are as they were, and still open on their own the first time you open Play." },
-    { "title": "Packs steps brought up to date", "text": "The Packs steps now mention monthly spotlights, Play remaining, Play all and View." }],
+    { "title": "Fewer skipped pathways", "text": "The Knowledge Check-in only places you past a pathway when you have used everything in it (Outlook or Teams and the Office apps for Everyday Copilot, for example), and it asks three questions about a pathway before it can be passed." },
+    { "title": "A bar that moves along your pathway", "text": "The learning pathway bar now starts part of the way along your pathway for the experiences of it you have used, and keeps filling as you play, so it runs on past your pathway\u2019s icon towards the next one." },
+    { "title": "Governance & Security in the middle", "text": "Its shield icon and You are here bubble are back in the middle of its bar, which still fills with your level." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -104,6 +105,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.28", "date": "2026-12-15", "notes": ["The How to play button explains each game mode again, with a button to watch the demo."] },
     { "version": "1.8.27", "date": "2026-12-15", "notes": ["A pathway bar with icons instead of ticks, a bubble for each pathway, a slower climb and a bar that follows what you can use."] },
     { "version": "1.8.26", "date": "2026-12-14", "notes": ["No ring on the pictures, a small extra for the hardest ones, only pictures you could win, and badges from easiest to hardest."] },
     { "version": "1.8.25", "date": "2026-12-14", "notes": ["Simpler, still pictures for the badges, and Play all on a spotlight\u2019s View page."] },

@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.28',
+    version: '1.8.29',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -89,7 +89,7 @@
          under the list), or, when every group was ticked before, "Do you want to relook at any specific Copilot experiences again?"; a player who has finished every learning pathway is asked instead
          "Do you want to look back at any Copilot learning pathways?" (each pathway is a choice) and gets the harder questions of the bank. Then the questions.
        Those answers set a ceiling, the "cap". An experience has a `gate`, the stage it is evidence of having done (0 for Copilot Chat, 1 for Copilot in Outlook, Teams and the apps, 2 for research, analysis and
-       ready-made agents, 3 for building agents, 4 for connecting and extending them), and a player can be placed one stage past the highest gate they have shown, so with no experience at all they stay at stage 0.
+       ready-made agents, 3 for building agents, 4 for connecting and extending them), and a player can only be placed past a stage when they have used EVERY group of it (the cap is the first stage that has a group not ticked: ticking Outlook or Teams but not Word, PowerPoint or Excel keeps a player on Everyday Copilot), so with no experience at all they stay at stage 0.
        Each `self` answer has a `cap` of its own; when it is asked it replaces the experiences' cap. Correct answers can never lift a player above the cap. A LATER check-in always allows the stage after the
        player's own (so passing the questions of their own pathway shows they are ready for the next), and more when the new experiences they tick show it.
        Whoever cannot move (the cap is where they already are) is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with a few questions from the bank that are about
@@ -104,10 +104,10 @@
       maxGoals: 3,
       /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
       maxOffered: 8,
-      /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`). A stage passed on the strength of that extra question, with a wrong answer in it (under `pass`), is a narrow pass: it keeps the player on that stage, with nothing above it tested, instead of putting them one stage past it. Only a clean pass moves a player on, so a few right answers do not take them up a whole learning pathway.
+      /* a stage is tested with `ask` questions (the bank has three for each of the early pathways; `min` is how many a stage needs in the bank to be tested at all, and `max` the most that is ever asked, so a player is not placed past a pathway on one or two lucky answers): passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`). A stage passed on the strength of that extra question, with a wrong answer in it (under `pass`), is a narrow pass: it keeps the player on that stage, with nothing above it tested, instead of putting them one stage past it. Only a clean pass moves a player on, so a few right answers do not take them up a whole learning pathway.
          `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone who can use the Admin Centres). `back` is how many questions a pathway chosen
          to look back at gets (asked after the rest, never changes the stage) */
-      ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3, back: 2 },
+      ladder: { min: 2, ask: 3, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3, back: 2 },
       /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and what was ticked before stays ticked, in grey, and cannot be changed; `hintFresh` is its hint when there was nothing to tick last time.
          A later check-in whose every group was ticked before does not ask the experiences at all (nothing new is left to tick), so `expAgain` is only a fallback wording. Every experiences question can be passed with nothing ticked.
          `expPaths` is asked of a player who has finished every learning pathway: the options are the pathways themselves. `selfFirst` is the hint of `self` in a first check-in, where it is only asked of someone

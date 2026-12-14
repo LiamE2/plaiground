@@ -86,7 +86,7 @@
     const admin = p.get('admin') !== '0';
     FD.store.updateProfile({ name: 'Sam' }); if (admin) FD.access.set(FD.access.IDS, 'scene');
     const days = ['2026-08-03', '2026-09-07', '2026-10-05', '2026-11-02', '2026-12-01'], stages = [0, 1, 1, 2, 3], n = Math.max(0, Math.min(5, +(p.get('n') != null ? p.get('n') : 4)));
-    for (let i = 0; i < n; i++) FD.store.recordAssessment({ v: 4, at: Date.parse(days[i] + 'T09:30:00'), stage: stages[i], cap: 4, exp: [], goals: [], res: [], asked: [], why: [], it: admin && i === n - 1 ? { n: 3, s: p.get('it') ? +p.get('it') : 1.8, pass: false } : null }, days[i]);
+    for (let i = 0; i < n; i++) FD.store.recordAssessment({ v: 4, at: Date.parse(days[i] + 'T09:30:00'), stage: stages[i], cap: 4, exp: ['chat', 'comms', 'docs', 'researcher'], goals: [], res: [], asked: [], why: [], it: admin && i === n - 1 ? { n: 3, s: p.get('it') ? +p.get('it') : 1.8, pass: false } : null }, days[i]);
     await go('#/library'); await sleep(500);
     if (p.get('open')) { q('#jr-tl-btn').click(); await sleep(400); }
     if (p.get('page')) { const b = q('.pg-btn[data-page="' + p.get('page') + '"]'); if (b) { b.click(); await sleep(400); } }
