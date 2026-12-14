@@ -419,7 +419,7 @@
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
 /* Brush Up has nothing under its text (no progress bar), so it keeps no spare space below it, and the text sits in the middle of the row, level with the icon and the button */
 .rv-row .sp-body > :last-child { margin-bottom: 0; }
-.sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 18.5rem; }   /* the same width in every row, whether it holds one button or two, so every progress bar and line of text beside it ends level */
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 19.5rem; max-width: 19.5rem; }   /* exactly this wide in every row: a third button (View Updates on a started spotlight) wraps under the other two instead of squeezing the bar */   /* the same width in every row, whether it holds one button or two, so every progress bar and line of text beside it ends level */
 .sp-row .btn-dark, .rv-row .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
 .rv-row .sp-actions .btn { min-width: 7rem; justify-content: center; }   /* "Play 2" and "Play 10" are the same size in every row made for you */
 .sp-row .btn-dark:hover, .rv-row .btn-dark:hover { background: var(--navy); color: #fff; }
@@ -491,7 +491,7 @@
   .stats-head { border-radius: var(--r-xl); }
   .sp-row, .rv-row { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
   .sp-month { font-size: .8rem; text-transform: uppercase; letter-spacing: .09em; color: var(--grey); }
-  .sp-actions { justify-content: flex-start; min-width: 0; }
+  .sp-actions { justify-content: flex-start; min-width: 0; max-width: none; }
       .coll-grid { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .coll-bars { justify-self: stretch; }
   .lb-row { padding-right: .8rem; }
@@ -650,6 +650,8 @@ button.pl-about:focus-visible { outline: 3px solid var(--blue); outline-offset: 
 .rd-feat-body h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
 .rd-feat-body p { margin: 0 0 .5rem; }
 .rd-note { margin: 0 0 1.25rem; }
+.rd-back { margin: 0 0 1.25rem; }
+.pk-news .rd-list { margin-top: .75rem; }
 .rd-go p { margin: 0 0 1rem; }
 @media (max-width: 560px) { .rd-feat { grid-template-columns: minmax(0, 1fr); } }
 /* ---------- pausing the Daily streak (the Your profile page) ---------- */

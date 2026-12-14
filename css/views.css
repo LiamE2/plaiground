@@ -469,10 +469,7 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .spot-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: var(--tile-h); padding: 1.5rem; border-radius: var(--r-lg); background: var(--c); color: var(--c-ink); }
 .spot-card::after { content: ""; position: absolute; right: -46px; top: -46px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .2); pointer-events: none; }
 .spot-card > * { position: relative; z-index: 1; }
-/* the card does not move when pointed at. A plain link (.spot-hit) covers the card so it opens the pack anywhere, and the three white buttons sit above it. */
-.spot-card.is-link { cursor: pointer; }
-.spot-card > .spot-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-.spot-card > .spot-ic, .spot-card > .spot-body { pointer-events: none; }
+/* the card does not move when pointed at, and it is not a link: only the three white buttons are clickable */
 .spot-ic { display: grid; place-items: center; align-content: center; width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--navy); text-align: center; line-height: 1.05; }
 .spot-ic strong { font: 800 1.45rem var(--font-head); text-transform: uppercase; }
 .spot-card > .spot-body { min-width: 0; }

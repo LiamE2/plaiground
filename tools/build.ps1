@@ -98,10 +98,10 @@ foreach ($t in @($lib.themes)) {
   if (-not $t.year) { $warns.Add("monthly spotlight '$($t.title)' has no year (it will count as the year the library was last updated)") } elseif ("$($t.year)" -notmatch '^\d{4}$') { $errors.Add("monthly spotlight '$($t.title)': year must look like 2026") }
   $slot = "$($t.year)-$($t.month)"; if ($themeSlots.ContainsKey($slot)) { $warns.Add("two monthly spotlights share $slot") } else { $themeSlots[$slot] = 1 }
   $tm = @(ThemeMembers $t).Count
-  # a monthly spotlight holds only what is NEW that month: its features (new that month) and its scenarios (questions that exist because of an update). Either can be empty; with neither it shows Coming soon.
+  # a monthly spotlight holds only what is NEW that month: its features (new that month) and its scenarios (questions that exist because of an update). Either can be empty; with neither it has View Updates when its month has Microsoft updates, says Coming soon in the current month, and is not listed otherwise.
   if ($t.PSObject.Properties.Name -contains 'features') { foreach ($fid in @(L $t.features)) { if (-not (@($lib.features | Where-Object { $_.id -eq $fid }).Count)) { $errors.Add("monthly spotlight '$($t.title)' lists a feature that does not exist: '$fid'") } } }
   elseif ($t.tag) { if (-not $tm) { $warns.Add("theme '$($t.title)' (tag '$($t.tag)') matches no features") } }
-  if (-not $tm -and -not @(L $t.scenarios).Count) { $warns.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has no new features and no scenarios, so it shows Coming soon") }
+  if (-not $tm -and -not @(L $t.scenarios).Count) { $warns.Add("monthly spotlight '$($t.title)' ($($t.year)-$('{0:00}' -f [int]$t.month)) has no new features and no scenarios, so it only has View Updates (when its month has Microsoft updates), or Coming soon in the current month") }
 }
 
 Write-Host ("   {0} features" -f @($lib.features).Count)
