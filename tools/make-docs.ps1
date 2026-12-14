@@ -92,7 +92,7 @@ $jobs = @(
   @{ n = 'profile';                q = 'do=sam&assess=best&hash=/profile';                     w = 1136; h = 1900; crop = '0,0,1136,1662' },
   @{ n = 'profile-calendar';       q = 'do=sam&hash=/profile';                                 w = 1264; h = 1400; rect = '.stats-top'; pad = 0 },
   @{ n = 'profile-name-edit';      q = 'do=sam&hash=/profile&click=%23pf-pen';                 w = 1136; h = 700;  rect = '.stats-head'; pad = 10 },
-  @{ n = 'profile-pictures';       q = 'do=sam&hash=/profile&click=%23pf-avatar-btn|dialog.dlg-pics%20.dlg-card'; w = 1136; h = 760; rect = 'dialog.dlg-pics .dlg-card'; pad = 14; ok = @(24, 120); b = 90000 },
+  @{ n = 'profile-pictures';       q = 'do=sam&pictures=most&hash=/profile&click=%23pf-avatar-btn|dialog.dlg-pics%20.dlg-card'; w = 1136; h = 900; rect = 'dialog.dlg-pics .dlg-card'; pad = 14; ok = @(24, 120); b = 90000 },
   @{ n = 'profile-menu';           q = 'do=sam&hash=/&click=%23pmenu-btn';                     w = 1136; h = 704;  crop = '540,0,596,400' },
   @{ n = 'leaderboard-pages';      q = 'do=sam&hash=/leaderboard&crowd=35&page=2';             w = 1136; h = 1500; rect = '#lb-panel'; pad = 8; b = 90000 },
   @{ n = 'settings';               q = 'do=sam&hash=/settings';                                w = 1136; h = 1800; fit = 36 },

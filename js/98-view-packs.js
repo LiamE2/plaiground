@@ -262,18 +262,17 @@
         ${ui.modeHead('packs')}
         ${ui.modeNav('packs')}
         ${mine.length || made ? ui.section('Made for you', madeBody, { id: 'pk-made', tip: ui.infoTip('What is Made for you?', 'Made for you', 'Packs built around you: the ones from your Knowledge Check-in, plus Brush Up, which collects any puzzle you missed so you can try it again.') }) : ''}
-        ${ui.section('Monthly spotlights', html`<div id="sp-host">${spotList()}</div>`, { id: 'pk-themes', aside: yearStepper(), tip: ui.infoTip('What are monthly spotlights?', 'Monthly spotlights', 'One pack for each month, about what is new in Microsoft 365 Copilot. Read up on the month\u2019s updates first, then play the puzzles about the new features.') })}
+        ${ui.section('Monthly spotlights', html`<div id="sp-host">${spotList()}</div>`, { id: 'pk-themes', aside: yearStepper(), tip: ui.infoTip('What are monthly spotlights?', 'Monthly spotlights', 'One pack for each month, about what is new in Microsoft 365 Copilot. Every month shares its Microsoft updates to read, but only months that bring a new feature or scenario have puzzles to play.') })}
       </div>`);
     }
   };
 
   /* ---------- the read-up page: where a monthly spotlight starts. Play opens this first (before any puzzle), so the month's updates and its new features are read, and then the puzzles are played. ----------
-     It shows what Microsoft updated that month (the ones that matter to this player), then each new feature in the pack, with a button to its Feature Library card. Start the puzzles goes on to the pack. */
+     It shows what Microsoft updated that month (the ones that matter to this player), then each new feature in the pack, with a button to its Feature Library card. Play goes on to the pack. */
   const newsItem = (it) => html`<li class="rd-item"><strong>${it.name || it.title}</strong>${it.description || it.text ? html`<span>${it.description || it.text}</span>` : ''}</li>`;
   function readUp(main, pk) {
     const mon = monthName(pk.month), news = monthNews(pk), puzzles = pk.ids.length;
     const ids = Array.from(new Set(pk.items.filter((i) => i.kind === 'feature').map((i) => i.id))).filter((id) => FD.lib.byId[id] && FD.access.featureOk(id));
-    const extra = pk.items.filter((i) => i.kind !== 'feature' && !(i.feature && ids.includes(i.feature))).length;
     const pr = FD.store.packProgress(pk.id, pk.ids);
     main.innerHTML = flat(html`<div class="container hub pk-read c-${pk.color}">
       <header class="hub-head"><p class="eyebrow">Monthly spotlight \u00B7 ${mon} ${pk.year}</p><h1 id="rd-h">${pk.name}</h1>
@@ -290,14 +289,16 @@
           <div class="rd-feat-body"><h3>${f.name}</h3><p>${f.description}</p>${f.why ? html`<p class="rd-why"><strong>Why it matters:</strong> ${f.why}</p>` : ''}
             <button class="btn btn-ghost btn-sm" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}About ${f.name}</button></div></li>`; })}</ul>
       </section>` : ''}
-      ${extra ? html`<p class="note c-blue rd-note">${FD.icon('puzzle', { size: 18 })}<span>${extra === 1 ? 'One more question comes' : `${extra} more questions come`} from this month\u2019s updates, so you can try what they make possible.</span></p>` : ''}
       ${!puzzles ? html`<div class="btn-row rd-back"><a class="btn btn-primary btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div>`
         : pr.complete ? html`<section class="card rd-go" aria-labelledby="rd-go-h"><h2 id="rd-go-h">You\u2019ve completed this spotlight</h2>
-        <p>${puzzles === 1 ? 'Its 1 puzzle is' : `All ${puzzles} of its puzzles are`} done. View lists the updates, features, scenarios and prompts that were in it.</p>
-        <div class="btn-row"><a class="btn btn-primary btn-lg" id="rd-start" href="#/pack/${encodeURIComponent(pk.id)}?play=1">${FD.icon('eye', { size: 20 })}View</a><a class="btn btn-ghost btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div></section>`
+        <p>${puzzles === 1 ? 'Its 1 puzzle is' : `All ${puzzles} of its puzzles are`} done. Replay plays them again from the first puzzle.</p>
+        <div class="btn-row"><button class="btn btn-primary btn-lg" id="rd-start" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Replay</button><a class="btn btn-ghost btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div></section>`
+        : pr.started ? html`<section class="card rd-go" aria-labelledby="rd-go-h"><h2 id="rd-go-h">Ready to play?</h2>
+        <p>You have done ${pr.count} of ${puzzles} puzzles. <strong>Play</strong> starts them all again from the first puzzle, and <strong>Play remaining</strong> carries on with the ${puzzles - pr.count === 1 ? 'puzzle' : `${puzzles - pr.count} puzzles`} you have left. Your progress is saved as you go.</p>
+        <div class="btn-row"><button class="btn btn-primary btn-lg" id="rd-start" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('play', { size: 20 })}Play</button><a class="btn btn-primary btn-lg" id="rd-remaining" href="#/pack/${encodeURIComponent(pk.id)}?play=1">${FD.icon('play', { size: 20 })}Play remaining</a><a class="btn btn-ghost btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div></section>`
         : html`<section class="card rd-go" aria-labelledby="rd-go-h"><h2 id="rd-go-h">Ready to play?</h2>
-        <p>${pr.started ? `You have done ${pr.count} of ${puzzles} puzzles. Your progress is saved as you go.` : `${puzzles === 1 ? 'There is 1 puzzle' : `There are ${puzzles} puzzles`} in this spotlight. Your progress is saved as you go.`}</p>
-        <div class="btn-row"><a class="btn btn-primary btn-lg" id="rd-start" href="#/pack/${encodeURIComponent(pk.id)}?play=1">${FD.icon('play', { size: 20 })}${pr.started ? 'Carry on with the puzzles' : 'Start the puzzles'}</a><a class="btn btn-ghost btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div></section>`}
+        <p>${puzzles === 1 ? 'There is 1 puzzle' : `There are ${puzzles} puzzles`} in this spotlight. Your progress is saved as you go.</p>
+        <div class="btn-row"><a class="btn btn-primary btn-lg" id="rd-start" href="#/pack/${encodeURIComponent(pk.id)}?play=1">${FD.icon('play', { size: 20 })}Play</a><a class="btn btn-ghost btn-lg" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div></section>`}
     </div>`);
     ui.scrollTop(); const h = $('#rd-h', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
   }
@@ -316,7 +317,7 @@
       /* a monthly spotlight with no puzzles is only its read-up page (the month's updates, and a note that no new features or puzzles came from them) */
       if (pk && pk.kind === 'spot' && !pk.ids.length && monthNews(pk).length) { readUp(main, pk); return; }
       if (!pk || !pk.ids.length) { ui.toast('That pack isn\u2019t available yet.', { icon: 'x' }); ui.go('/packs'); return; }
-      /* a monthly spotlight that has not been opened yet begins with the read-up page (the month's updates and new features); Start the puzzles goes on from there (?play=1). View opens it again (?read=1) without counting as opening it.
+      /* a monthly spotlight that has not been opened yet begins with the read-up page (the month's updates and new features); Play goes on from there (?play=1). View opens it again (?read=1) without counting as opening it.
          Opening it, either way, is remembered, so Play on a spotlight that has been opened goes straight on (asking Play remaining or Play all first when some of it is done). */
       if (pk.kind === 'spot') {
         const q = ctx.query || {}, opened = FD.store.packProgress(pk.id, pk.ids).opened;

@@ -331,6 +331,7 @@
     if (p.get('meta')) Object.assign(FD.store.state.meta, JSON.parse(p.get('meta')));
     if (p.get('text')) FD.store.state.settings.textScale = Number(p.get('text')); /* the Text size choice: 1, 1.125, 1.25 ... */
     if (p.get('assess')) { const xp0 = pr.xp, a0 = p.get('assess'); ktRecord(a0 === 'worst' ? 'worst' : 'best', '2026-11-03', /^[0-4]$/.test(a0) ? +a0 : 2); pr.xp = xp0; } /* &assess=best|worst|0..4: Sam has taken the Knowledge Check-in (stage 2 by default; the XP it gave is taken back, so the rank stays the same) */
+    if (p.get('pictures') === 'most') FD.avatarPresets.filter((a) => a.badge && !['agent', 'crown', 'bulb'].includes(a.id)).forEach((a) => { pr.badges[a.badge] = now - 86400000 * 3; }); /* &pictures=most: Sam has won every badge picture but the Light bulb, the Crown and the Agent */
     if (accessIds()) FD.access.set(accessIds(), 'scene');
     FD.store.saveNow();
     // a fresh load shows the seeded profile everywhere, the header included

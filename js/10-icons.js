@@ -195,7 +195,7 @@
 
   /* ---------- profile pictures ----------
      A player's icon is their initials by default. They can swap it for a ready-made avatar or a photo of their own (kept on this device only, shrunk to a small square).
-     The ready-made ones are won: Pip in the colour of every rank (shown once that rank is reached), and a few icons that come with the hardest and most unusual badges.
+     The ready-made ones are won: Pip in the colour of every rank (shown once that rank is reached), and the icons that come with some badges (the harder the badge, the livelier the picture).
      A saved picture is { kind: 'preset', id } or { kind: 'photo', data: 'data:image/jpeg;base64,...' }. */
   /* Pip from the waist up, waving, inside a circle: his body in the rank's colour, his brackets and his arms */
   const pipBust = (rankId) => {
@@ -210,30 +210,30 @@
       <path d="M19.6 28.6 12.2 36l7.4 7.3M80.4 28.6 87.8 36l-7.4 7.3" stroke="${P2.ear}" stroke-width="4.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`);
   };
-  /* one Pip for each rank (rank: the position of the rank that unlocks it), then the icons won with a badge (badge: the badge that unlocks it) */
+  /* one Pip for each rank (rank: the position of the rank that unlocks it), then the icons won with a badge (badge: the badge that unlocks it).
+     tier is how hard that badge is: 1 (easier) is a flat icon on a colour (here), 2 (medium) and 3 (the hardest) are animated scenes drawn in js/11-avatar-art.js. The most anyone can choose from is 30: their initials, their own photo, the 8 Pips and these. */
   const PRESETS = FD.config.ranks.map((r, i) => ({ id: 'pip-' + r.id, label: 'Pip, ' + r.name, pip: r.id, rank: i })).concat([
-    { id: 'spark', label: 'Sparkle', icon: 'sparkle', bg: 'yellow', badge: 'pip-friend' },
-    { id: 'bolt', label: 'Lightning bolt', icon: 'bolt', bg: 'purple', badge: 'quick-draw' },
-    { id: 'flame', label: 'Flame', icon: 'flame', bg: 'red', badge: 'daily-7' },
-    { id: 'crown', label: 'Crown', icon: 'crown', bg: 'orange', badge: 'daily-30' },
-    { id: 'star', label: 'Star', icon: 'star', bg: 'pink', badge: 'perfect-score' },
-    { id: 'bulb', label: 'Light bulb', icon: 'bulb', bg: 'orange', badge: 'match-50' },
-    { id: 'flask', label: 'Flask', icon: 'flask', bg: 'green', badge: 'prompt-50' },
-    { id: 'agent', label: 'Agent', icon: 'agent', bg: 'blue', badge: 'feature-master' },
-    { id: 'calendar', label: 'Calendar', icon: 'calendar', bg: 'green', badge: 'daily-perfect-week' },
-    { id: 'medal', label: 'Medal', icon: 'medal', bg: 'purple', badge: 'expert-10' },
-    { id: 'shield', label: 'Shield', icon: 'shield', bg: 'red', badge: 'review-10' },
-    { id: 'puzzle', label: 'Puzzle piece', icon: 'puzzle', bg: 'pink', badge: 'match-pro' },
-    { id: 'target', label: 'Bullseye', icon: 'target', bg: 'blue', badge: 'rounds-10' },
-    { id: 'sun', label: 'Sun', icon: 'sun', bg: 'yellow', badge: 'weekend-play' },
-    { id: 'map', label: 'Map', icon: 'map', bg: 'green', badge: 'check-in' },
-    { id: 'heart', label: 'Heart', icon: 'heart', bg: 'pink', badge: 'check-in-3' },
-    { id: 'flag', label: 'Flag', icon: 'flag', bg: 'orange', badge: 'level-climber' },
-    { id: 'graduation', label: 'Graduation cap', icon: 'graduation', bg: 'purple', badge: 'check-in-up' }
-  ]);
-  const PRESET_BY_ID = Object.fromEntries(PRESETS.map((p) => [p.id, p]));
+    { id: 'spark', label: 'Sparkle', icon: 'sparkle', bg: 'yellow', badge: 'pip-friend', tier: 1 },
+    { id: 'map', label: 'Map', icon: 'map', bg: 'green', badge: 'check-in', tier: 1 },
+    { id: 'sun', label: 'Sun', icon: 'sun', bg: 'yellow', badge: 'weekend-play', tier: 1 },
+    { id: 'heart', label: 'Heart', icon: 'heart', bg: 'pink', badge: 'check-in-3', tier: 1 },
+    { id: 'graduation', label: 'Graduation cap', icon: 'graduation', bg: 'purple', badge: 'check-in-up', tier: 1 },
+    { id: 'bolt', label: 'Lightning bolt', icon: 'bolt', bg: 'purple', badge: 'quick-draw', tier: 2 },
+    { id: 'target', label: 'Bullseye', icon: 'target', bg: 'blue', badge: 'rounds-10', tier: 2 },
+    { id: 'flag', label: 'Flag', icon: 'flag', bg: 'orange', badge: 'level-climber', tier: 2 },
+    { id: 'calendar', label: 'Calendar', icon: 'calendar', bg: 'green', badge: 'daily-perfect-week', tier: 2 },
+    { id: 'flame', label: 'Flame', icon: 'flame', bg: 'red', badge: 'daily-7', tier: 2 },
+    { id: 'shield', label: 'Shield', icon: 'shield', bg: 'blue', badge: 'review-10', tier: 2 },
+    { id: 'maker', label: 'Spanner', icon: 'code', bg: 'blue', badge: 'expert-10', tier: 2 },
+    { id: 'puzzle', label: 'Puzzle piece', icon: 'puzzle', bg: 'pink', badge: 'match-pro', tier: 3 },
+    { id: 'star', label: 'Star', icon: 'star', bg: 'yellow', badge: 'perfect-score', tier: 3 },
+    { id: 'bulb', label: 'Light bulb', icon: 'bulb', bg: 'orange', badge: 'match-50', tier: 3 },
+    { id: 'flask', label: 'Flask', icon: 'flask', bg: 'green', badge: 'prompt-50', tier: 3 },
+    { id: 'crown', label: 'Crown', icon: 'crown', bg: 'orange', badge: 'daily-30', tier: 3 },
+    { id: 'agent', label: 'Agent', icon: 'agent', bg: 'blue', badge: 'feature-master', tier: 3 }
+  ]);  const PRESET_BY_ID = Object.fromEntries(PRESETS.map((p) => [p.id, p]));
   /* the ready-made Pips from before there was one for each rank */
-  const LEGACY = { 'pip-blue': 'pip-newcomer', 'pip-green': 'pip-explorer', 'pip-yellow': 'pip-finder', 'pip-orange': 'pip-wizard', 'pip-pink': 'pip-whisperer', 'pip-purple': 'pip-ace' };
+  const LEGACY = { medal: 'maker', 'pip-blue': 'pip-newcomer', 'pip-green': 'pip-explorer', 'pip-yellow': 'pip-finder', 'pip-orange': 'pip-wizard', 'pip-pink': 'pip-whisperer', 'pip-purple': 'pip-ace' };
   const PHOTO_OK = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, PHOTO_MAX = 60000;
   /* anything unknown, odd or too big is let go (a saved picture comes from storage or an imported backup) */
   function cleanPic(v) {
@@ -245,7 +245,7 @@
     if (v.kind === 'photo' && typeof v.data === 'string' && v.data.length <= PHOTO_MAX && PHOTO_OK.test(v.data)) return { kind: 'photo', data: v.data };
     return null;
   }
-  FD.avatarPresets = PRESETS.map((p) => ({ id: p.id, label: p.label, rank: p.rank == null ? null : p.rank, badge: p.badge || null }));
+  FD.avatarPresets = PRESETS.map((p) => ({ id: p.id, label: p.label, rank: p.rank == null ? null : p.rank, badge: p.badge || null, tier: p.tier || 0 }));
   /* the ready-made avatars this player has won: the Pip of every rank they have reached, and the icon for every badge that carries one */
   FD.avatarUnlocked = (p) => {
     const at = FD.scoring.rank((p && p.xp) || 0).index, got = (p && p.badges) || {};
@@ -258,6 +258,7 @@
     if (pc && pc.kind === 'photo') return html`<span class="avatar avatar-photo" style="${style}" aria-hidden="true"><img src="${pc.data}" alt="" draggable="false"></span>`;
     const pre = pc ? PRESET_BY_ID[pc.id] : null;
     if (pre && pre.pip) return html`<span class="avatar avatar-preset avatar-pip" style="${style}" aria-hidden="true">${pipBust(pre.pip)}</span>`;
+    if (pre && pre.tier > 1 && FD.avatarArt && FD.avatarArt.has(pre.id)) return html`<span class="avatar avatar-preset av-t${pre.tier}" style="${style}" aria-hidden="true">${raw(FD.avatarArt(pre.id))}</span>`;
     if (pre) return html`<span class="avatar avatar-preset c-${pre.bg}" style="${style}" aria-hidden="true">${icon(pre.icon, { size: Math.round(size * .56), sw: 2.2 })}</span>`;
     const parts = String(name || '?').trim().split(/\s+/);
     const ini = ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();

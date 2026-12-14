@@ -1433,7 +1433,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(btnsOf(op).join('|') === 'Play|View' && same(opBtns) && white(opBtns) && vu.getAttribute('href') === '#/pack/' + jEnc + '?read=1' && Math.abs(op.querySelector('.bar').getBoundingClientRect().width - freshBar) < 1.5, 'pack buttons: once opened it has Play and View, two white buttons of the same size, and the progress bar is as wide as before', btnsOf(op).join('|') + ' bar ' + Math.round(op.querySelector('.bar').getBoundingClientRect().width) + ' vs ' + Math.round(freshBar));
     const before = FD.store.packProgress(jPk.id, jPk.ids).count;
     vu.click(); await sleep(500);
-    ok(W().location.hash === '#/pack/' + jEnc + '?read=1' && lbl(q('#rd-h')) === jT.title && qa('.pk-read .rd-item').length === jNews.length && /^What Microsoft updated in June$/.test(lbl(q('#rd-news-h'))) && lbl(q('#rd-start')) === 'Carry on with the puzzles' && !q('.rd-back') && FD.store.packProgress(jPk.id, jPk.ids).count === before && /^You have done \d+ of \d+ puzzles\./.test(lbl(q('.rd-go p'))), 'pack buttons: View opens the read-up page again (the month\u2019s updates and new features) with Carry on with the puzzles, and the progress is untouched', W().location.hash);
+    ok(W().location.hash === '#/pack/' + jEnc + '?read=1' && lbl(q('#rd-h')) === jT.title && qa('.pk-read .rd-item').length === jNews.length && /^What Microsoft updated in June$/.test(lbl(q('#rd-news-h'))) && qa('.rd-go .btn').map(lbl).join('|') === 'Play|Play remaining|Back to Packs' && !q('.rd-back') && !/more questions? come|from this month\u2019s updates/.test(q('.pk-read').textContent) && FD.store.packProgress(jPk.id, jPk.ids).count === before && /^You have done \d+ of \d+ puzzles\./.test(lbl(q('.rd-go p'))), 'pack buttons: View opens the read-up page again (the month\u2019s updates and new features) with Play, Play remaining and Back to Packs (and no line about more questions coming from the month), and the progress is untouched', W().location.hash);
     /* Play on an opened spotlight with some of it done asks Play remaining or Play all first */
     await showPacks(); rowOf(jPk.id).querySelector('[data-action="pack-play"]').click(); await sleep(450);
     let dq = dlgOf();
@@ -1454,6 +1454,21 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     /* a save from before this was kept: a pack with a puzzle done in it counts as opened */
     delete P.packs[jPk.id]; P.packs[jPk.id] = { done: [jPk.ids[0]], runs: 0, finished: null }; await showPacks();
     ok(btnsOf(rowOf(jPk.id)).join('|') === 'Play|View', 'pack buttons: a pack that already has a puzzle done in it (an older save) counts as opened', btnsOf(rowOf(jPk.id)).join('|'));
+    /* View on a spotlight with some of it done: Play (from the first puzzle), Play remaining and Back to Packs; and the state of it that is finished has Replay and Back to Packs */
+    {
+      const goRead = async () => { await go('#/pack/' + jEnc + '?read=1', 500); };
+      await goRead();
+      ok(qa('.rd-go .btn').map(lbl).join('|') === 'Play|Play remaining|Back to Packs' && !!q('#rd-start') && !!q('#rd-remaining') && /^You have done 1 of \d+ puzzles\. Play starts them all again/.test(lbl(q('.rd-go p'))) && !/more questions? come/.test(q('.pk-read').textContent), 'read-up: View on a spotlight with some of it done ends with Play, Play remaining and Back to Packs', qa('.rd-go .btn').map(lbl).join('|'));
+      q('#rd-remaining').click(); await sleep(600);
+      ok(W().location.hash === '#/pack/' + jEnc + '?play=1' && !q('.pk-read') && FD.store.packProgress(jPk.id, jPk.ids).count === 1, 'read-up: Play remaining carries on with the puzzles that are left and keeps the progress', W().location.hash);
+      await goRead(); q('#rd-start').click(); await sleep(600);
+      ok(W().location.hash === '#/pack/' + jEnc + '?play=1' && !q('.pk-read') && FD.store.packProgress(jPk.id, jPk.ids).count === 0 && FD.store.packProgress(jPk.id, jPk.ids).opened === true, 'read-up: Play starts the spotlight again from the first puzzle (the progress is reset) and it stays opened', FD.store.packProgress(jPk.id, jPk.ids).count);
+      P.packs[jPk.id] = { done: jPk.ids.slice(), runs: 1, finished: Date.now(), opened: Date.now() }; await goRead();
+      ok(qa('.rd-go .btn').map(lbl).join('|') === 'Replay|Back to Packs' && !q('#rd-remaining'), 'read-up: a finished spotlight ends with Replay and Back to Packs', qa('.rd-go .btn').map(lbl).join('|'));
+      await showPacks();
+      ok(/Every month shares its Microsoft updates to read, but only months that bring a new feature or scenario have puzzles to play/.test(q('#pk-themes').parentElement.textContent) && !/Read up on the month/.test(q('#pk-themes').parentElement.textContent), 'packs: the Monthly spotlights tip says every month shares its updates but only some months have puzzles');
+      delete P.packs[jPk.id]; P.packs[jPk.id] = { done: [jPk.ids[0]], runs: 0, finished: null }; await showPacks();
+    }
     /* Home shows the same buttons for its card, and Play there asks the same question */
     const hT = FD.lib.themes.find((t) => t.year === cy && t.month === cm), hWas = hT && hT.scenarios;
     if (hT) hT.scenarios = FD.scenarios.scenarios.slice(0, 3).map((s) => s.id);   /* a few puzzles, so that one done is not the whole pack */
@@ -1512,7 +1527,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
 
   /* playing a pack from start to finish: Feature Hunt puzzles, Scenario Match and Prompt Pick questions come one at a time, none twice */
   const w3pk = mixPk, w3n = w3pk.ids.length;
-  /* a monthly spotlight starts with the read-up page (the month's updates and its new features); Start the puzzles goes on to the first puzzle */
+  /* a monthly spotlight starts with the read-up page (the month's updates and its new features); Play goes on to the first puzzle */
   await go('#/pack/' + w3pk.id); await sleep(500);
   {
     const monthK = w3pk.year + '-' + String(w3pk.month).padStart(2, '0'), cl0 = FD.changelog.data, ups = (cl0.microsoft || []).concat(cl0.microsoftEarlier || []).filter((it) => it.month === monthK && FD.changelog.relevant(it));
@@ -1520,11 +1535,11 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(!!q('.pk-read') && !q('#guess-input') && !q('.pl-opt') && norm(q('.pk-read .eyebrow').textContent) === 'Monthly spotlight \u00B7 February 2026' && q('#rd-h').textContent === w3pk.name && FD.store.packProgress(w3pk.id, w3pk.ids).started === false, 'read-up: Play on a monthly spotlight opens a read-up page first, before any puzzle');
     ok(ups.length > 0 && qa('.rd-item').length === ups.length && /What Microsoft updated in February/.test(q('#rd-news-h').textContent) && qa('.rd-item').every((li, i) => norm(li.querySelector('strong').textContent) === norm(ups[i].name) && !!li.querySelector('span')) && !q('.rd-item a') && !/Read more/.test(q('.pk-read').textContent), 'read-up: it lists that month\u2019s Microsoft updates, a name and a description each (no Read more link)', qa('.rd-item').length + ' / ' + ups.length);
     ok(feats0.length === 2 && qa('.rd-feat').length === 2 && /The new features/.test(q('#rd-feat-h').textContent) && qa('.rd-feat').every((li, i) => norm(li.querySelector('h3').textContent) === feats0[i].name && norm(li.textContent).includes(norm(feats0[i].description)) && li.querySelector('[data-action="met-open"]').dataset.id === feats0[i].id), 'read-up: it describes each new feature in the pack (name, what it does, why it matters) with an About button to its Feature Library card');
-    ok(/There are 6 puzzles in this spotlight/.test(norm(q('.rd-go').textContent)) && q('#rd-start').textContent.trim() === 'Start the puzzles' && q('#rd-start').getAttribute('href') === '#/pack/' + encodeURIComponent(w3pk.id) + '?play=1' && !!q('.rd-go a[href="#/packs"]'), 'read-up: it ends with Start the puzzles (and Back to Packs)');
+    ok(/There are 6 puzzles in this spotlight/.test(norm(q('.rd-go').textContent)) && q('#rd-start').textContent.trim() === 'Play' && !q('#rd-remaining') && !/more questions? come/.test(q('.pk-read').textContent) && q('#rd-start').getAttribute('href') === '#/pack/' + encodeURIComponent(w3pk.id) + '?play=1' && !!q('.rd-go a[href="#/packs"]'), 'read-up: before any of it is played it ends with Play (and Back to Packs), and says nothing about more questions coming from the month');
     q('[data-action="met-open"]').click(); await sleep(300);
     ok(!!D().querySelector('dialog[open].dlg-book'), 'read-up: About opens the feature\u2019s Feature Library card'); await closeDialogs();
     q('#rd-start').click(); await sleep(600);
-    ok(!q('.pk-read') && (!!q('#guess-input') || !!q('.pl-opt') || !!q('#pk-list')), 'read-up: Start the puzzles goes on to the first puzzle');
+    ok(!q('.pk-read') && (!!q('#guess-input') || !!q('.pl-opt') || !!q('#pk-list')), 'read-up: Play goes on to the first puzzle');
   }
   let allNext = true, noAgain = true, qOk = true, qWhy = '';
   const kinds = [], gateBad = [], firstOfKind = {};
@@ -5465,7 +5480,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       const P0 = FD.store.profile(), keepXp = P0.xp, keepBadges = JSON.stringify(P0.badges);
       const ids = (xp) => { P0.xp = xp; return FD.avatarUnlocked(P0).join(); };
       const pips = FD.config.ranks.map((r) => 'pip-' + r.id);
-      ok(FD.avatarPresets.filter((a) => a.rank != null).map((a) => a.id).join() === pips.join() && FD.avatarPresets.filter((a) => a.badge).length === 18 && FD.avatarPresets.length === 26 && ['calendar', 'medal', 'shield', 'puzzle', 'target', 'sun', 'map', 'heart', 'flag', 'graduation'].every((id) => FD.avatarPresets.some((a) => a.id === id && !!a.badge)) && FD.avatarPresets.every((a) => !a.badge || FD.badges.all(FD.lib).some((b) => b.id === a.badge)), 'avatars: there is one Pip for each of the eight ranks and eighteen icon avatars that come with badges (five of them new: Sun, Map, Heart, Flag and Graduation cap), each tied to a badge that exists', FD.avatarPresets.map((a) => a.id).join());
+      ok(FD.avatarPresets.filter((a) => a.rank != null).map((a) => a.id).join() === pips.join() && FD.avatarPresets.filter((a) => a.badge).length === 18 && FD.avatarPresets.length === 26 && ['calendar', 'maker', 'shield', 'puzzle', 'target', 'sun', 'map', 'heart', 'flag', 'graduation'].every((id) => FD.avatarPresets.some((a) => a.id === id && !!a.badge)) && FD.avatarPresets.every((a) => !a.badge || FD.badges.all(FD.lib).some((b) => b.id === a.badge)), 'avatars: there is one Pip for each of the eight ranks and eighteen icon avatars that come with badges (five of them new: Sun, Map, Heart, Flag and Graduation cap), each tied to a badge that exists', FD.avatarPresets.map((a) => a.id).join());
       ok(ids(0) === 'pip-newcomer' && ids(500) === 'pip-newcomer,pip-explorer' && ids(9000) === pips.slice(0, 6).join() && ids(20000) === pips.join(), 'avatars: each rank reached unlocks its Pip, and no further', [ids(0), ids(9000)].join(' / '));
       P0.xp = 0; P0.badges = { 'pip-friend': 1, 'daily-30': 1, 'feature-master': 1, 'collector-10': 1 };
       ok(FD.avatarUnlocked(P0).join() === 'pip-newcomer,spark,crown,agent', 'avatars: the icon avatars unlock with their badge (Pip\u2019s Friend, Month Maestro, Feature Master), and a badge without one gives nothing', FD.avatarUnlocked(P0).join());
@@ -5504,6 +5519,34 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       P0.badges = {}; P0.xp = 0; FD.store.updateProfile({ name: 'Sam Taylor' });
       ok(P0.avatar && P0.avatar.id === 'bolt', 'avatars: the picture already in use is kept, whatever it is');
       ok(FD.cleanPic({ kind: 'preset', id: 'pip-blue' }).id === 'pip-newcomer' && FD.cleanPic({ kind: 'preset', id: 'pip-purple' }).id === 'pip-ace' && FD.cleanPic({ kind: 'preset', id: 'not-a-picture' }) === null, 'avatars: Pips saved before there was one per rank are read as the Pip of the matching rank colour');
+      /* the livelier pictures: easier badges keep a flat icon, medium ones and the hardest are animated scenes, and there are never more than 30 pictures to choose from */
+      {
+        const tiers = (n) => FD.avatarPresets.filter((a) => a.tier === n).map((a) => a.id), PB = FD.badges.all(FD.lib);
+        ok(1 + 1 + FD.avatarPresets.length <= 30 && FD.avatarPresets.length === 26, 'avatars: there are never more than 30 pictures to choose from (initials, your own photo, the 8 Pips and the 18 badge icons make 28)', 2 + FD.avatarPresets.length);
+        ok(tiers(1).join() === 'spark,map,sun,heart,graduation' && tiers(2).join() === 'bolt,target,flag,calendar,flame,shield,maker' && tiers(3).join() === 'puzzle,star,bulb,flask,crown,agent' && FD.avatarPresets.filter((a) => a.rank != null).every((a) => a.tier === 0), 'avatars: five easier badge icons stay flat, seven medium ones and six of the hardest are animated, and the Pips are their own', [tiers(1).length, tiers(2).length, tiers(3).length].join());
+        ok(['crown', 'agent', 'flask', 'bulb', 'star', 'puzzle'].every((id) => FD.avatarPresets.find((a) => a.id === id).tier === 3) && FD.avatarPresets.find((a) => a.id === 'maker').label === 'Spanner' && FD.cleanPic({ kind: 'preset', id: 'medal' }).id === 'maker' && !FD.avatarPresets.some((a) => a.id === 'medal'), 'avatars: the Crown, Agent, Flask, Light bulb, Star and Puzzle piece are the hardest tier, the Medal became a Spanner for Maker Mode, and a saved Medal is read as the Spanner');
+        const host = D().createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;opacity:0;pointer-events:none';
+        host.innerHTML = FD.avatarPresets.filter((a) => a.badge).concat(FD.avatarPresets.filter((a) => a.tier > 1)).map((a) => '<span data-pid="' + a.id + '">' + String(FD.avatar('Sam', 'blue', 64, '', { kind: 'preset', id: a.id })) + '</span>').join('');
+        D().body.appendChild(host);
+        const av = (id) => host.querySelector('[data-pid="' + id + '"] .avatar-preset');
+        const t1 = av('sun'), t2 = av('flame'), t3 = av('crown'), has = (e, s) => !!e.querySelector(s);
+        ok(!t1.querySelector('svg .av-sweep') && t1.classList.contains('c-yellow') && t2.classList.contains('av-t2') && has(t2, 'svg .av-sweep') && has(t2, 'svg .av-flick') && !has(t2, 'svg .av-rays') && t3.classList.contains('av-t3') && has(t3, 'svg .av-sweep') && has(t3, 'svg .av-rays') && has(t3, 'svg .av-tw') && has(t3, 'svg .av-gem') && has(t3, 'svg .av-float'), 'avatars: a flat icon has no animation, a medium one (Flame) has a shine and its own movement, and a hardest one (Crown) adds turning rays, twinkles and glints');
+        const ids = Array.from(host.querySelectorAll('[id]')).map((e) => e.id), svgsOk = Array.from(host.querySelectorAll('.avatar-preset svg')).every((s) => s.getAttribute('aria-hidden') === 'true' && s.getAttribute('focusable') === 'false');
+        ok(ids.length > 40 && new Set(ids).size === ids.length && svgsOk && Array.from(host.querySelectorAll('.avatar-preset.av-t2, .avatar-preset.av-t3')).every((e) => e.getAttribute('aria-hidden') === 'true'), 'avatars: every drawing has ids of its own (so pictures never share a gradient or break each other) and is hidden from screen readers', ids.length + ' ids');
+        const root = D().documentElement, wasShift = root.getAttribute('data-shift'), wasMotion = root.getAttribute('data-motion'), put = (k, v) => { if (v == null) root.removeAttribute(k); else root.setAttribute(k, v); };
+        put('data-shift', null); put('data-motion', null); await sleep(50);
+        ok(cs(t3.querySelector('.av-sweep')).animationName === 'avsweep' && cs(t3.querySelector('.av-rays')).animationName === 'avspin' && cs(t2.querySelector('.av-flick')).animationName === 'avflick', 'avatars: the movement is CSS (a shine that sweeps, rays that turn, a flame that flickers)', cs(t3.querySelector('.av-sweep')).animationName);
+        put('data-shift', 'off'); await sleep(50);
+        const still1 = cs(t3.querySelector('.av-sweep')).animationName === 'none' && cs(t3.querySelector('.av-rays')).animationName === 'none' && cs(t2.querySelector('.av-flick')).animationName === 'none';
+        put('data-shift', null); put('data-motion', 'reduce'); await sleep(50);
+        const still2 = cs(t3.querySelector('.av-tw')).animationName === 'none' && cs(t3.querySelector('.av-glow')).animationName === 'none';
+        put('data-motion', null); await sleep(50);
+        ok(still1 && still2, 'avatars: they stand still with Moving colours off and with Reduced motion', [still1, still2].join());        host.remove();
+        P0.xp = 1500; P0.badges = { 'pip-friend': 1 }; FD.ui.renderTools(); await go('#/profile', 400); await openPicker();
+        const lockedBolt = Array.from(D().querySelectorAll('dialog[open] #pf-locked .pf-pic')).find((b) => /^Flame/.test(b.title)), lockedCrown = Array.from(D().querySelectorAll('dialog[open] #pf-locked .pf-pic')).find((b) => /^Crown/.test(b.title));
+        ok(!!lockedBolt && !!lockedCrown && cs(lockedBolt.querySelector('.av-sweep')).animationName === 'none' && cs(lockedCrown.querySelector('.av-rays')).animationName === 'none', 'avatars: a locked picture is shown still (its movement only starts once it is won)', [!!lockedBolt, !!lockedCrown, lockedBolt && lockedBolt.querySelector('.av-sweep') ? cs(lockedBolt.querySelector('.av-sweep')).animationName : 'no sweep'].join());
+        await closeDialogs(); put('data-shift', wasShift); put('data-motion', wasMotion);
+      }
       P0.avatar = { kind: 'preset', id: 'pip-newcomer' }; P0.xp = keepXp; P0.badges = JSON.parse(keepBadges);
     }
 
@@ -5603,8 +5646,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['Locked pictures on show', 'Longest streak says Ongoing or Ended', 'No Most puzzles board', 'A slimmer Pause your streak card'], histExp = '1.8.22:1,1.8.21:1,1.8.20:1,1.8.19:1,1.8.18:1,1.8.17:1,1.8.16:1,1.8.15:1,1.8.14:1,1.8.13:1';
-      ok(FD.config.version === '1.8.23' && FD.changelog.data.version === '1.8.23' && FD.changelog.data.date === '2026-12-14' && clTitles.length === 4 && new Set(clTitles).size === 4 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 4 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.23' && !cd.querySelector('.cl-intro') && /^Every picture/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.23 (14 December 2026) lists its four game updates (the introduction is no longer shown), and 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['Livelier pictures', 'A Spanner for Maker Mode', 'Play, Play remaining and Back to Packs', 'A clearer Monthly spotlights tip'], histExp = '1.8.23:1,1.8.22:1,1.8.21:1,1.8.20:1,1.8.19:1,1.8.18:1,1.8.17:1,1.8.16:1,1.8.15:1,1.8.14:1';
+      ok(FD.config.version === '1.8.24' && FD.changelog.data.version === '1.8.24' && FD.changelog.data.date === '2026-12-14' && clTitles.length === 4 && new Set(clTitles).size === 4 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 4 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.24' && !cd.querySelector('.cl-intro') && /^Livelier pictures/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.24 (14 December 2026) lists its four game updates (the introduction is no longer shown), and 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const gameSec = cd.querySelector('section:has(#cl-game)'), msSec = cd.querySelector('section:has(#cl-ms)'), verOld = cd.querySelector('details.cl-history');
@@ -10335,7 +10378,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     /* packs */
     FD.store.resetAll(); FD.store.setOnboarded();
     const axeSpotsAll = FD.packs.all().spots.filter((s) => s.nFeatures > 0), axeSpot = axeSpotsAll.filter((s) => s.nMatch + s.nPrompts > 0).sort((a, b) => a.nFeatures - b.nFeatures)[0] || axeSpotsAll[0], axeSpot2 = axeSpotsAll.find((s) => s !== axeSpot);
-    await go('#/pack/' + axeSpot.id, 500); await check('pack: the read-up page of a monthly spotlight (what Microsoft updated, the new features, Start the puzzles)');
+    await go('#/pack/' + axeSpot.id, 500); await check('pack: the read-up page of a monthly spotlight (what Microsoft updated, the new features, Play)');
     await go('#/pack/' + axeSpot.id + '?play=1', 500);
     if (q('#guess-input')) { await check('pack: first feature puzzle'); await giveUp(); await sleep(1500); await check('pack: answer with "Next puzzle"'); }
     /* a Scenario Match or Prompt Pick question inside a pack: it waits for its feature, so play on until one comes up */
@@ -10364,7 +10407,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       await go('#/', 150); await go('#/packs', 500); await check('packs: an opened spotlight with Play and View (and a finished one with Replay and View)');
       q('.sp-row[aria-labelledby="pk-' + jPk.id + '"] [data-action="pack-play"]').click(); await sleep(450); await check('packs: the Play remaining or Play all question'); await closeDialogs();
       await go('#/', 400); await check('home: the spotlight card with its Play, View and Browse all packs buttons');
-      await go('#/pack/' + encodeURIComponent(jPk.id) + '?read=1', 500); await check('pack: View on an opened spotlight (the read-up page with Carry on with the puzzles)');
+      await go('#/pack/' + encodeURIComponent(jPk.id) + '?read=1', 500); await check('pack: View on an opened spotlight (the read-up page with Play, Play remaining and Back to Packs)');
       P.packs[jPk.id] = { done: jPk.ids.slice(), runs: 1, finished: Date.now(), opened: Date.now() };
       await go('#/pack/' + encodeURIComponent(jPk.id), 500); await check('pack: the View Pack screen of a finished spotlight (the updates, the features, the scenarios and the prompts)');
       delete P.packs[jPk.id];
@@ -10525,6 +10568,8 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     q('#pf-pen').click(); await sleep(200); await check('your profile: editing your name in the blue bar'); q('#pf-name-cancel').click(); await sleep(100);
     q('#pf-avatar-btn').click(); await sleep(300); await check('your profile: the popup for choosing your picture (the won ones, then the locked ones greyed out with a lock)');
     { const lk1 = D().querySelector('dialog[open] #pf-locked .pf-pic'); if (lk1) { lk1.focus(); await sleep(150); await check('your profile: the picture popup with a locked picture focused (how to unlock it is said under the pictures)'); } }
+    await closeDialogs();
+    { const PB = FD.store.profile(), keepB = JSON.stringify(PB.badges), keepX = PB.xp; PB.xp = 20000; FD.avatarPresets.filter((a) => a.badge).forEach((a) => { PB.badges[a.badge] = 1; }); await go('#/', 200); await go('#/profile', 400); q('#pf-avatar-btn').click(); await sleep(300); await check('your profile: the picture popup with every picture won (the Pips, flat icons and the animated medium and hardest ones)'); await closeDialogs(); PB.badges = JSON.parse(keepB); PB.xp = keepX; await go('#/', 200); await go('#/profile', 300); q('#pf-avatar-btn').click(); await sleep(300); }
     await closeDialogs();
     { const Sx = FD.store, td = FD.u.dateKey(); Sx.pauseStreak(td, FD.u.addDays(td, 2), td); Sx.stopPause(td); await go('#/', 200); await go('#/profile', 400); await check('your profile: the Pause your streak card while cooling off (the button greyed out, with the date a pause can start again)'); Sx.profile().daily.pause = null; Sx.profile().daily.cool = ''; await go('#/', 200); await go('#/profile', 300); }
     q('#pf-public').click(); await sleep(350); await check('your profile: See public profile'); await closeDialogs();

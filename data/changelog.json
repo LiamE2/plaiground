@@ -1,12 +1,12 @@
 {
-  "version": "1.8.23",
+  "version": "1.8.24",
   "date": "2026-12-14",
-  "intro": "Every picture on show with how to unlock it, a simpler leaderboard and a slimmer Pause your streak card.",
+  "intro": "Livelier pictures for the harder badges, new buttons on a spotlight\u2019s View page and a clearer Monthly spotlights tip.",
   "game": [
-    { "title": "Locked pictures on show", "text": "When you choose your picture, the ones you have not won yet are shown greyed out under Still to unlock. Point at one, or tap it, to see the rank or badge that unlocks it." },
-    { "title": "Longest streak says Ongoing or Ended", "text": "Under each name on the Longest streak board, it now says whether that streak is still going or has ended, instead of repeating the points." },
-    { "title": "No Most puzzles board", "text": "It has gone from the leaderboard. Your most puzzles total is still on your profile." },
-    { "title": "A slimmer Pause your streak card", "text": "One short line and a button. The explaining is in the popup, and in the cooling off period the button is greyed out and tells you when you can pause again." }],
+    { "title": "Livelier pictures", "text": "The pictures that come with medium badges now shine and move, and the ones for the hardest badges go further, like a golden Crown with twinkling jewels. Easier badges keep a simple icon." },
+    { "title": "A Spanner for Maker Mode", "text": "The Medal picture is now a Spanner, so it is clearer it comes from the Maker Mode badge. Anyone using the Medal now has the Spanner." },
+    { "title": "Play, Play remaining and Back to Packs", "text": "The View page of a monthly spotlight you have started now ends with those three buttons, so you can start again or carry on from where you were." },
+    { "title": "A clearer Monthly spotlights tip", "text": "It now says every month shares its Microsoft updates, but only months with a new feature or scenario have puzzles. The line about more questions coming from a month\u2019s updates has gone." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -106,6 +106,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.23", "date": "2026-12-14", "notes": ["Every picture on show with how to unlock it, a simpler leaderboard and a slimmer Pause your streak card."] },
     { "version": "1.8.22", "date": "2026-12-14", "notes": ["Simpler Play, View and Replay buttons on the spotlights, a Play remaining or Play all question and a Home spotlight that matches."] },
     { "version": "1.8.21", "date": "2026-12-14", "notes": ["View Updates in Packs, a fuller View Pack screen, no future months and a calmer spotlight on Home."] },
     { "version": "1.8.20", "date": "2026-12-14", "notes": ["A quicker start, a pathway bar in your colour, a steadier How to play popup, no more dark mode, an About link on every Scenario Match answer, Pip speech bubbles for what has opened and a page for wrong addresses."] },
