@@ -1,4 +1,4 @@
-/* PLAIGROUND · Knowledge Check-in: the engine (the screens are in js/98-view-assess.js, the questions in js/67-assess-bank.js, the setup in `assessment` in js/05-config.js).
+/* PLAIGROUND Â· Knowledge Check-in: the engine (the screens are in js/98-view-assess.js, the questions in js/67-assess-bank.js, the setup in `assessment` in js/05-config.js).
    The check-in places the player on the Learning Pathway: a stage from 0 to 4, which are the five learning pathways in order (FD.lib.stages). Nothing is typed, and nothing says whether an answer is right
    while it is being answered (the result screen has a review, FD.assess.review, for looking back).
    The questions, in order (the kind of work the player does is not asked at all). Only the questions that tell something NEW are asked, so which ones come first depends
@@ -139,7 +139,8 @@
   /* the highest stage worth testing: one under the cap, since passing it is what earns the cap, and one the player can use. A later check-in always tests the player's own stage (to confirm it), so it never has less than that.
      null: nothing to test (a first check-in capped at the start). */
   function topOf(cap, floor, first) {
-    let top = Math.min(cap - 1, lastOk() - 1);
+    /* a first check-in tests the stages under the cap (passing the highest earns the cap); a later one also looks ahead: once the player's own stage is passed cleanly the stage they are heading for is asked about too, which never moves them past the cap but starts the next pathway's bar */
+    let top = first ? Math.min(cap - 1, lastOk() - 1) : Math.min(cap, lastOk());
     while (top >= 0 && !stOk(top)) top--;
     return first ? (top >= 0 ? top : null) : Math.max(floor, top);
   }
@@ -234,7 +235,7 @@
     const b = run.base, itOn = !!b && adminOn(), done = isDone(b, itOn);
     const S = {
       first: !b, done, itOn,
-      prevStage: b ? Math.min(b.stage, lastOk()) : 0, prevRaw: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], covered: b ? coveredOf(b.exp) : [], prevAsked: b ? b.asked.slice() : [], prevAt: b ? b.at : 0, prevSelf: b ? selfNorm(b.self) : '', prevIt: b ? b.it : null,
+      prevStage: b ? Math.min(b.stage, lastOk()) : 0, prevRaw: b ? b.stage : 0, prevExp: b ? b.exp.slice() : [], covered: b ? coveredOf(b.exp) : [], prevAsked: b ? b.asked.slice() : [], known: b ? Object.assign({}, b.known) : {}, prevAt: b ? b.at : 0, prevSelf: b ? selfNorm(b.self) : '', prevIt: b ? b.it : null,
       allPrev: !!b && groupsOpen().every((e) => coveredOf(b.exp).includes(e.id)),
       /* where it starts: a first check-in asks what the player can use at work first (so the experiences that follow are only the ones they can use); a later one starts with the experiences (and never asks how they use Copilot or what they can use) */
       step: !b && accessOn() ? 'access' : 'exp', exp: b ? b.exp.slice() : [], newExp: [], again: [], capExp: b ? capOfExp(b.exp) : 0, self: '', selfCap: lastStage(), selfStart: null, access: null, cap: 0, floor: 0, goals: b ? b.goals.slice() : [],
@@ -251,7 +252,8 @@
     return S;
   }
   /* how many questions a stage is asked before it can be passed or failed: `ladder.ask` (more than the `min` that is enough to open a stage), or fewer when the bank has fewer for it. Passing a pathway on the strength of one or two lucky answers is how an early pathway gets skipped. */
-  const needFor = (st, S) => (S && S.done ? cfg().ladder.min : Math.max(1, Math.min(cfg().ladder.ask || cfg().ladder.min, bank().filter((q) => q.st === st && qOk(q)).length)));
+  const askOf = (S) => { const L = cfg().ladder; return (S && !S.first ? L.askLater : L.ask) || L.ask || L.min; };
+  const needFor = (st, S) => (S && S.done ? cfg().ladder.min : Math.max(1, Math.min(askOf(S), bank().filter((q) => q.st === st && qOk(q)).length)));
   /* a stage (or the IT pathway) is passed, failed, or needs one more question: `max` is the most it is worth asking, `need` the fewest */
   function verdict(avg, n, max, need) {
     const L = cfg().ladder;
@@ -292,7 +294,8 @@
     if (ph === 'back') { const p = q.st === 'it' ? 'it' : stageId(q.st); S.backN[p] = (S.backN[p] || 0) + 1; return; }
     const lad = S.lad;
     const t = lad.tally[q.st] || (lad.tally[q.st] = { n: 0, s: 0 }), avg = (t.s += sc) / ++t.n;
-    let v = verdict(avg, t.n, L.max, needFor(q.st, S));
+    const need = needFor(q.st, S);
+    let v = verdict(avg, t.n, Math.max(L.max, need + 1), need);
     if (!v && S.log.filter((x) => x.st !== 'it').length >= L.limit) v = avg >= L.settle ? 'pass' : 'fail';
     if (!v) return;
     lad.res[q.st] = v;
@@ -324,12 +327,14 @@
     const again = new Set(S.again.flatMap((id) => { const e = expOf(id); return !e ? [] : e.look ? featsOfPath(e.look) : e.feats.concat(e.also || []); }));
 
     /* the harder questions are for a player who has finished every pathway, and only for them (they come first, and the ordinary ones follow when the harder ones have all been asked); one not asked in an earlier check-in comes before one that was */
-    const tiers = S.done ? [[true, false], [true, true], [false, false], [false, true]] : [[false, false], [false, true]];
-    for (const [hard, again0] of tiers) {
+    /* a question never asked comes before one that was missed, and that before one that was answered well (`known` holds every earlier check-in's best mark for a question, so a player cannot learn the answers by sitting the check-in again) */
+    const seenBefore = (q) => S.known[q.id] != null || S.prevAsked.includes(q.id), levelOf = (q) => (!seenBefore(q) ? 0 : S.known[q.id] != null && S.known[q.id] < A.ladder.pass ? 1 : 2);
+    const tiers = (S.done ? [true, false] : [false]).flatMap((h) => [0, 1, 2].map((lv) => [h, lv]));
+    for (const [hard, lvl] of tiers) {
       const cands = [];
       let top = 0;
       bank().forEach((q) => {
-        if (q.st !== st || !!q.hard !== hard || S.asked.includes(q.id) || (!again0 && S.prevAsked.includes(q.id)) || !qOk(q)) return;
+        if (q.st !== st || !!q.hard !== hard || S.asked.includes(q.id) || levelOf(q) !== lvl || !qOk(q)) return;
         let w = Math.pow(0.5, seen[q.sk] || 0);
         if (q.sk === prevSkill) w *= 0.3;
         if (want.has(q.sk)) w *= 1.4;
@@ -423,14 +428,14 @@
       let cap = S.cap, floor = S.floor;
       if (S.step === 'exp') { cap = S.first || S.done ? lastOk() : Math.max(S.capExp, Math.min(lastOk(), S.prevStage + 1)); floor = S.first ? 0 : S.prevStage; } else if (S.step === 'self') { cap = Math.min(2, lastOk()); floor = 0; }
       const top = topOf(cap, floor, S.first), tested = top != null && !((S.step === 'goals' || S.step === 'access') && (selfOf(S.self) || {}).skip);
-      left += (tested ? Math.min(2, top - floor + 1) * (S.done ? 2 : 3) : 0) + (S.itOn ? 2 : 0) + (S.done && S.step === 'exp' ? 2 : 0);
+      left += (tested ? Math.min(2, top - floor + 1) * (S.done ? L.min : askOf(S)) : 0) + (S.itOn ? 2 : 0) + (S.done && S.step === 'exp' ? 2 : 0);
       return left;
     }
     const lad = S.lad;
     if (lad && lad.cur != null) {
       const t = lad.tally[lad.cur] || { n: 0 };
       left += Math.max(1, needFor(lad.cur, S) - t.n);
-      if (!Object.keys(lad.res).length && (lad.cur < lad.top || lad.cur > lad.lo)) left += 3;
+      if (!Object.keys(lad.res).length && (lad.cur < lad.top || lad.cur > lad.lo)) left += askOf(S);
       if (S.it && !S.it.done) left += L.min;
     } else if (S.it && !S.it.done) left += Math.max(1, L.min - S.it.n);
     return left + back;
@@ -450,8 +455,26 @@
     const st = Math.round(Number(b.stage));
     if (!Number.isFinite(st)) return null;
     const res = (Array.isArray(b.res) ? b.res : []).filter((r) => r && typeof r.id === 'string' && Number.isFinite(+r.s)).slice(0, 80).map((r) => ({ id: r.id, s: clamp(+r.s, 0, 1) }));
+    const known = knownOf(b);
     const it = b.it && typeof b.it === 'object' && +b.it.n > 0 && Number.isFinite(+b.it.s) ? { n: Math.round(+b.it.n), s: +b.it.s, pass: !!b.it.pass } : null;
-    return { stage: clamp(st, 0, lastStage()), exp: expIds(idList(b.exp)), asked: idList(b.asked, 80), self: typeof b.self === 'string' ? b.self.slice(0, 2) : '', at: Number.isFinite(+b.at) ? +b.at : 0, res, it, goals: uniq(idList(b.goals, 12).map(moveGoal).filter((g) => byId(cfg().goals, g))).slice(0, cfg().maxGoals || 3) };
+    return { stage: clamp(st, 0, lastStage()), exp: expIds(idList(b.exp)), asked: idList(b.asked, 80), self: typeof b.self === 'string' ? b.self.slice(0, 2) : '', at: Number.isFinite(+b.at) ? +b.at : 0, res, known, it, goals: uniq(idList(b.goals, 12).map(moveGoal).filter((g) => byId(cfg().goals, g))).slice(0, cfg().maxGoals || 3) };
+  }
+  /* how far a stage's questions have been answered well (0 to 1): the number of different questions of that stage (not the harder ones) with a best mark at the pass mark or over, out of `ladder.fill` */
+  function answeredWell(stage, a) {
+    const L = cfg().ladder, k = knownOf(a || {}), map = bankMap();
+    const n = Object.keys(k).filter((id) => map[id] && map[id].st === stage && !map[id].hard && k[id] >= L.pass).length;
+    return Math.max(0, Math.min(1, n / Math.max(1, L.fill || 10)));
+  }
+  /* the best mark the player has had for each question across every check-in (`known`, id to 0..1): the saved one plus what the last check-in answered (so a save from before `known` still counts), at most KNOWN_MAX questions, the newest kept */
+  const KNOWN_MAX = 250;
+  function knownOf(b) {
+    const out = {}, put = (id, s) => { if (typeof id === 'string' && idOk(id) && Number.isFinite(+s)) out[id] = Math.max(out[id] == null ? 0 : out[id], r2(clamp(+s, 0, 1))); };
+    const k = b && b.known && typeof b.known === 'object' && !Array.isArray(b.known) ? b.known : {};
+    Object.keys(k).forEach((id) => put(id, k[id]));
+    (b && Array.isArray(b.res) ? b.res : []).forEach((r) => r && put(r.id, r.s));
+    const ids = Object.keys(out);
+    ids.slice(0, Math.max(0, ids.length - KNOWN_MAX)).forEach((id) => { delete out[id]; });
+    return out;
   }
   /* prev: the check-in before this one (what is saved as the player's assessment), or nothing for the first. */
   function start(prev) {
@@ -555,8 +578,8 @@
     const line = (label, rows, tail) => {
       const m = {};
       rows.forEach((x) => { const e = m[x.sk] || (m[x.sk] = { n: 0, s: 0 }); e.n++; e.s += x.sc; });
-      const list = Object.keys(m).map((k) => ({ t: sk(k), v: m[k].s / m[k].n })), hi = list.filter((x) => x.v >= 0.75).map((x) => x.t), lo = list.filter((x) => x.v < 0.6).map((x) => x.t);
-      const tx = hi.length && lo.length ? `${label}: strong on ${names(hi)}, with room to grow on ${names(lo)}.` : hi.length ? `${label}: your answers on ${names(hi)} were strong.` : lo.length ? `${label}: your answers on ${names(lo)} show room to grow.` : `${label}: your answers on ${names(list.map((x) => x.t))} were mixed.`;
+      const list = Object.keys(m).map((k) => ({ t: sk(k), v: m[k].s / m[k].n })), hi = list.filter((x) => x.v >= 0.75).map((x) => x.t).slice(0, 2), lo = list.filter((x) => x.v < 0.6).map((x) => x.t).slice(0, 2);
+      const tx = hi.length && lo.length ? `${label}: strong on ${names(hi)}, with room to grow on ${names(lo)}.` : hi.length ? `${label}: your answers on ${names(hi)} were strong.` : lo.length ? `${label}: your answers on ${names(lo)} show room to grow.` : `${label}: your answers on ${names(list.map((x) => x.t).slice(0, 3))} were mixed.`;
       return tail ? `${tx} ${tail}` : tx;
     };
     /* the stage never goes down: a player stays where they are, and a pathway they have already passed that went wrong gets a pack to touch it up */
@@ -597,7 +620,7 @@
     const it = S.prevIt && itLv(S.prevIt) > itLv(now) ? { n: S.prevIt.n, s: r2(S.prevIt.s), pass: itLv(S.prevIt) >= 3 } : now;
     return {
       v: 4, at: Date.now(), stage, exp: S.exp.slice(), newExp: S.newExp.slice(), again: S.again.slice(), self: S.self || S.prevSelf, goals: S.goals.slice(), focus: [], cap: Math.max(S.cap, stage),
-      res: S.log.map((x) => ({ id: x.id, s: r2(x.sc), u: x.u })), asked: uniq(S.prevAsked.concat(S.asked)).slice(-60), why: whyOf(S, seen, { it }),
+      res: S.log.map((x) => ({ id: x.id, s: r2(x.sc), u: x.u })), asked: uniq(S.prevAsked.concat(S.asked)).slice(-60), known: knownOf({ known: S.known, res: S.log.map((x) => ({ id: x.id, s: x.sc })) }), why: whyOf(S, seen, { it }),
       it, prev: S.first ? null : { stage: S.prevRaw, at: S.prevAt }
     };
   }
@@ -769,5 +792,5 @@
     return list.map((x) => x.pack);
   }
 
-  FD.assess = { start, flow, readRun, question, answer, back, finished, answered, result, review, packs, ready, score, best, capOf, coverage, accessOf, lastOk, MAX_AGE, internals: { fold, planNext, spec, check, placement, topOf, capOfExp, estLeft, whyOf, goalsFor, isDone, coveredOf, qOk, stOk } };
+  FD.assess = { start, flow, knownOf, answeredWell, readRun, question, answer, back, finished, answered, result, review, packs, ready, score, best, capOf, coverage, accessOf, lastOk, MAX_AGE, internals: { fold, planNext, spec, check, placement, topOf, capOfExp, estLeft, whyOf, goalsFor, isDone, coveredOf, qOk, stOk } };
 })();

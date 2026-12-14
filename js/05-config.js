@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.29',
+    version: '1.8.30',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -104,10 +104,10 @@
       maxGoals: 3,
       /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
       maxOffered: 8,
-      /* a stage is tested with `ask` questions (the bank has three for each of the early pathways; `min` is how many a stage needs in the bank to be tested at all, and `max` the most that is ever asked, so a player is not placed past a pathway on one or two lucky answers): passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`). A stage passed on the strength of that extra question, with a wrong answer in it (under `pass`), is a narrow pass: it keeps the player on that stage, with nothing above it tested, instead of putting them one stage past it. Only a clean pass moves a player on, so a few right answers do not take them up a whole learning pathway.
-         `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone who can use the Admin Centres). `back` is how many questions a pathway chosen
+      /* a stage is tested with `ask` questions in a first check-in (the one that places the player, so the longest) and `askLater` in a later one (the bank has many for each pathway; `min` is how many a stage needs in the bank to be tested at all, and `max` the most that is ever asked (it is never under one more than the number a stage needs), so a player is not placed past a pathway on one or two lucky answers): passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`). A stage passed on the strength of that extra question, with a wrong answer in it (under `pass`), is a narrow pass: it keeps the player on that stage, with nothing above it tested, instead of putting them one stage past it. Only a clean pass moves a player on, so a few right answers do not take them up a whole learning pathway.
+         `limit` is the most scenarios in a check-in, `fill` how many different questions of a pathway someone has to answer well (in any number of check-ins, see `known` in js/67-assess.js) for the bar to show the pathway as complete, and `it` the most about the IT, admin and security pathway (asked only of someone who can use the Admin Centres). `back` is how many questions a pathway chosen
          to look back at gets (asked after the rest, never changes the stage) */
-      ladder: { min: 2, ask: 3, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3, back: 2 },
+      ladder: { min: 2, ask: 5, askLater: 4, max: 6, pass: 0.75, fail: 0.3, settle: 0.6, limit: 18, fill: 10, it: 3, back: 2 },
       /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and what was ticked before stays ticked, in grey, and cannot be changed; `hintFresh` is its hint when there was nothing to tick last time.
          A later check-in whose every group was ticked before does not ask the experiences at all (nothing new is left to tick), so `expAgain` is only a fallback wording. Every experiences question can be passed with nothing ticked.
          `expPaths` is asked of a player who has finished every learning pathway: the options are the pathways themselves. `selfFirst` is the hint of `self` in a first check-in, where it is only asked of someone

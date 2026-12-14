@@ -72,6 +72,10 @@
     const res = old ? [] : (Array.isArray(v.res) ? v.res : []).filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && /^[a-z0-9-]{1,40}$/.test(x.id)).slice(0, 40)
       .map((x) => ({ id: x.id, s: Math.round(Math.max(0, Math.min(1, Number(x.s) || 0)) * 100) / 100, u: x.u ? 1 : 0 }));
     const cap = stageOf(v.cap);
+    /* the best mark for each question ever asked (see `known` in js/67-assess.js): at most 250, the newest kept */
+    const knownSrc = v.known && typeof v.known === 'object' && !Array.isArray(v.known) ? v.known : {};
+    const known = {};
+    Object.keys(knownSrc).filter((id) => /^[a-z0-9-]{1,40}$/.test(id) && id !== '__proto__' && Number.isFinite(Number(knownSrc[id]))).slice(-250).forEach((id) => { known[id] = Math.round(Math.max(0, Math.min(1, Number(knownSrc[id]))) * 100) / 100; });
     /* an experience the short list no longer has is moved to the one that replaced it (each once, in the order they were ticked); one that is not anywhere in the list is let go */
     const expIds = (src) => pickIds((Array.isArray(src) ? src : []).map((x) => (typeof x === 'string' && A.moved && Object.prototype.hasOwnProperty.call(A.moved, x) ? A.moved[x] : x)), ids(A.exp), 60);
     const exp = expIds(old ? (Array.isArray(v.exp) && v.freq !== 'never' ? v.exp : []).map((x) => OLD_EXP[x]) : v.exp);
@@ -81,7 +85,7 @@
       v: 4, at: whole(v.at), stage, cap: cap == null ? stage : cap,
       exp, newExp: old ? [] : expIds(v.newExp), again: old ? [] : pickIds(expIds(v.again), exp, 7),
       self: ids(A.self).includes(v.self) ? v.self : '', goals, focus: [],
-      res, asked: (Array.isArray(v.asked) ? v.asked : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x) && a.indexOf(x) === i).slice(0, 60),
+      res, known: old ? {} : known, asked: (Array.isArray(v.asked) ? v.asked : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x) && a.indexOf(x) === i).slice(0, 60),
       why, it, prev: pv && prevStage != null && whole(pv.at) ? { stage: prevStage, at: whole(pv.at) } : null
     };
   }

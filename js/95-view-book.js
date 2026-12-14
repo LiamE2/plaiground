@@ -54,14 +54,13 @@
   /* The journey is a real progress bar through the stages: reaching a stage (the Knowledge Check-in placed the player on it) means starting its content, and the bar then fills across that stage as its puzzles are done (30% of the way
      to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage has one too, which simply ends. A stage keeps its own icon once it is passed (there are no ticks), and hovering, focusing or tapping a stage
      says what that learning pathway is about. A player who cannot use the last pathways (Copilot Studio, say) is at the end of the last one they can use, not stuck at the start of it (FD.pathway.slot). The optional Governance & Security pathway
-     (switched on by the player's access to the Admin Centres) is not on it: it sits to the right, past a gap and a vertical line, with a bar of its own, with its icon and pill in the middle, that fills with how they did on its questions in the last Knowledge Check-in. */
+     (switched on by the player's access to the Admin Centres) is not on it: it sits to the right, past a gap and a vertical line, with a bar of its own, with its icon in the middle, that fills with how they did on its questions in the last Knowledge Check-in. */
   function journeyHtml() {
     const p = FD.store.profile(), stages = FD.lib.stages, taken = FD.pathway.taken(), cur = FD.pathway.stage(), now = FD.pathway.meta();
     const n = stages.length, pct = taken ? FD.pathway.progress() : 0, pctText = Math.round(pct * 100), fill = taken && n ? ((cur + pct) / n) * 100 : 0;
     const steps = stages.map((pw, i) => {
       const state = !taken ? 'todo' : i < cur ? 'passed' : i === cur ? 'now' : 'todo', tip = ui.pathBubble(pw);
       return html`<li class="jr-step info-wrap is-${state} c-${pw.color}"${FD.u.attrs({ 'aria-current': state === 'now' ? 'step' : '' })}>
-        ${state === 'now' ? html`<span class="jr-here" aria-hidden="true">You are here</span>` : ''}
         <button class="jr-tip" type="button" data-action="info-toggle" aria-describedby="${tip.id}"><span class="jr-node" aria-hidden="true">${FD.icon(pw.icon, { size: 18 })}</span><span class="jr-name">${pw.name}</span></button>
         ${tip.pop}
         <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? (pct >= 1 ? 'You are here, at the end of it.' : `You are here, ${pctText}% of the way through it.`) : 'Still ahead.'}</span>
@@ -71,12 +70,11 @@
     steps.push(html`<li class="jr-tail" aria-hidden="true"></li>`);
     const hist = Array.isArray(p.assessHistory) ? p.assessHistory : [];
     const it = FD.lib.pathById.it, lvl = FD.pathway.itLevel(), lvlName = lvl ? FD.pathway.itLevels[lvl - 1] : 'Not checked yet';
-    /* Governance & Security looks like one more stage on a bar of its own, after a gap and a line: its icon stays in the middle of the bar, which fills with the level (a third for each level), with the pill above it and the name under it */
+    /* Governance & Security looks like one more stage on a bar of its own, after a gap and a line: its icon stays in the middle of the bar, which fills with the level (a third for each level), with the name under it */
     const itTip = it && ui.pathBubble(it);
     const itBox = it && FD.pathway.itOn()
       ? html`<span class="jr-div" aria-hidden="true"></span>
         <div class="jr-it info-wrap c-${it.color} ${lvl ? 'is-on' : 'is-todo'}" role="group" aria-labelledby="jr-it-h" style="--fill:${Math.round((lvl / 3) * 100)}">
-          <span class="jr-here${lvl ? '' : ' is-none'}" aria-hidden="true">${lvl ? 'You are here' : lvlName}</span>
           <div class="jr-it-rail" role="progressbar" aria-labelledby="jr-it-h" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${lvl}" aria-valuetext="${lvlName}"><span class="jr-it-fill"></span></div>
           <button class="jr-tip jr-it-pin" type="button" data-action="info-toggle" aria-describedby="${itTip.id}" aria-label="${it.name}"><span class="jr-node" aria-hidden="true">${FD.icon(it.icon, { size: 18 })}</span></button>
           <span class="jr-name" id="jr-it-h">${it.name}</span>
