@@ -69,7 +69,6 @@
     puzzle: '<path d="M10 4.5a2 2 0 1 1 4 0V6h3.5A1.5 1.5 0 0 1 19 7.5V11h-1.5a2 2 0 1 0 0 4H19v3.5a1.5 1.5 0 0 1-1.5 1.5H14v-1.5a2 2 0 1 0-4 0V20H6.5A1.5 1.5 0 0 1 5 18.5V15h1.5a2 2 0 1 0 0-4H5V7.5A1.5 1.5 0 0 1 6.5 6H10V4.5Z"/>',
     eye: '<path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>',
     flask: '<path d="M9.5 3.5h5M10.5 3.5v5.2L5.3 17.4a2.2 2.2 0 0 0 1.9 3.3h9.6a2.2 2.2 0 0 0 1.9-3.3L13.5 8.7V3.5"/><path d="M7.9 14.5h8.2"/>',
-    moon: '<path d="M19.5 14.6A7.7 7.7 0 0 1 9.4 4.5a7.7 7.7 0 1 0 10.1 10.1Z"/>',
     map: '<path d="M3.8 6.2 9 4l6 2.2L20.2 4v13.8L15 20l-6-2.2-5.2 2.2V6.2Z"/><path d="M9 4v13.8M15 6.2V20"/>',
     flag: '<path d="M6 21V4M6 4.5h11l-2.4 3.7L17 12H6"/>',
     heart: '<path d="M12 20s-7.5-4.5-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.5 12 20 12 20Z"/>'
@@ -226,7 +225,6 @@
     { id: 'shield', label: 'Shield', icon: 'shield', bg: 'red', badge: 'review-10' },
     { id: 'puzzle', label: 'Puzzle piece', icon: 'puzzle', bg: 'pink', badge: 'match-pro' },
     { id: 'target', label: 'Bullseye', icon: 'target', bg: 'blue', badge: 'rounds-10' },
-    { id: 'moon', label: 'Moon', icon: 'moon', bg: 'navy', badge: 'night-owl' },
     { id: 'sun', label: 'Sun', icon: 'sun', bg: 'yellow', badge: 'weekend-play' },
     { id: 'map', label: 'Map', icon: 'map', bg: 'green', badge: 'check-in' },
     { id: 'heart', label: 'Heart', icon: 'heart', bg: 'pink', badge: 'check-in-3' },

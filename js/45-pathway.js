@@ -74,4 +74,17 @@
   G.lockFor = (path) => G.lock(G.areaOf(path));
   /* what a closed area says (the words of the toast), whether or not the demo has lifted the lock for now */
   G.message = (area) => (LOCKS[area] ? LOCKS[area]().text : '');
+
+  /* Pip says so (once, in a speech bubble on Home) when an area opens: Play after the first Daily Challenge, the Feature Library and the Leaderboard after the first few puzzles. Only an area that was
+     seen closed is ever announced, so a player who had it open before this (or a game with the locks off) hears nothing. FD.store keeps 1 (seen closed) and 2 (Pip has said it is open) for each. */
+  const AREAS = ['play', 'library', 'leaderboard'], NAMES = { play: 'Free Play', library: 'the Feature Library', leaderboard: 'the Leaderboard' };
+  G.watch = () => { AREAS.forEach((a) => { if (G.locked(a) && FD.store.unlockState(a) < 1) FD.store.setUnlockState(a, 1); }); };
+  /* the areas that have opened since the player saw them closed, and that Pip has not mentioned yet */
+  G.opened = () => AREAS.filter((a) => !G.locked(a) && FD.store.unlockState(a) === 1);
+  G.told = (areas) => { areas.forEach((a) => FD.store.setUnlockState(a, 2)); };
+  /* what Pip says: "You unlocked Free Play! Find it in the Play tab." */
+  G.openedText = (areas) => {
+    const names = areas.map((a) => NAMES[a]), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    return `You unlocked ${list}!${areas.includes('play') ? ' Find it in the Play tab.' : ''}`;
+  };
 })();

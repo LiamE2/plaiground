@@ -61,49 +61,79 @@
   }
 
   /* ---------- HOME ---------- */
+  /* Home is drawn the moment the feature library is in. The Daily card and the monthly spotlight need the Scenario Match and Prompt Pick questions and the Daily plan, which are read just after
+     (js/99-app.js), so until then each holds its place with a quiet outline of the same size, and fill() swaps the real ones in. */
+  function dailySection() {
+    const today = FD.u.dateKey();
+    const info = FD.daily.info(today);
+    const res = FD.store.dailyResult(today);
+    const act = info.weekend ? null : FD.store.getActive('daily:' + today);
+    const inProgress = !res && !!act;
+    const streak = FD.store.dailyStreak();
+    const kind = info.kind || 'hunt';
+    const kindChip = ui.kindChip(kind);
+    let dailyState, dailyCta, chips;
+    if (info.weekend) {
+      chips = html`<span class="chip chip-solid c-blue">Weekend break</span>`;
+      dailyState = html`<p class="daily-msg">${FD.icon('calendar', { size: 20 })}<span>There\u2019s no Daily Challenge on Saturdays and Sundays. See you on Monday! In the meantime, try Free Play or a Pack.</span></p>`;
+      dailyCta = html`<a class="btn btn-primary btn-lg" href="#/free">${FD.icon('shuffle', { size: 22 })}Free Play</a>`;
+    } else if (res) {
+      const unit = (res.kind || 'hunt') === 'hunt' ? 'hint' : 'guess';
+      chips = html`${kindChip}<span class="chip chip-solid ${res.won ? 'c-green' : 'c-orange'}">${res.won ? 'Solved' : 'Revealed'}</span>`;
+      dailyState = res.won
+        ? (res.kind === 'prompt'
+          ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
+          : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit === 'guess' ? 'guesses' : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
+        : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time. ${res.kind === 'prompt' && res.score ? `That order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points. ` : ''}You\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
+      dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
+    } else if (inProgress) {
+      chips = html`${kindChip}<span class="chip chip-solid c-blue">In progress</span>`;
+      if (act.fid) {
+        const g = FD.Game.restore(act, { realtime: true });
+        dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>You\u2019re on <strong>hint ${Math.min(act.guesses.length + 1, FD.config.maxAttempts)} of ${FD.config.maxAttempts}</strong>. The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${g ? g.startedAt : ''}" data-paused="${g ? g.pausedMs : 0}">${ui.bonusText(g ? g.activeMs : 0)}</strong>.</span></p>`;
+      } else {
+        const wrong = Array.isArray(act.wrong) ? act.wrong.length : 0;
+        dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${wrong ? `${FD.u.plural(wrong, 'weaker guess', 'weaker guesses')} so far. ` : 'You\u2019ve opened today\u2019s question. '}The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${act.startedAt || ''}" data-paused="0">${ui.bonusText(Date.now() - (act.startedAt || Date.now()))}</strong>.</span></p>`;
+      }
+      dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Continue today\u2019s challenge</a>`;
+    } else {
+      chips = html`${kindChip}<span class="chip">Not started</span>`;
+      dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${ASKS[kind]}</span></p>`;
+      dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Play today\u2019s challenge</a>`;
+    }
+
+    return html`
+          <section class="daily-card card" id="home-daily" aria-labelledby="daily-h">
+            <div class="daily-main">
+              <p class="eyebrow">${dailyTitle(today)}</p>
+              <h2 id="daily-h">${info.weekend ? 'No challenge today' : 'Today\u2019s challenge'}</h2>
+              <div class="chips">${chips}</div>
+              ${dailyState}
+              ${weekendNote(streak, today)}
+              ${pauseNote()}
+              <div class="btn-row">${dailyCta}${res ? html`<a class="btn btn-ghost" href="#/free">${FD.icon('shuffle', { size: 20 })}Free Play</a>` : ''}</div>
+            </div>
+            <div class="daily-side">
+              <div class="streak-big ${streak ? 'is-on' : ''}">${FD.icon('flame', { size: 44 })}<strong>${streak}</strong><span>day streak</span></div>
+              <p class="countdown">${FD.icon('timer', { size: 16 })} ${!info.weekend && !res ? html`Today\u2019s challenge ends in <strong data-countdown="end">${FD.u.fmtClock(FD.u.msToMidnight())}</strong>` : html`Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong>`}</p>
+            </div>
+          </section>
+        `;
+  }
+  function spotSection() {
+    const spotRow = FD.packs && FD.packs.homeSpot ? FD.packs.homeSpot() : null;
+    return spotRow ? html`<section class="section home-spot" id="home-spot" aria-labelledby="spot-h">
+            <div class="section-head"><h2 id="spot-h">Monthly spotlight</h2></div>
+            ${spotRow}
+          </section>` : html`<section class="section home-spot" id="home-spot" aria-labelledby="spot-h"><div class="section-head"><h2 id="spot-h">Packs</h2></div><div class="btn-row"><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Browse all packs</a></div></section>`;
+  }
+  const dailyHolder = () => html`<section class="daily-card card is-loading" id="home-daily" aria-busy="true" aria-label="Today\u2019s challenge, getting ready"><div class="daily-main"><span class="ph ph-eyebrow"></span><span class="ph ph-title"></span><span class="ph ph-line"></span><span class="ph ph-line ph-short"></span><span class="ph ph-btn"></span></div><div class="daily-side"><span class="ph ph-streak"></span></div></section>`;
+  const spotHolder = () => html`<section class="section home-spot is-loading" id="home-spot" aria-busy="true" aria-label="Monthly spotlight, getting ready"><div class="section-head"><span class="ph ph-title"></span></div><span class="ph ph-row"></span></section>`;
+
   FD.views.home = {
     title: '',
     render(main) {
-      const p = FD.store.profile(), lib = FD.lib, today = FD.u.dateKey();
-      const info = FD.daily.info(today);
-      const res = FD.store.dailyResult(today);
-      const act = info.weekend ? null : FD.store.getActive('daily:' + today);
-      const inProgress = !res && !!act;
-      const streak = FD.store.dailyStreak();
-      const spotRow = FD.packs && FD.packs.homeSpot ? FD.packs.homeSpot() : null;
-
-      const kind = info.kind || 'hunt';
-      const kindChip = ui.kindChip(kind);
-      let dailyState, dailyCta, chips;
-      if (info.weekend) {
-        chips = html`<span class="chip chip-solid c-blue">Weekend break</span>`;
-        dailyState = html`<p class="daily-msg">${FD.icon('calendar', { size: 20 })}<span>There\u2019s no Daily Challenge on Saturdays and Sundays. See you on Monday! In the meantime, try Free Play or a Pack.</span></p>`;
-        dailyCta = html`<a class="btn btn-primary btn-lg" href="#/free">${FD.icon('shuffle', { size: 22 })}Free Play</a>`;
-      } else if (res) {
-        const unit = (res.kind || 'hunt') === 'hunt' ? 'hint' : 'guess';
-        chips = html`${kindChip}<span class="chip chip-solid ${res.won ? 'c-green' : 'c-orange'}">${res.won ? 'Solved' : 'Revealed'}</span>`;
-        dailyState = res.won
-          ? (res.kind === 'prompt'
-            ? html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>${res.exact ? 'Perfect order' : 'Strongest prompt first'} for <strong>${res.score} points</strong>. Lovely work!</span></p>`
-            : html`<p class="daily-msg">${FD.icon('check', { size: 20 })}<span>Solved in <strong>${res.hints} ${res.hints === 1 ? unit : unit === 'guess' ? 'guesses' : unit + 's'}</strong> for <strong>${res.score} points</strong>. Lovely work!</span></p>`)
-          : html`<p class="daily-msg">${FD.icon('bulb', { size: 20 })}<span>Not this time. ${res.kind === 'prompt' && res.score ? `That order didn\u2019t solve it (the strongest prompt has to be first, with no more than 2 out of place), so it was ${res.score} points. ` : ''}You\u2019ve met today\u2019s ${(res.kind || 'hunt') === 'hunt' ? 'feature' : 'answer'} now. Have a read of the learning card.</span></p>`;
-        dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">See today\u2019s result</a>`;
-      } else if (inProgress) {
-        chips = html`${kindChip}<span class="chip chip-solid c-blue">In progress</span>`;
-        if (act.fid) {
-          const g = FD.Game.restore(act, { realtime: true });
-          dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>You\u2019re on <strong>hint ${Math.min(act.guesses.length + 1, FD.config.maxAttempts)} of ${FD.config.maxAttempts}</strong>. The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${g ? g.startedAt : ''}" data-paused="${g ? g.pausedMs : 0}">${ui.bonusText(g ? g.activeMs : 0)}</strong>.</span></p>`;
-        } else {
-          const wrong = Array.isArray(act.wrong) ? act.wrong.length : 0;
-          dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${wrong ? `${FD.u.plural(wrong, 'weaker guess', 'weaker guesses')} so far. ` : 'You\u2019ve opened today\u2019s question. '}The clock keeps running while you\u2019re away: <strong class="bonus-live" data-clock="${act.startedAt || ''}" data-paused="0">${ui.bonusText(Date.now() - (act.startedAt || Date.now()))}</strong>.</span></p>`;
-        }
-        dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Continue today\u2019s challenge</a>`;
-      } else {
-        chips = html`${kindChip}<span class="chip">Not started</span>`;
-        dailyState = html`<p class="daily-msg">${FD.icon('target', { size: 20 })}<span>${ASKS[kind]}</span></p>`;
-        dailyCta = html`<a class="btn btn-primary btn-lg" href="#/daily">Play today\u2019s challenge</a>`;
-      }
-
+      const ready = !FD.boot || FD.boot.ready;
       main.innerHTML = flat(html`
         <div class="container home-page">
           <section class="hero" aria-labelledby="home-h">
@@ -124,21 +154,7 @@
             </div>
           </section>
 
-          <section class="daily-card card" aria-labelledby="daily-h">
-            <div class="daily-main">
-              <p class="eyebrow">${dailyTitle(today)}</p>
-              <h2 id="daily-h">${info.weekend ? 'No challenge today' : 'Today\u2019s challenge'}</h2>
-              <div class="chips">${chips}</div>
-              ${dailyState}
-              ${weekendNote(streak, today)}
-              ${pauseNote()}
-              <div class="btn-row">${dailyCta}${res ? html`<a class="btn btn-ghost" href="#/free">${FD.icon('shuffle', { size: 20 })}Free Play</a>` : ''}</div>
-            </div>
-            <div class="daily-side">
-              <div class="streak-big ${streak ? 'is-on' : ''}">${FD.icon('flame', { size: 44 })}<strong>${streak}</strong><span>day streak</span></div>
-              <p class="countdown">${FD.icon('timer', { size: 16 })} ${!info.weekend && !res ? html`Today\u2019s challenge ends in <strong data-countdown="end">${FD.u.fmtClock(FD.u.msToMidnight())}</strong>` : html`Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong>`}</p>
-            </div>
-          </section>
+          ${ready ? dailySection() : dailyHolder()}
 
           <section class="section" aria-labelledby="modes-h">
             <div class="section-head"><h2 id="modes-h">Ways to play</h2></div>
@@ -149,11 +165,16 @@
             </div>
           </section>
 
-          ${spotRow ? html`<section class="section home-spot" aria-labelledby="spot-h">
-            <div class="section-head"><h2 id="spot-h">Monthly spotlight</h2></div>
-            ${spotRow}
-          </section>` : html`<section class="section home-spot" aria-labelledby="spot-h"><div class="section-head"><h2 id="spot-h">Packs</h2></div><div class="btn-row"><a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Browse all packs</a></div></section>`}        </div>`);
+          ${ready ? spotSection() : spotHolder()}
+        </div>`);
       return startReel(main);
+    },
+    /* the questions, the plan and What's New are in: the real Daily card and monthly spotlight take the place of the outlines */
+    fill() {
+      const swap = (old, node) => { const t = document.createElement('div'); t.innerHTML = flat(node); old.replaceWith(t.firstElementChild); };
+      const d = document.getElementById('home-daily'), s = document.getElementById('home-spot');
+      if (d && d.classList.contains('is-loading')) swap(d, dailySection());
+      if (s && s.classList.contains('is-loading')) swap(s, spotSection());
     }
   };
 

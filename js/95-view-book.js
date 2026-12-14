@@ -63,7 +63,6 @@
         ${state === 'now' ? html`<span class="jr-here" aria-hidden="true">You are here</span>` : ''}
         <span class="jr-node" aria-hidden="true">${FD.icon(state === 'passed' ? 'check' : pw.icon, { size: 18 })}</span>
         <span class="jr-name">${pw.name}</span>
-        ${state === 'now' ? html`<span class="jr-pct" aria-hidden="true">${pctText}% through</span>` : ''}
         <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? `You are here, ${pctText}% of the way through it.` : 'Still ahead.'}</span>
       </li>`;
     });
@@ -91,13 +90,13 @@
         <div class="jr-intro">
           <h2 id="jr-h">Your learning pathway</h2>
           ${taken
-            ? html`<p>You\u2019re on <strong>${now.name}</strong>, ${pctText}% of the way ${cur < n - 1 ? html`to <strong>${stages[cur + 1].name}</strong>` : 'through the last pathway'}. ${now.blurb}.</p>`
+            ? html`<p>You\u2019re on <strong>${now.name}</strong>${cur < n - 1 ? html`, on your way to <strong>${stages[cur + 1].name}</strong>` : ', the last pathway'}. ${now.blurb}.</p>`
             : html`<p>Take a Knowledge Check-in to find your place on the learning pathway. It\u2019s a short set of questions, and it tailors your puzzles and packs to you. Until then, everything starts at the beginning.</p>`}
         </div>
         <div class="jr-go"><a class="btn ${taken ? 'btn-ghost' : 'btn-primary'}" href="#/knowledge">${FD.icon('target', { size: 20 })}${taken ? 'Do a Knowledge Check-in' : 'Take your first Knowledge Check-in'}</a></div>
       </div>
       <div class="jr-prog">
-        <ol class="jr-track" style="--n:${stages.length + 1};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>
+        <ol class="jr-track${taken && now ? ' c-' + now.color : ''}" style="--n:${stages.length + 1};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>
         ${itBox}
       </div>
       ${hist.length ? html`<div class="jr-tl"><button class="btn btn-ghost btn-sm" type="button" id="jr-tl-btn" aria-expanded="false" aria-controls="jr-tl-panel">${FD.icon('up', { size: 16 })}<span class="jr-tl-label">Show my timeline</span></button>

@@ -74,6 +74,24 @@
     }
   }
 
+  /* false until the questions, the Daily plan and What's New are in; ui.render holds every screen except Home back until then */
+  let settle;
+  FD.boot = { ready: false, whenReady: new Promise((res) => { settle = res; }) };
+
+  /* an address the game does not have (a mistyped or old link): a short note and a way home */
+  FD.views.notFound = {
+    title: 'Page not found',
+    render(main) {
+      main.innerHTML = flat(html`<div class="container section nf-page"><div class="card nf-card">
+        <span class="nf-pip" aria-hidden="true">${FD.pip('think', { size: 110 })}</span>
+        <p class="eyebrow">404</p>
+        <h1>We can\u2019t find that page</h1>
+        <p>That address isn\u2019t part of the game, or it has moved. Let\u2019s get you back to the fun.</p>
+        <div class="btn-row"><a class="btn btn-primary btn-lg" href="#/">${FD.icon('home', { size: 22 })}Home</a></div>
+      </div></div>`);
+    }
+  };
+
   async function boot() {
     FD.store.load();
     FD.store.applySettings();
@@ -89,17 +107,20 @@
       $('#main').innerHTML = flat(html`<div class="container section"><div class="card"><h1>Hmm, the feature library didn\u2019t load</h1><p>Pip couldn\u2019t find <code>data/features.json</code>. If you opened the page straight from a folder, try the single-file edition or serve the folder with <code>tools\\serve.ps1</code>.</p></div></div>`);
       return;
     }
-    await FD.changelog.load();
-    await FD.prompts.load(); /* the Prompt Pick scenarios (data/prompts.json) */
-    await FD.scenarios.load(); /* the Scenario Match scenarios (data/scenarios.json); they are also each feature's example scenarios */
-    FD.access.apply(); /* both sets of questions are in: what the player cannot use (js/21-access.js) is taken out of them too (the Daily Challenge keeps reading the full lists) */
-    await FD.daily.load(); /* the Daily plan (data/daily.json), which can name a question as well as a feature; with none, the random rotation covers every day */
     /* finish a sign-in before anything is settled, so everything below happens to the right player */
     const signedIn = callback ? await FD.auth.complete(callback) : null;
-    /* anything left over from earlier days is settled before the first screen is drawn */
-    FD.store.expireDailies();
     if (location.hash === '' || location.hash === '#') history.replaceState(null, '', '#/');
+    /* Home is drawn now, with the feature library alone. The Prompt Pick and Scenario Match questions, the Daily plan and What's New are read after it (all five files were asked for at the same
+       moment, so they are nearly here); any other screen waits for them (ui.render), and Home swaps in its Daily card and monthly spotlight when they are in. */
     ui.render();
+    try {
+      await Promise.all([FD.prompts.load(), FD.scenarios.load(), FD.changelog.load()]); /* the questions are also each feature's example scenarios */
+      FD.access.apply(); /* both sets of questions are in: what the player cannot use (js/21-access.js) is taken out of them too (the Daily Challenge keeps reading the full lists) */
+      await FD.daily.load(); /* the Daily plan (data/daily.json), which can name a question as well as a feature; with none, the random rotation covers every day */
+      FD.store.expireDailies(); /* anything left over from earlier days is settled before the Daily card is drawn */
+    } catch (e) { console.error(e); }
+    FD.boot.ready = true; settle();
+    if (ui.current().path === '/') { FD.views.home.fill(); ui.pipRefresh(); }
     if (signedIn) ui.toast(signedIn.ok ? `Signed in as ${signedIn.display}` : signedIn.message, { icon: signedIn.ok ? 'check' : 'x', ms: signedIn.ok ? 4000 : 8000 });
     /* a brand-new player meets Pip (?nowelcome keeps tests and screenshots clean). Everyone else is told about an update (What's New) or the monthly check-in by a speech bubble from
        Pip on the Home page, which they click to open (see ui.pipNote), so nothing pops up uninvited. */

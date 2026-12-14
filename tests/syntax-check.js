@@ -2,7 +2,7 @@ if (!/[?&]ns=/.test(location.search)) { location.replace(location.pathname + '?n
 window.__errs = [];
 window.addEventListener('error', function (e) { window.__errs.push((e.filename || '').split('/').slice(-2).join('/') + ':' + e.lineno + ':' + e.colno + ' ' + e.message); });
 fetch('../index.html').then(function (r) { return r.text(); }).then(function (t) {
-  var list = [], re = /<script src="(js\/[^"]+)"/g, m;
+  var list = [], re = /<script(?: defer)? src="(js\/[^"]+)"/g, m;
   while ((m = re.exec(t))) list.push(m[1]);
   var i = 0;
   (function next() {

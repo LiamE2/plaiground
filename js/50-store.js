@@ -13,13 +13,13 @@
   const APP_ID = 'plaiground', OLD_APP_ID = 'copilot-feature-dle';
   const bus = FD.u.emitter();
 
-  const defaultSettings = () => ({ sound: true, motion: 'system', contrast: false, textScale: 1, showOnBoard: true, confetti: true, haptics: true, colourShift: true, theme: 'system' });
+  const defaultSettings = () => ({ sound: true, motion: 'system', contrast: false, textScale: 1, showOnBoard: true, confetti: true, haptics: true, colourShift: true });
   const COLORS = ['blue', 'red', 'purple', 'orange', 'green', 'pink', 'yellow', 'navy'];
   /* what each question-and-answer game mode (Prompt Pick, Scenario Match) remembers: rounds answered, first-pick answers, points, games and best game, and which scenarios have been met.
      A scenario that has been met is { n: times played, firstTry, last: when, won: times solved, miss: 1 while the latest try was a miss (it is in Brush Up) }. */
   const newQuizStats = () => ({ questions: 0, firstTry: 0, correct: 0, points: 0, runs: 0, bestRun: 0, perfectRuns: 0, seen: {} });
   const newProfile = (name, color) => ({
-    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, seenHowTo: {}, assessment: null, assessHistory: [], assessXpMonth: '', access: null, checkin: dateKey().slice(0, 7),
+    id: uid('p_'), name: name || 'Player', color: color || 'blue', created: Date.now(), xp: 0, avatar: null, seenHowTo: {}, unlocks: {}, assessment: null, assessHistory: [], assessXpMonth: '', access: null, checkin: dateKey().slice(0, 7),
     stats: { played: 0, won: 0, lost: 0, totalScore: 0, bestScore: 0, hist: [0, 0, 0, 0, 0], fails: 0, totalTimeMs: 0, fastestMs: null },
     daily: { streak: 0, max: 0, last: null, results: {}, pause: null, cool: '' },
     collection: {}, badges: {}, active: {}, counters: {}, packs: {}, history: [], roundsBest: 0, prompts: newQuizStats(), match: newQuizStats()
@@ -97,6 +97,7 @@
     p.avatar = FD.cleanPic(p.avatar); /* a ready-made avatar or a small photo of the player's own, or nothing (the initials) */
     delete p.work; delete p.role; /* the kinds of work (and, before them, the one job) that earlier versions asked for are gone: an old save simply drops them */
     p.seenHowTo = p.seenHowTo && typeof p.seenHowTo === 'object' ? Object.fromEntries(Object.keys(p.seenHowTo).filter((k) => p.seenHowTo[k] === true).slice(0, 12).map((k) => [String(k).slice(0, 24), true])) : {}; /* the game modes whose how-to has been shown */
+    p.unlocks = Object.fromEntries(['play', 'library', 'leaderboard'].filter((k) => p.unlocks && (p.unlocks[k] === 1 || p.unlocks[k] === 2)).map((k) => [k, p.unlocks[k]])); /* what Pip has seen of the areas that open as you play: 1 = seen closed, 2 = Pip has said it is open */
     p.assessment = cleanAssessment(p.assessment); /* what the Knowledge Check-in learned, or nothing if it has not been taken */
     p.assessHistory = cleanHistory(p.assessHistory); /* where each check-in put the player, oldest first (the timeline on the Feature Library) */
     if (p.assessment && !p.assessHistory.length) p.assessHistory = [{ at: p.assessment.at || Number(p.created) || Date.now(), stage: p.assessment.stage }]; /* a check-in made before the timeline existed is its first point */
@@ -130,8 +131,9 @@
     ['speedRounds', 'speedBestSolved', 'played_speed'].forEach((k) => { delete p.counters[k]; });
     ['speed', 'free', 'hunt'].forEach((k) => { delete p.active[k]; });
     delete p.badges['speed-demon']; delete p.badges['speed-5']; delete p.badges['speed-10'];
-    /* badges that were retired when the list was cut to 47 (they overlapped others): they leave the save, so the count is always out of what the game has */
-    ['daily-14', 'daily-flawless', 'prompt-5', 'review-run', 'hard-hero', 'expert-insider'].forEach((k) => { delete p.badges[k]; });
+    /* badges that were retired (they overlapped others, or what they asked for is gone): they leave the save, so the count is always out of what the game has */
+    ['daily-14', 'daily-flawless', 'prompt-5', 'review-run', 'hard-hero', 'expert-insider', 'night-owl'].forEach((k) => { delete p.badges[k]; });
+    delete p.counters.darkMode;
     /* Prompt Pick and Scenario Match results (the same shape) */
     p.prompts = cleanQuiz(p.prompts, cfg.promptPick);
     p.match = cleanQuiz(p.match, cfg.scenarioMatch);
@@ -154,7 +156,7 @@
     if (!state || typeof state !== 'object') state = fresh();
     const saved = state.settings && typeof state.settings === 'object' && !Array.isArray(state.settings) ? state.settings : {};
     state.settings = Object.assign(defaultSettings(), saved);
-    ['relaxed', 'unlockAll', 'sampleBoard'].forEach((k) => { delete state.settings[k]; }); /* settings from older versions that no longer exist */
+    ['relaxed', 'unlockAll', 'sampleBoard', 'theme'].forEach((k) => { delete state.settings[k]; }); /* settings from older versions that no longer exist */
     /* the leaderboard switch used to say "hide my profile" and now says "show my profile": an old choice carries over */
     if ('hideFromBoard' in saved) { if (!('showOnBoard' in saved)) state.settings.showOnBoard = !saved.hideFromBoard; delete state.settings.hideFromBoard; }
     delete state.community; /* community packs were retired */
@@ -185,14 +187,9 @@
     root.dataset.motion = s.motion === 'reduce' || (s.motion === 'system' && sys) ? 'reduce' : 'full';
     root.dataset.contrast = s.contrast ? 'high' : 'normal';
     root.dataset.shift = s.colourShift === false ? 'off' : 'on';
-    const dark = s.theme === 'dark' || (s.theme !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
-    root.dataset.theme = dark ? 'dark' : 'light';
-    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#0F1330' : '#165AF1');
     root.style.fontSize = Math.round(100 * Math.min(2, Math.max(0.8, Number(s.textScale) || 1))) + '%';
   }
   function setSetting(k, v) { state.settings[k] = v; applySettings(); changed(); }
-  /* a device that switches between light and dark by itself is followed while the theme is Match my device */
-  if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); const f = () => { if (state && state.settings && (state.settings.theme || 'system') === 'system') applySettings(); }; if (mq.addEventListener) mq.addEventListener('change', f); }
 
   /* ---------- who the player is: their name and picture (a name that comes from a Microsoft account is not changed here) ---------- */
   function updateProfile(o = {}) {
@@ -647,6 +644,9 @@
   /* the first-time how-to of each game mode is shown once */
   const howtoSeen = (kind) => profile().seenHowTo[kind] === true;
   function setHowtoSeen(kind) { profile().seenHowTo[String(kind).slice(0, 24)] = true; changed(); }
+  const unlockState = (area) => (profile().unlocks || {})[area] || 0;
+  /* only ever goes up: 1 when the area was seen closed, 2 once Pip has said it is open */
+  function setUnlockState(area, n) { const p = profile(); p.unlocks = p.unlocks || {}; if ((p.unlocks[area] || 0) >= n || !['play', 'library', 'leaderboard'].includes(area)) return; p.unlocks[area] = n; changed(); }
   function onboarded() { return !!state.meta.onboarded; }
   function setOnboarded() { state.meta.onboarded = true; changed(); }
   const changelogSeen = () => state.meta.changelogSeen || '';
@@ -661,6 +661,6 @@
     getActive, setActive, clearActive, dailyStreak, dailyResult, pauseState, pauseStreak, cancelPause, stopPause, extendPause, isPaused, recordGame, expireDailies, bump,
     packProgress, packMarkDone, packRestart, reviewStart, recordQuizRound, recordQuizGame, recordRoundsGame, recordDailyQuiz,
     account: () => profile().account || null, signIn, signOut, hasProgress, guestProfile,
-    exportJSON, importJSON, onboarded, setOnboarded, howtoSeen, setHowtoSeen, changelogSeen, setChangelogSeen, COLORS
+    exportJSON, importJSON, onboarded, setOnboarded, howtoSeen, setHowtoSeen, unlockState, setUnlockState, changelogSeen, setChangelogSeen, COLORS
   };
 })();

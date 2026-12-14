@@ -10,9 +10,9 @@
 <iframe id="app" title="app"></iframe>
 <script>
 /* Runs the whole game in an iframe against its own save slot (?ns=test) and a pretend date (?today=), so it behaves the same on any day of the week.
-   Headless:  powershell -ExecutionPolicy Bypass -File tools\test.ps1   (add -Axe for the accessibility pass, which also checks Dark mode)
+   Headless:  powershell -ExecutionPolicy Bypass -File tools\test.ps1   (add -Axe for the accessibility pass)
    Accessibility (axe): open  tests/e2e.html?axe=1  in a real browser tab while tools\serve.ps1 is running.
-   It covers every screen and flow, among them the Knowledge Check-in and the Learning Pathway it feeds, the Pip tour with its three worked examples, and Dark mode. */
+   It covers every screen and flow, among them the Knowledge Check-in and the Learning Pathway it feeds, and the Pip tour with its three worked examples. */
 (async () => {
   const out = document.getElementById('out');
   const log = (s, cls) => { const d = document.createElement('div'); d.className = cls || ''; d.textContent = s; out.appendChild(d); };
@@ -701,7 +701,7 @@
   const tileBg = (h) => cs(q('.mode-card[href="' + h + '"]')).backgroundColor, tileInk = (h) => cs(q('.mode-card[href="' + h + '"] h3')).color, tileSub = (h) => cs(q('.mode-card[href="' + h + '"] p')).color;
   ok(tileBg('#/hunt') === 'rgb(22, 90, 241)' && tileBg('#/match') === 'rgb(156, 61, 179)', 'colour: the Feature Hunt tile is blue and Scenario Match purple', ['#/hunt', '#/match', '#/prompts'].map(tileBg).join(' / '));
   const navyInk = 'rgb(18, 19, 75)', whiteInk = 'rgb(255, 255, 255)', navyTiles = ['#/prompts'], whiteTiles = ['#/hunt', '#/match'];
-  ok(navyTiles.every((h) => tileInk(h) === navyInk && tileSub(h) === navyInk), 'colour: the title and lower text on the Prompt Pick tile are dark navy', navyTiles.map((h) => h.slice(2) + ' ' + tileInk(h) + '/' + tileSub(h)).join(', '));
+  ok(navyTiles.every((h) => tileInk(h) === navyInk && tileSub(h) === navyInk), 'colour: the title and lower text on the Prompt Pick tile are navy', navyTiles.map((h) => h.slice(2) + ' ' + tileInk(h) + '/' + tileSub(h)).join(', '));
   ok(whiteTiles.every((h) => tileInk(h) === whiteInk && tileSub(h) === whiteInk), 'colour: the title and lower text on the Feature Hunt and Scenario Match tiles are white', whiteTiles.map((h) => h.slice(2) + ' ' + tileInk(h) + '/' + tileSub(h)).join(', '));
   /* title text is "large" (20px bold) and needs 3:1; the small lower line needs 4.5:1 */
   const tileContrast = (strict) => { const low = []; qa('.mode-card').forEach((a) => ['h3', 'p'].forEach((sel) => { const name = a.querySelector('h3').textContent, r = ratio(cs(a.querySelector(sel)).color, cs(a).backgroundColor); const need = strict || sel === 'p' ? 4.5 : 3; if (r < need) low.push(name + ' ' + sel + ' ' + r.toFixed(2)); })); return low; };
@@ -2812,10 +2812,12 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
         ok(!!prev && gapPx >= 16, 'rounds: there is a clear gap between the review (or the XP bar) and the "Worth remembering" list', Math.round(gapPx) + 'px under ' + prev.className); }
       await closeDialogs();
       const aboutBtn = q('.rounds-summary .pl-recap-foot [data-action="met-open"]'), aboutId = aboutBtn && aboutBtn.dataset.id;
-      aboutBtn.click(); await sleep(400);
-      const mdlg = D().querySelector('dialog[open]');
-      ok(!!mdlg && mdlg.textContent.includes(FD.lib.byId[aboutId].name), 'rounds: an About button opens everything about its feature');
-      await closeDialogs();
+      if (aboutBtn) {
+        aboutBtn.click(); await sleep(400);
+        const mdlg = D().querySelector('dialog[open]');
+        ok(!!mdlg && mdlg.textContent.includes(FD.lib.byId[aboutId].name), 'rounds: an About button opens everything about its feature');
+        await closeDialogs();
+      } else ok(done.every((it) => it.kind === 'prompt'), 'rounds: with only Prompt Pick rounds the results have no About button (those entries have Copy prompt)');
       ok(qa('.rounds-summary .btn-row > *').map((b) => b.textContent.trim()).join('|') === 'Play again|Change settings|Your profile' && !!q('.rounds-summary [data-action="rounds-again"]') && !!q('.rounds-summary [data-action="rounds-setup"]') && !!q('.rounds-summary a[href="#/profile"]'), 'rounds: the results end with Play again, Change settings and Your profile', qa('.rounds-summary .btn-row > *').map((b) => b.textContent.trim()).join('|'));
       q('.rounds-summary [data-action="rounds-again"]').click(); await sleep(600);
       const ra = runOf('free');
@@ -2894,7 +2896,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     /* the round badges and counters */
     {
       const B = FD.badges.all(FD.lib), ids = B.map((b) => b.id), by = (id) => B.find((b) => b.id === id) || {};
-      ok(B.length === 51 && ['rounds-5', 'rounds-games', 'rounds-10'].every((i) => ids.includes(i)) && !ids.some((i) => /^speed-/.test(i)) && !B.some((b) => /timed round|Speed Round|Speed Demon|Lightning|Clock Watcher/i.test(b.name + ' ' + b.desc)), 'badges: there are exactly 50 badges, with the three round badges and none of the old timer badges', B.length + ' ' + ids.filter((i) => /round|speed/.test(i)).join());
+      ok(B.length === 50 && ['rounds-5', 'rounds-games', 'rounds-10'].every((i) => ids.includes(i)) && !ids.some((i) => /^speed-/.test(i)) && !B.some((b) => /timed round|Speed Round|Speed Demon|Lightning|Clock Watcher/i.test(b.name + ' ' + b.desc)), 'badges: there are exactly 50 badges, with the three round badges and none of the old timer badges', B.length + ' ' + ids.filter((i) => /round|speed/.test(i)).join());
       ok(by('rounds-5').name === 'Lucky Seven' && by('rounds-5').desc === 'Solve 7 puzzles in one game of Free Play or Feature Hunt.' && by('rounds-games').name === 'Round Regular' && by('rounds-games').desc === 'Finish 20 games of 3 or more rounds in Free Play or Feature Hunt.' && by('rounds-10').name === 'Clean Sweep' && by('rounds-10').desc === 'Solve all 10 puzzles in a 10-round game of Free Play or Feature Hunt.', 'badges: Lucky Seven, Round Regular and Clean Sweep say what earns them', [by('rounds-5').desc, by('rounds-games').desc, by('rounds-10').desc].join(' | '));
       ok(by('mode-explorer').desc === 'Play 15 puzzles in each game mode (Feature Hunt, Scenario Match and Prompt Pick), and try Free Play and Packs too.' && !/timed|timer|speed/i.test(by('mode-explorer').desc), 'badges: Mode Explorer asks for 15 puzzles in each game mode and a try of Free Play and Packs, with no timed round', by('mode-explorer').desc);
       FD.store.resetAll(); FD.store.setOnboarded();
@@ -3177,6 +3179,10 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     const mwin = q('.pl-win');
     ok(/\+30/.test(mwin.textContent) && /Got it on the second guess/.test(mwin.textContent) && !mwin.classList.contains('is-miss') && !!mwin.querySelector('[data-action="met-open"][data-id="' + s0.feature + '"]') && (!!mwin.querySelector('a[href="#/prompts?feature=' + s0.feature + '"]') === P.scenarios.some((s) => s.feature === s0.feature)) && qa('.pl-item.is-best').length === 1 && qa('.pl-fb:not([hidden])').length === 4, 'match: once answered every feature explains itself, and you can read about the right one (and a Practice prompting it link when Prompt Pick has it)');
     ok(D().activeElement === q('#pl-next') && /Next round/.test(q('#pl-next').textContent), 'match: focus lands on "Next round"');
+    {
+      const bf = q('#pl-fb-0'), bb = bf && bf.querySelector('.pl-fb-top button.pl-about[data-action="met-open"]'), wb = q('#pl-fb-2 .pl-about');
+      ok(!!bb && bb.dataset.id === s0.feature && norm(bb.textContent) === 'About ' + FD.lib.byId[s0.feature].name && Array.from(bf.children).map((c) => c.className.split(' ')[0]).join() === 'pl-fb-top,pl-why' && !!wb && cs(bb).borderTopColor === cs(wb).borderTopColor && cs(bb).backgroundColor === cs(wb).backgroundColor && cs(bb).fontSize === cs(wb).fontSize, 'match: the best fit\u2019s box has the About button in its top row too, looking just like the one on the weaker answers', bb ? cs(bb).backgroundColor + ' vs ' + cs(wb).backgroundColor : 'no button');
+    }
     await go('#/'); await sleep(300); await go('#/match'); await sleep(400);
     ok(!!q('.in-progress') && /You have a Scenario Match game in progress/.test(q('.in-progress h2').textContent) && /Round 1 of 4/.test(q('.in-progress').textContent) && /30 points so far/.test(q('.in-progress').textContent), 'match: leaving keeps the game, and coming back offers Resume game', q('.in-progress') && q('.in-progress').textContent.replace(/\s+/g, ' '));
     q('[data-action="pl-resume"]').click(); await sleep(500);
@@ -4011,9 +4017,20 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     /* the bar is a real progress bar: it fills across the stage you are on as that pathway's puzzles are done, and the last stage has a stretch of bar of its own after it */
     {
       const stg = lib.stages[2], row = FD.badges.masterStatus(FD.store.profile(), lib).rows.find((r) => r.pathway.id === stg.id), want = row.puzzleTotal ? row.done / row.puzzleTotal : 0;
-      ok(Math.abs(FD.pathway.progress() - want) < 1e-9 && /^\d+% through$/.test(norm(q('.jr-step.is-now .jr-pct').textContent)) && norm(q('.jr-step.is-now .jr-pct').textContent) === Math.round(want * 100) + '% through' && qa('.jr-pct').length === 1, 'journey: how far through its stage you are is the share of that pathway\u2019s puzzles you have done (the count its tile shows), written under the current step', norm(q('.jr-step.is-now .jr-pct').textContent) + ' vs ' + Math.round(want * 100));
+      ok(Math.abs(FD.pathway.progress() - want) < 1e-9 && !q('.jr-pct') && !/% through/.test(q('section.journey').textContent), 'journey: how far through its stage you are is the share of that pathway\u2019s puzzles you have done (the count its tile shows), and it is only the bar that says so (no "N% through" words)', FD.pathway.progress() + ' vs ' + want);
+      {
+        const seen = [], badBar = [];
+        for (const st of [2, 3, 4]) {
+          P1.assessment.stage = st; FD.store.save(); await go('#/', 150); await go('#/library'); await sleep(350);
+          const want = lib.stages[st].color, fillC = cs(q('.jr-track'), '::after').backgroundColor, nodeC = cs(q('.jr-step.is-now .jr-node')).backgroundColor;
+          seen.push(fillC);
+          if (!q('.jr-track').classList.contains('c-' + want) || fillC !== nodeC) badBar.push('stage ' + (st + 1) + ' (' + want + '): fill ' + fillC + ' vs its node ' + nodeC);
+        }
+        ok(badBar.length === 0 && new Set(seen).size === 3, 'journey: the filled part of the bar is the colour of the pathway you are on (a different colour for stages 3, 4 and 5)', badBar.join(' | ') + ' ' + seen.join(' '));
+        P1.assessment.stage = 2; FD.store.save(); await go('#/', 150); await go('#/library'); await sleep(350);
+      }
       P1.assessment.stage = 4; FD.store.save(); await go('#/', 200); await go('#/library'); await sleep(450);
-      ok(qa('.jr-step:not(.jr-end).is-passed').length === 4 && !!q('.jr-step.is-now') && +jfill() >= 80 && +jfill() <= 100 && Math.abs(+jfill() - ((4 + FD.pathway.progress()) / 5) * 100) < 0.001 && !!q('.jr-end') && /through the last pathway/.test(norm(q('.jr-intro p').textContent)) && q('.jr-end').getBoundingClientRect().left > q('.jr-step.is-now').getBoundingClientRect().left, 'journey: on the last stage the bar carries on to a finish mark after it (80% and more), so reaching the last stage is the start of its content, not the end of the bar', jfill());
+      ok(qa('.jr-step:not(.jr-end).is-passed').length === 4 && !!q('.jr-step.is-now') && +jfill() >= 80 && +jfill() <= 100 && Math.abs(+jfill() - ((4 + FD.pathway.progress()) / 5) * 100) < 0.001 && !!q('.jr-end') && /, the last pathway\./.test(norm(q('.jr-intro p').textContent)) && q('.jr-end').getBoundingClientRect().left > q('.jr-step.is-now').getBoundingClientRect().left, 'journey: on the last stage the bar carries on to a finish mark after it (80% and more), so reaching the last stage is the start of its content, not the end of the bar', jfill());
       P1.assessment.stage = 2; FD.store.save(); await go('#/', 200); await go('#/library'); await sleep(450);
     }
     const nodeBg = (s) => cs(q('.jr-step.' + s + ' .jr-node')).backgroundColor;
@@ -4023,7 +4040,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(nodes.every((n, i) => i === 0 || n.left > nodes[i - 1].left && Math.abs(n.top - nodes[0].top) < 2) && nodes[0].left >= tr.left - 1 && nodes[4].right <= tr.right + 1, 'journey: on a wide screen the five nodes run left to right along one line inside the bar', nodes.map((n) => Math.round(n.left) + ',' + Math.round(n.top)).join(' | '));
     }
     const jintro = norm(q('.jr-intro p').textContent);
-    ok(jintro.startsWith('You\u2019re on ' + pathName(lib.stages[2].id) + ', ') && jintro.includes('% of the way to ' + pathName(lib.stages[3].id) + '. ' + FD.data.pathMeta(lib.stages[2].id).blurb + '.') && jintro.endsWith('.') && !/Last Knowledge Check-in/.test(jintro) && q('.jr-intro').textContent.indexOf('Last Knowledge Check-in') < 0 && q('.jr-go a').classList.contains('btn-ghost') && norm(q('.jr-go a').textContent) === 'Do a Knowledge Check-in' && q('.jr-go a').getAttribute('href') === '#/knowledge', 'journey: it says which pathway you are on and how far to the next one (its blurb as a sentence of its own, with no "Last Knowledge Check-in" date), and offers another Knowledge Check-in', jintro);
+    ok(jintro.startsWith('You\u2019re on ' + pathName(lib.stages[2].id)) && jintro.includes(', on your way to ' + pathName(lib.stages[3].id) + '. ' + FD.data.pathMeta(lib.stages[2].id).blurb + '.') && jintro.endsWith('.') && !/Last Knowledge Check-in/.test(jintro) && q('.jr-intro').textContent.indexOf('Last Knowledge Check-in') < 0 && q('.jr-go a').classList.contains('btn-ghost') && norm(q('.jr-go a').textContent) === 'Do a Knowledge Check-in' && q('.jr-go a').getAttribute('href') === '#/knowledge', 'journey: it says which pathway you are on and which is next (its blurb as a sentence of its own, with no "Last Knowledge Check-in" date), and offers another Knowledge Check-in', jintro);
     ok(!q('.jr-why') && !/Why this pathway/i.test(q('section.journey').textContent) && !q('.jr-hist') && !q('.jr-line') && !q('.mini-h'), 'journey: the "Why this pathway" block and the old list of timeline chips are gone from the Feature Library (the check-in result page keeps the reasons)');
     /* the timeline: a button opens a line graph */
     {
@@ -4720,27 +4737,27 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
 
     /* achievement badges: All, Earned or Not earned yet */
     const allB = FD.badges.all(FD.lib), fixed = allB.filter((b) => !b.master), masters = allB.filter((b) => b.master);
-    ok(allB.length === 51 && fixed.length === 45 && masters.length === 6 && new Set(allB.map((b) => b.id)).size === 51 && new Set(allB.map((b) => b.name)).size === 51 && masters.every((b) => b.id === 'master-' + b.pathway) && !allB.some((b) => /Category/.test(b.name + ' ' + b.desc)), 'badges: there are exactly 50 in all: 44 fixed badges and one Pathway Master for each of the 6 learning pathways, each with its own id and name', fixed.length + ' + ' + masters.length);
+    ok(allB.length === 50 && fixed.length === 44 && masters.length === 6 && new Set(allB.map((b) => b.id)).size === 50 && new Set(allB.map((b) => b.name)).size === 50 && masters.every((b) => b.id === 'master-' + b.pathway) && !allB.some((b) => /Category/.test(b.name + ' ' + b.desc)), 'badges: there are exactly 50 in all: 44 fixed badges and one Pathway Master for each of the 6 learning pathways, each with its own id and name', fixed.length + ' + ' + masters.length);
     ok(!['team-player', 'team-5', 'team-ten'].some((id) => allB.some((b) => b.id === id)) && ['match-first', 'prompt-first', 'check-in', 'check-in-up', 'match-10', 'match-50', 'match-pro', 'triple-threat', 'toolkit-10'].every((id) => allB.some((b) => b.id === id)), 'badges: the three Team Battle badges are gone, and the six new ones (Scenario Starter, Good Instincts, Scenario Sage, Perfect Match, Triple Threat, Toolkit Builder) are in');
     ok(allB.every((b) => FD.data.BRAND_KEYS.includes(b.color) && FD.iconNames.includes(b.icon) && b.name && b.desc), 'badges: every badge has a brand colour, a real icon, a name and a description');
-    ok(fixed[fixed.length - 1].id === 'champion' && allB.slice(fixed.length).every((b) => b.master), 'badges: the 45 fixed badges come first (Copilot Champion is the last of them), then the six Pathway Masters');
+    ok(fixed[fixed.length - 1].id === 'champion' && allB.slice(fixed.length).every((b) => b.master), 'badges: the 44 fixed badges come first (Copilot Champion is the last of them), then the six Pathway Masters');
     const bp = FD.store.profile();
     ['first-spark', 'daily-7', 'prompt-pro'].forEach((id) => { bp.badges[id] = Date.now(); });
     await go('#/profile'); await sleep(300);
     const radios = qa('input[name="bf"]'), pills = qa('.bf .pill-radio').map((l) => l.textContent.replace(/\s+/g, ' ').trim());
     const shown = () => qa('#bf-grid .badge').length, earnedShown = () => qa('#bf-grid .badge.is-earned').length;
-    ok(radios.map((r) => r.value).join() === 'all,earned,todo' && radios.every((r) => r.type === 'radio' && r.name === 'bf') && radios.find((r) => r.checked).value === 'all' && pills.join('|') === 'All 51|Earned 3|Not earned yet 48' && !!q('.bf[role="radiogroup"]') && /3 of 51/.test(q('#bad-h').textContent), 'badges: you can switch between All, Earned and Not earned yet (one radio group, so the arrow keys work), each with its count', pills.join('|'));
-    ok(shown() === 51 && earnedShown() === 3, 'badges: All shows every badge');
+    ok(radios.map((r) => r.value).join() === 'all,earned,todo' && radios.every((r) => r.type === 'radio' && r.name === 'bf') && radios.find((r) => r.checked).value === 'all' && pills.join('|') === 'All 50|Earned 3|Not earned yet 47' && !!q('.bf[role="radiogroup"]') && /3 of 50/.test(q('#bad-h').textContent), 'badges: you can switch between All, Earned and Not earned yet (one radio group, so the arrow keys work), each with its count', pills.join('|'));
+    ok(shown() === 50 && earnedShown() === 3, 'badges: All shows every badge');
     ok(!/(^|, )(background-color|color|all)(,|$)/.test(cs(q('.bf .pill-radio > span')).transitionProperty), 'badges: a filter pill swaps its fill and its text colour together (no fade that could show white text on a white pill)', cs(q('.bf .pill-radio > span')).transitionProperty);
     q('label:has(input[name="bf"][value="earned"])').click(); await sleep(250);
     ok(shown() === 3 && earnedShown() === 3 && q('#bf-say').textContent === 'Showing the 3 badges you have earned' && q('#bf-say').getAttribute('aria-live') === 'polite', 'badges: Earned shows just the 3 earned, and says so for screen readers', q('#bf-say').textContent);
     q('label:has(input[name="bf"][value="todo"])').click(); await sleep(250);
-    ok(shown() === 48 && earnedShown() === 0 && q('#bf-say').textContent === 'Showing the 48 badges you have not earned yet', 'badges: Not earned yet shows the other 48', q('#bf-say').textContent);
+    ok(shown() === 47 && earnedShown() === 0 && q('#bf-say').textContent === 'Showing the 47 badges you have not earned yet', 'badges: Not earned yet shows the other 47', q('#bf-say').textContent);
     q('label:has(input[name="bf"][value="all"])').click(); await sleep(250);
-    ok(shown() === 51 && q('#bf-say').textContent === 'Showing all 51 badges', 'badges: All brings everything back');
+    ok(shown() === 50 && q('#bf-say').textContent === 'Showing all 50 badges', 'badges: All brings everything back');
     q('label:has(input[name="bf"][value="todo"])').click(); await sleep(150);
     await go('#/'); await sleep(200); await go('#/profile'); await sleep(300);
-    ok(q('input[name="bf"]:checked').value === 'all' && shown() === 51, 'badges: each time Stats opens it shows All');
+    ok(q('input[name="bf"]:checked').value === 'all' && shown() === 50, 'badges: each time Stats opens it shows All');
     FD.store.resetAll(); FD.store.setOnboarded(); await go('#/profile'); await sleep(300);
     q('label:has(input[name="bf"][value="earned"])').click(); await sleep(250);
     ok(shown() === 0 && qa('#bf-grid .bf-empty').length === 1 && /No badges yet/.test(q('#bf-grid .bf-empty').textContent), 'badges: with none earned, Earned says so in a friendly way', q('#bf-grid').textContent.trim());
@@ -4795,7 +4812,6 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ['check-in', cnt('checkIns', 1), cnt('checkInUps', 1)],
       ['check-in-up', cnt('checkInUps', 1), cnt('checkIns', 3)],
       ['check-in-3', (pr) => { pr.assessHistory = [new Date(2026, 8, 5), new Date(2026, 9, 5), new Date(2026, 10, 5)].map((d) => ({ at: d.getTime() })); }, (pr) => { pr.counters.checkIns = 3; pr.assessHistory = [new Date(2026, 8, 5), new Date(2026, 8, 20), new Date(2026, 9, 5)].map((d) => ({ at: d.getTime() })); }],
-      ['night-owl', cnt('darkMode', 1), cnt('darkMode', 0)],
       ['match-10', cnt('matchFirstTry', 40), cnt('matchFirstTry', 39)],
       ['match-50', cnt('matchFirstTry', 150), cnt('matchFirstTry', 149)],
       ['match-pro', cnt('matchPerfectLong', 1), cnt('matchPerfect', 1)],
@@ -4810,7 +4826,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ];
     ok(byPw('studio').length >= 10 && stages.every((id) => byPw(id).length >= 3), 'badges: the library has the Studio features and learning pathways the newer badges need');
     const got = rows.map(([id, yes, no]) => [id, earns(id, yes), earns(id, no)]);
-    ok(got.length === 40 && got.every(([, y, n]) => y === true && n === false), 'badges: 40 of the badges are earned by what they say, and not by something close to it (Toolkit Builder wants twenty features with every puzzle done, not nineteen and a half)', got.filter(([, y, n]) => !(y && !n)).map(([id, y, n]) => id + ' yes=' + y + ' no=' + n).join('; '));
+    ok(got.length === 39 && got.every(([, y, n]) => y === true && n === false), 'badges: 39 of the badges are earned by what they say, and not by something close to it (Toolkit Builder wants twenty features with every puzzle done, not nineteen and a half)', got.filter(([, y, n]) => !(y && !n)).map(([id, y, n]) => id + ' yes=' + y + ' no=' + n).join('; '));
     /* Perfect Score: the Daily Challenge only, from the first hint, in under 3 seconds (the full Speed Bonus, which only lasts the first secondsPerPoint seconds) */
     const ps = (hints, ms, won = true, mode = 'daily') => ({ won, hintsUsed: hints, timeMs: ms, mode });
     ok(earns('perfect-score', none, ps(1, 2999)) && earns('perfect-score', none, ps(1, 1000)) && earns('perfect-score', none, ps(1, 0)) && !earns('perfect-score', none, ps(1, 3000)) && !earns('perfect-score', none, ps(1, 3001)) && !earns('perfect-score', none, ps(1, 12000)) && !earns('perfect-score', none, ps(1, 14000)) && !earns('perfect-score', none, ps(1, 15000)) && !earns('perfect-score', none, ps(1, 25000)) && !earns('perfect-score', none, ps(2, 1000)) && !earns('perfect-score', none, ps(1, 1000, false)) && !earns('perfect-score', none, { won: true, hintsUsed: 1, mode: 'daily' }), 'badges: Perfect Score needs a Daily Challenge win from the first hint in under 3 seconds (2999 ms does, 3000 ms does not, 12 or 14 seconds no longer do), so a second hint or a miss does not earn it');
@@ -4856,8 +4872,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(S2.profile().counters.checkIns === 5 && m3.newBadges.some((b) => b.id === 'check-in-3') && !!S2.profile().badges['check-in-3'], 'badges: the third different month earns Steady Progress, however many check-ins came before it');
       S2.resetAll(); S2.setOnboarded();
     }
-    const newIds = ['check-in-3', 'weekend-play', 'night-owl', 'daily-perfect-week', 'perfect-score', 'level-climber', 'collector-50', 'expert-10', 'mode-explorer', 'rounds-5', 'rounds-games', 'rounds-10', 'match-first', 'prompt-first', 'check-in', 'check-in-up', 'match-10', 'match-50', 'match-pro', 'triple-threat', 'toolkit-10', 'spotlight', 'review-10', 'prompt-50', 'prompt-ten', 'pip-friend'];
-    ok(newIds.length === 26 && newIds.every((id) => allB.some((b) => b.id === id)) && rows.length === 40 && ['daily-14', 'daily-flawless', 'prompt-5', 'review-run', 'hard-hero', 'expert-insider', 'typo-ninja'].every((id) => !allB.some((b) => b.id === id)), 'badges: all 26 newer badges are in the list (and the ones that overlapped others, and the Typo Ninja, are gone) (harder ones, and ones for games of rounds, Packs, Brush Up, Scenario Match, Prompt Pick, mastering features and Pip)');
+    const newIds = ['check-in-3', 'weekend-play', 'daily-perfect-week', 'perfect-score', 'level-climber', 'collector-50', 'expert-10', 'mode-explorer', 'rounds-5', 'rounds-games', 'rounds-10', 'match-first', 'prompt-first', 'check-in', 'check-in-up', 'match-10', 'match-50', 'match-pro', 'triple-threat', 'toolkit-10', 'spotlight', 'review-10', 'prompt-50', 'prompt-ten', 'pip-friend'];
+    ok(newIds.length === 25 && newIds.every((id) => allB.some((b) => b.id === id)) && rows.length === 39 && ['daily-14', 'daily-flawless', 'prompt-5', 'review-run', 'hard-hero', 'expert-insider', 'typo-ninja'].every((id) => !allB.some((b) => b.id === id)), 'badges: all 25 newer badges are in the list (and the ones that overlapped others, and the Typo Ninja, are gone) (harder ones, and ones for games of rounds, Packs, Brush Up, Scenario Match, Prompt Pick, mastering features and Pip)');
     ok(earns('mode-explorer', (pr) => { pr.history.push({ mode: 'free' }, { mode: 'daily', kind: 'hunt' }); pr.packs.x = { done: ['a'] }; pr.stats.played = 15; pr.prompts.questions = 15; pr.match.questions = 15; }) && !earns('mode-explorer', (pr) => { Object.assign(pr.counters, { played_free: 1, played_pack: 1 }); pr.prompts.questions = 15; pr.match.questions = 15; }) && !earns('mode-explorer', (pr) => { pr.history.push({ mode: 'free' }, { mode: 'daily', kind: 'hunt' }); pr.packs.x = { done: ['a'] }; pr.stats.played = 15; pr.prompts.questions = 15; pr.match.questions = 14; }), 'badges: Mode Explorer also reads a save made before every mode was counted (Free Play in the old game history, a pack with progress), but still needs 15 puzzles in each game mode');
     /* playing counts each way to play */
     FD.store.resetAll(); FD.store.setOnboarded();
@@ -4904,7 +4920,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     FD.store.setSetting('colourShift', true); await sleep(100); await go('#/settings', 350);
     ok(FD.store.exportJSON().includes('"colourShift":true') || FD.store.exportJSON().includes('"colourShift": true'), 'settings: the choice is saved with the rest of the settings');
   }
-  /* Settings: Appearance, Leaderboard and a single Erase my data button (the Desktop/Phone App box is gone) */
+  /* Settings: Leaderboard and a single Erase my data button (the Desktop/Phone App box is gone) */
   {
     const h2sS = qa('#main section h2').map((h) => h.textContent.trim());
     ok(norm(q('.hub-head .lede').textContent) === 'Comfort, accessibility and profile options' && h2sS.includes('Leaderboard') && !h2sS.some((h) => /events/i.test(h)) && !h2sS.includes('Desktop/Phone App') && !h2sS.includes('App & offline'), 'settings: the description reads "Comfort, accessibility and profile options", and there is a Leaderboard section but no Desktop/Phone App box', norm(q('.hub-head .lede').textContent) + ' | ' + h2sS.join('|'));
@@ -5274,7 +5290,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     pk = await openPicker(); radios().find((r) => r.value === 'pip-newcomer').click(); await sleep(80);
     pk.querySelector('[data-dlg="save"]').click(); await sleep(500);
     ok(W().location.hash === '#/profile' && !D().querySelector('dialog[open]') && JSON.stringify(FD.store.profile().avatar) === JSON.stringify({ kind: 'preset', id: 'pip-newcomer' }) && !!q('#pmenu-btn .rank-ring .avatar-pip') && !!q('.stats-head .pf-icon .avatar-pip') && !!D().querySelector('.toast') && act() === 'pf-avatar-btn', 'profile: Save picture keeps it: your icon in the blue bar and in the top bar both change, and you stay on the page');
-    ok(!!FD.store.profile().badges['fresh-face'] && FD.store.profile().counters.pictureChanges === 1 && FD.badges.all(FD.lib).find((b) => b.id === 'fresh-face').name === 'Fresh Face' && FD.badges.all(FD.lib).length === 51, 'badges: saving a different picture earns Fresh Face (the 51st badge), and Cancel did not', JSON.stringify(FD.store.profile().counters));
+    ok(!!FD.store.profile().badges['fresh-face'] && FD.store.profile().counters.pictureChanges === 1 && FD.badges.all(FD.lib).find((b) => b.id === 'fresh-face').name === 'Fresh Face' && FD.badges.all(FD.lib).length === 50, 'badges: saving a different picture earns Fresh Face (the 51st badge), and Cancel did not', JSON.stringify(FD.store.profile().counters));
     FD.store.saveNow(); FD.store.load();
     ok(FD.store.profile().name === 'Sam Taylor' && !!FD.store.profile().avatar && FD.store.profile().avatar.id === 'pip-newcomer', 'profile: the name and avatar are still there when the saved game is read back');
     FD.ui.renderTools();
@@ -5299,7 +5315,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       const P0 = FD.store.profile(), keepXp = P0.xp, keepBadges = JSON.stringify(P0.badges);
       const ids = (xp) => { P0.xp = xp; return FD.avatarUnlocked(P0).join(); };
       const pips = FD.config.ranks.map((r) => 'pip-' + r.id);
-      ok(FD.avatarPresets.filter((a) => a.rank != null).map((a) => a.id).join() === pips.join() && FD.avatarPresets.filter((a) => a.badge).length === 19 && FD.avatarPresets.length === 27 && ['calendar', 'medal', 'shield', 'puzzle', 'target', 'moon', 'sun', 'map', 'heart', 'flag', 'graduation'].every((id) => FD.avatarPresets.some((a) => a.id === id && !!a.badge)) && FD.avatarPresets.every((a) => !a.badge || FD.badges.all(FD.lib).some((b) => b.id === a.badge)), 'avatars: there is one Pip for each of the eight ranks and nineteen icon avatars that come with badges (six of them new: Moon, Sun, Map, Heart, Flag and Graduation cap), each tied to a badge that exists', FD.avatarPresets.map((a) => a.id).join());
+      ok(FD.avatarPresets.filter((a) => a.rank != null).map((a) => a.id).join() === pips.join() && FD.avatarPresets.filter((a) => a.badge).length === 18 && FD.avatarPresets.length === 26 && ['calendar', 'medal', 'shield', 'puzzle', 'target', 'sun', 'map', 'heart', 'flag', 'graduation'].every((id) => FD.avatarPresets.some((a) => a.id === id && !!a.badge)) && FD.avatarPresets.every((a) => !a.badge || FD.badges.all(FD.lib).some((b) => b.id === a.badge)), 'avatars: there is one Pip for each of the eight ranks and eighteen icon avatars that come with badges (five of them new: Sun, Map, Heart, Flag and Graduation cap), each tied to a badge that exists', FD.avatarPresets.map((a) => a.id).join());
       ok(ids(0) === 'pip-newcomer' && ids(500) === 'pip-newcomer,pip-explorer' && ids(9000) === pips.slice(0, 6).join() && ids(20000) === pips.join(), 'avatars: each rank reached unlocks its Pip, and no further', [ids(0), ids(9000)].join(' / '));
       P0.xp = 0; P0.badges = { 'pip-friend': 1, 'daily-30': 1, 'feature-master': 1, 'collector-10': 1 };
       ok(FD.avatarUnlocked(P0).join() === 'pip-newcomer,spark,crown,agent', 'avatars: the icon avatars unlock with their badge (Pip\u2019s Friend, Month Maestro, Feature Master), and a badge without one gives nothing', FD.avatarUnlocked(P0).join());
@@ -5414,8 +5430,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['A pathway bar that fills', 'Pause your streak', 'One How to play popup', 'Monthly spotlights start with a read-up', 'A tidier Knowledge Check-in', 'Feature Hunt results', 'Easier on a phone'], histExp = '1.8.18:1,1.8.17:1,1.8.16:1,1.8.15:1,1.8.14:1,1.8.13:1,1.8.12:1,1.8.11:1,1.8.10:1,1.8.9:1';
-      ok(FD.config.version === '1.8.19' && FD.changelog.data.version === '1.8.19' && FD.changelog.data.date === '2026-12-14' && clTitles.length === 7 && new Set(clTitles).size === 7 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 7 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.19' && !cd.querySelector('.cl-intro') && /^A pathway bar that fills as you learn/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.19 (14 December 2026) lists its seven game updates (the introduction is no longer shown), and 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note), 1.8.14 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['A quicker start', 'A pathway bar in your colour', 'A steadier How to play popup', 'Dark mode has gone', 'About on every Scenario Match answer', 'Pip tells you what has opened', 'A page for wrong addresses'], histExp = '1.8.19:1,1.8.18:1,1.8.17:1,1.8.16:1,1.8.15:1,1.8.14:1,1.8.13:1,1.8.12:1,1.8.11:1,1.8.10:1';
+      ok(FD.config.version === '1.8.20' && FD.changelog.data.version === '1.8.20' && FD.changelog.data.date === '2026-12-14' && clTitles.length === 7 && new Set(clTitles).size === 7 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 7 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.20' && !cd.querySelector('.cl-intro') && /^A quicker start/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.20 (14 December 2026) lists its seven game updates (the introduction is no longer shown), and 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const gameSec = cd.querySelector('section:has(#cl-game)'), msSec = cd.querySelector('section:has(#cl-ms)'), verOld = cd.querySelector('details.cl-history');
@@ -8270,14 +8286,14 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 200);
   }
 
-  /* =============================================================== NEW BEHAVIOUR: badges show their progress; Steady Progress, Weekend Wanderer, Night Owl */
+  /* =============================================================== NEW BEHAVIOUR: badges show their progress; Steady Progress and Weekend Wanderer */
   section('badges: progress on the ones that count up, and the newer badges');
   {
     FD.store.resetAll(); FD.store.setOnboarded();
     const P = FD.store.profile(), defs = FD.badges.all(FD.lib), byId = (id) => defs.find((b) => b.id === id), pr = (id) => FD.badges.progress(byId(id), P, FD.lib);
-    const oneGo = ['first-spark', 'quick-draw', 'check-in', 'check-in-up', 'prompt-pro', 'daily-perfect-week', 'perfect-score', 'mode-explorer', 'match-pro', 'prompt-ten', 'night-owl', 'fresh-face', 'champion'];
+    const oneGo = ['first-spark', 'quick-draw', 'check-in', 'check-in-up', 'prompt-pro', 'daily-perfect-week', 'perfect-score', 'mode-explorer', 'match-pro', 'prompt-ten', 'fresh-face', 'champion'];
     const counting = defs.filter((b) => !oneGo.includes(b.id));
-    ok(defs.length === 51 && oneGo.every((id) => !!byId(id) && pr(id) === null) && counting.length === 38 && counting.every((b) => { const x = FD.badges.progress(b, P, FD.lib); return !!x && x.now === 0 && x.goal > 0; }), 'badge progress: the 38 badges that count something up have a progress (0 to start with, including One-Hint Wonder, Comeback Kid, Scenario Regular, Prompt Practice, Pip\u2019s Friend and Weekend Wanderer), and the 13 that are earned in one go have none (FD.badges.progress)', counting.length + ' counting');
+    ok(defs.length === 50 && oneGo.every((id) => !!byId(id) && pr(id) === null) && counting.length === 38 && counting.every((b) => { const x = FD.badges.progress(b, P, FD.lib); return !!x && x.now === 0 && x.goal > 0; }), 'badge progress: the 38 badges that count something up have a progress (0 to start with, including One-Hint Wonder, Comeback Kid, Scenario Regular, Prompt Practice, Pip\u2019s Friend and Weekend Wanderer), and the 12 that are earned in one go have none (FD.badges.progress)', counting.length + ' counting');
     const goals = { 'daily-3': 7, 'daily-7': 14, 'daily-30': 30, 'daily-10': 40, 'collector-10': 25, 'collector-25': 50, 'collector-50': 80, 'level-climber': 25, 'expert-10': 10, 'toolkit-10': 20, 'triple-threat': 8, 'prompt-pilot': 25, 'doc-diver': 20, 'rounds-5': 7, 'rounds-10': 10, 'rounds-games': 20, 'match-10': 40, 'match-50': 150, 'prompt-crafter': 25, 'prompt-50': 100, 'second-look': 10, 'review-10': 25, 'pack-leader': 3, 'spotlight': 3, 'check-in-3': 3, 'one-hint': 5, 'comeback': 3, 'match-first': 50, 'prompt-first': 25, 'pip-friend': 3, 'weekend-play': 3, 'feature-master': FD.lib.features.length };
     FD.lib.pathways.forEach((pw) => { goals['master-' + pw.id] = FD.lib.features.filter((f) => f.pathway === pw.id).length; });
     ok(Object.keys(goals).length === counting.length && Object.keys(goals).every((id) => !!byId(id) && pr(id).goal === goals[id]), 'badge progress: each counting badge\u2019s goal is the number its description asks for (7 days of Daily streak, 40 first-time matches, a Pathway Master needs every feature in its pathway...)', Object.keys(goals).filter((id) => !byId(id) || pr(id).goal !== goals[id]).join(', '));
@@ -8290,20 +8306,19 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     P.badges['daily-10'] = Date.now();
     await go('#/profile', 600);
     const badgeRow = (name) => qa('#bf-grid .badge').find((li) => li.querySelector('strong').textContent.trim() === name);
-    const rowDev = badgeRow('Daily Devotee'), rowOwl = badgeRow('Night Owl'), rowReg = badgeRow('Daily Regular');
+    const rowDev = badgeRow('Daily Devotee'), rowLock = badgeRow('Mode Explorer'), rowReg = badgeRow('Daily Regular');
     const unearnedWithBar = defs.filter((b) => !P.badges[b.id] && FD.badges.progress(b, P, FD.lib)).length;
     ok(!!rowDev && !!rowDev.querySelector('.bdg-prog .bdg-track[aria-hidden="true"] i') && norm(rowDev.querySelector('.bdg-prog small').textContent) === 'Progress: 3 / 7' && /--p:\s*4[23](\.\d+)?%/.test(rowDev.querySelector('.bdg-track i').getAttribute('style')) && qa('#bf-grid .bdg-prog').length === unearnedWithBar && unearnedWithBar > 20, 'badge progress: an unearned counting badge shows a progress bar and "now / goal" (Daily Devotee: "3 / 7", bar at 43%), and every unearned counting badge has one', rowDev && norm(rowDev.textContent));
     const trk = rowDev.querySelector('.bdg-track'), fill = rowDev.querySelector('.bdg-track i');
     ok(Math.abs(fill.getBoundingClientRect().width / trk.getBoundingClientRect().width - 3 / 7) < 0.04 && trk.getBoundingClientRect().width >= 50, 'badge progress: the bar is filled to the right fraction (3 of 7 of its track)', Math.round(fill.getBoundingClientRect().width) + ' of ' + Math.round(trk.getBoundingClientRect().width));
-    ok(!!rowOwl && !rowOwl.querySelector('.bdg-prog') && !!rowOwl.querySelector('small.muted') && norm(rowOwl.querySelector('small.muted').textContent) === 'Locked' && !!rowReg && rowReg.classList.contains('is-earned') && !rowReg.querySelector('.bdg-prog') && /^Earned /.test(norm(rowReg.querySelector('small').textContent)), 'badge progress: a badge earned in one go just says Locked until it is earned, and an earned badge says when (no bar)', rowOwl && norm(rowOwl.textContent));
+    ok(!!rowLock && !rowLock.querySelector('.bdg-prog') && !!rowLock.querySelector('small.muted') && norm(rowLock.querySelector('small.muted').textContent) === 'Locked' && !!rowReg && rowReg.classList.contains('is-earned') && !rowReg.querySelector('.bdg-prog') && /^Earned /.test(norm(rowReg.querySelector('small').textContent)), 'badge progress: a badge earned in one go just says Locked until it is earned, and an earned badge says when (no bar)', rowLock && norm(rowLock.textContent));
     ok(qa('#bf-grid .badge.is-earned .bdg-prog').length === 0, 'badge progress: an earned badge never has a bar');
     /* the newer badges */
-    ok(byId('check-in-3').name === 'Steady Progress' && byId('weekend-play').name === 'Weekend Wanderer' && byId('night-owl').name === 'Night Owl' && !byId('typo-ninja') && defs.filter((b) => b.master).map((b) => b.id).join() === FD.lib.pathways.map((p) => 'master-' + p.id).join(), 'badges: Steady Progress, Weekend Wanderer and Night Owl are there, the Typo Ninja badge is gone, and there is a Pathway Master for each pathway');
+    ok(byId('check-in-3').name === 'Steady Progress' && byId('weekend-play').name === 'Weekend Wanderer' && !byId('typo-ninja') && defs.filter((b) => b.master).map((b) => b.id).join() === FD.lib.pathways.map((p) => 'master-' + p.id).join(), 'badges: Steady Progress and Weekend Wanderer are there, the Typo Ninja badge is gone, and there is a Pathway Master for each pathway');
     FD.store.resetAll(); FD.store.setOnboarded();
     const ids = (list) => list.map((b) => b.id);
     const c1 = ids(FD.store.bump('checkIns')), c2 = ids(FD.store.bump('checkIns')), c3 = ids(FD.store.bump('checkIns'));
     ok(c1.includes('check-in') && !c1.includes('check-in-3') && !c2.includes('check-in-3') && !c3.includes('check-in-3') && !FD.store.profile().badges['check-in-3'], 'badges: counting check-ins is not enough for Steady Progress (it needs check-ins in 3 different months: see the check-in badge tests)', c1 + ' | ' + c2 + ' | ' + c3);
-    ok(ids(FD.store.bump('darkMode')).includes('night-owl') && !!FD.store.profile().badges['night-owl'] && !ids(FD.store.bump('darkMode')).includes('night-owl'), 'badges: Night Owl is earned the first time dark mode is switched on, and only once');
     /* Weekend Wanderer: a puzzle won on a Saturday or a Sunday (a miss, or a weekday win, does not earn it) */
     const win = (won) => ids(FD.store.recordGame({ mode: 'free', feature: FD.lib.features[3], won, hintsUsed: won ? 2 : 5, timeMs: 20000, grid: [], guesses: [] }).newBadges);
     ok(FD.u.isWeekend(FD.u.dateKey()) === false && !win(true).includes('weekend-play') && !FD.store.profile().badges['weekend-play'], 'badges: Weekend Wanderer is not earned by a win on a weekday', FD.u.dateKey());
@@ -8717,147 +8732,12 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     FD.store.resetAll(); FD.store.setOnboarded();
   }
 
-  /* =============================================================== Settings: appearance */
-  section('settings: Appearance (Match my device, Light, Dark) switches the look, and choosing Dark earns the Night Owl badge');
+  /* =============================================================== Settings: no sign-in wording */
+  section('settings: there is no sign-in wording, and the Erase my data button is there');
   {
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setSetting('theme', 'system');
-    const apRoot = () => D().documentElement, apMeta = () => q('meta[name="theme-color"]').getAttribute('content');
-    const apToasts = () => qa('#toasts .toast').map((t) => norm(t.textContent)).join(' | ');
-    const apDevice = () => W().matchMedia('(prefers-color-scheme: dark)').matches;
-    await go('#/settings', 500);
-    const apField = (legend) => qa('#main fieldset.field').find((f) => norm(f.querySelector('legend').textContent) === legend);
-    const apFs = apField('Appearance'), apRadios = apFs ? Array.from(apFs.querySelectorAll('input[type="radio"][name="theme"]')) : [], apMotion = apField('Motion & animation');
-    ok(!!apFs && apRadios.map((r) => r.value).join() === 'system,light,dark' && apRadios.map((r) => norm(r.closest('label').textContent)).join() === 'Match my device,Light,Dark' && apRadios.map((r) => r.checked).join() === 'true,false,false' && (!apMotion || follows(apFs, apMotion)), 'settings: Appearance offers Match my device, Light and Dark (Match my device to begin with)', apRadios.map((r) => r.value + ':' + r.checked).join(' '));
-    ok(FD.store.settings().theme === 'system' && apRoot().dataset.theme === (apDevice() ? 'dark' : 'light'), 'settings: Match my device follows the device by default', apRoot().dataset.theme);
-    apRadios[2].click(); await sleep(250);
-    ok(FD.store.settings().theme === 'dark' && apRoot().dataset.theme === 'dark' && apMeta() === '#0F1330' && apRadios[2].checked, 'settings: choosing Dark sets html[data-theme="dark"], the browser bar colour and the saved choice', apRoot().dataset.theme + ' ' + apMeta());
-    ok(FD.store.profile().counters.darkMode === 1 && !!FD.store.profile().badges['night-owl'] && /Badge unlocked: Night Owl/.test(apToasts()), 'settings: the first time Dark is chosen it counts (darkMode) and the Night Owl badge is unlocked, with a toast', apToasts());
-    qa('#toasts .toast').forEach((t) => t.remove());
-    apRadios[1].click(); await sleep(250);
-    ok(FD.store.settings().theme === 'light' && apRoot().dataset.theme === 'light' && apMeta() === '#165AF1' && FD.store.profile().counters.darkMode === 1 && !/Badge unlocked/.test(apToasts()), 'settings: choosing Light goes back to the light look (and counts nothing)', apRoot().dataset.theme + ' ' + apMeta());
-    apRadios[2].click(); await sleep(250);
-    ok(apRoot().dataset.theme === 'dark' && FD.store.profile().counters.darkMode === 2 && !/Badge unlocked/.test(apToasts()), 'settings: choosing Dark again counts again but the badge is only unlocked once', FD.store.profile().counters.darkMode + ' ' + apToasts());
-    FD.store.saveNow(); await boot('#/settings'); await sleep(400);
-    ok(FD.store.settings().theme === 'dark' && apRoot().dataset.theme === 'dark' && !!q('input[name="theme"][value="dark"]') && q('input[name="theme"][value="dark"]').checked, 'settings: the choice is still there after a reload', apRoot().dataset.theme);
-    const apMM = W().matchMedia, apLook = [];
-    const apAs = (dark) => { W().matchMedia = (qs) => (/prefers-color-scheme:\s*dark/.test(qs) ? { matches: dark, media: qs, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; } } : apMM.call(W(), qs)); };
-    try {
-      for (const [dark, theme, want] of [[true, 'system', 'dark'], [false, 'system', 'light'], [true, 'light', 'light'], [false, 'dark', 'dark']]) {
-        apAs(dark); FD.store.setSetting('theme', theme);
-        if (apRoot().dataset.theme !== want) apLook.push('device ' + (dark ? 'dark' : 'light') + ' + ' + theme + ' = ' + apRoot().dataset.theme + ' (wanted ' + want + ')');
-      }
-    } finally { W().matchMedia = apMM; FD.store.setSetting('theme', 'system'); }
-    ok(!apLook.length, 'settings: Match my device follows the device\u2019s own light or dark setting, while Light and Dark ignore it', apLook.join(' ; '));
-    await go('#/settings', 400);
-    ok(!/sign[- ]?in|sign[- ]?out|log[- ]?in|log[- ]?out/i.test(q('#main').textContent) && !q('#main [data-action="sign-in"]') && !!q('[data-action="data-erase"]'), 'settings: there is no sign-in wording on the page (and the Erase my data button is there)');
     FD.store.resetAll(); FD.store.setOnboarded();
-  }
-
-  /* =============================================================== dark mode */
-  section('dark mode: Dark is saved and painted before the app starts, every page has a dark surface and light text, and the light look is left as it was');
-  {
-    const dkRoot = () => D().documentElement, dkTheme = () => dkRoot().dataset.theme;
-    const dkLum = (c) => lum(rgb(c)), dkBg = (el) => cs(el).backgroundColor, dkFg = (el) => cs(el).color;
-    /* the page paints: a dark surface behind light text (body), and the first card of a kind the same way; it counts only if the colours are really there (not transparent) */
-    const dkLook = (where, sel) => {
-      const out = [], body = D().body, bg = dkBg(body), fg = dkFg(body);
-      if (!(dkLum(bg) < 0.2)) out.push(where + ': the page background is ' + bg + ' (luminance ' + dkLum(bg).toFixed(2) + ')');
-      if (!(dkLum(fg) > 0.6)) out.push(where + ': the page text is ' + fg + ' (luminance ' + dkLum(fg).toFixed(2) + ')');
-      const card = sel ? q(sel) : null;
-      if (sel && !card) out.push(where + ': no ' + sel);
-      if (card) {
-        const cb = dkBg(card), cf = dkFg(card);
-        if (!(dkLum(cb) < 0.2) || /rgba\(.*,\s*0\)$/.test(cb)) out.push(where + ': ' + sel + ' background is ' + cb);
-        if (!(dkLum(cf) > 0.6)) out.push(where + ': ' + sel + ' text is ' + cf);
-      }
-      return out;
-    };
-    /* what a few things look like, as the browser paints them (the light look must come back exactly as it was) */
-    const dkSnap = () => {
-      const pick = (sel, props) => { const e = q(sel); return e ? props.map((p) => p + '=' + cs(e)[p]).join(';') : 'none'; };
-      return [pick('body', ['backgroundColor', 'color', 'colorScheme']), pick('h1', ['color']), pick('.btn-primary', ['backgroundColor', 'color']), pick('.card, .fcard', ['backgroundColor', 'color', 'borderTopColor']), pick('.nav a, .bottom-nav a', ['color']), pick('a:not(.btn)', ['color'])].join(' | ');
-    };
-    const dkRoutes = [['#/', 'Home', 'section.daily-card'], ['#/library', 'the Feature Library', '.fcard'], ['#/settings', 'Settings', '#main .card']];
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setSetting('theme', 'light');
-
-    /* the light look first, so the way back can be compared */
-    const lightBefore = {};
-    for (const [r] of dkRoutes) { await go(r, 120); lightBefore[r] = dkSnap(); }
-    ok(dkTheme() === 'light' && dkLum(dkBg(D().body)) > 0.9 && dkLum(dkFg(D().body)) < 0.1 && cs(D().documentElement).colorScheme === 'normal', 'dark mode: the light look is white behind dark text, and the page does not ask for dark browser controls', dkBg(D().body) + ' on ' + dkFg(D().body) + ' scheme ' + cs(D().documentElement).colorScheme);
-
-    /* Settings > Appearance > Dark: the radio sets the attribute, the browser bar colour, and the saved choice (read back from the save itself) */
-    await go('#/settings', 150);
-    q('input[name="theme"][value="dark"]').click(); await sleep(150);
-    FD.store.saveNow();
-    const dkSaved = JSON.parse(W().localStorage.getItem(FD.store.key) || '{}');
-    ok(dkTheme() === 'dark' && q('input[name="theme"][value="dark"]').checked && q('meta[name="theme-color"]').getAttribute('content') === '#0F1330' && dkSaved.settings && dkSaved.settings.theme === 'dark' && FD.store.key === 'plaiground.v1.test', 'dark mode: choosing Dark in Settings > Appearance sets html[data-theme="dark"] and saves theme "dark" in the player\u2019s save', dkTheme() + ' ' + JSON.stringify(dkSaved.settings && dkSaved.settings.theme));
-    ok(cs(D().documentElement).colorScheme === 'dark', 'dark mode: the page asks for dark browser controls (scrollbars, form fields) in Dark', cs(D().documentElement).colorScheme);
-
-    /* every kind of page and a dialog: a dark surface, light text */
-    const dkBad = [];
-    for (const [r, name, sel] of dkRoutes) { await go(r, 120); dkLook(name, sel).forEach((x) => dkBad.push(x)); }
-    await go('#/hunt', 120); q('#hunt-form').requestSubmit(); await sleep(350);
-    dkLook('a Feature Hunt', '.card.extras').forEach((x) => dkBad.push(x));
-    const dkHunt = !!q('#guess-input');
-    await go('#/', 120); FD.ui.changelog(); await sleep(250);
-    { const dl = D().querySelector('dialog[open] .dlg-card'); if (!dl) dkBad.push('the What\u2019s new dialog did not open'); else { if (!(dkLum(dkBg(dl)) < 0.2)) dkBad.push('a dialog: its background is ' + dkBg(dl)); if (!(dkLum(dkFg(dl)) > 0.6)) dkBad.push('a dialog: its text is ' + dkFg(dl)); } }
-    await closeDialogs();
-    ok(!dkBad.length && dkHunt, 'dark mode: Home, the Feature Library, a Feature Hunt, Settings and a dialog all have a dark background (luminance below 0.2) with light text (above 0.6), cards included', dkBad.join(' ; ') || ('hunt on screen: ' + dkHunt));
-
-    /* the logo sits on a white plate so it can be read on dark navy; the primary button keeps its brand blue */
-    await go('#/', 120);
-    const dkLogo = q('.brand-logo'), dkLogoF = q('.footer-brand .es-logo');
-    ok(!!dkLogo && dkBg(dkLogo) === 'rgb(255, 255, 255)' && (!dkLogoF || dkBg(dkLogoF) === 'rgb(255, 255, 255)') && dkBg(q('.btn-primary')) === 'rgb(22, 90, 241)', 'dark mode: the header and footer Engage Squared logos sit on a white plate, and the primary button is still brand blue', dkLogo && (dkBg(dkLogo) + ' / ' + (dkLogoF && dkBg(dkLogoF))) + ' / ' + dkBg(q('.btn-primary')));
-
-    /* High contrast works with dark: still dark, and the text is at its brightest */
-    FD.store.setSetting('contrast', true); await go('#/', 120);
-    const dkHcBg = dkBg(D().body), dkHcFg = dkFg(D().body);
-    ok(dkTheme() === 'dark' && dkLum(dkHcBg) < 0.2 && ratio(dkHcFg, dkHcBg) >= 12, 'dark mode: High contrast works with Dark (a dark page, text at least 12 to 1)', dkHcFg + ' on ' + dkHcBg + ' ' + ratio(dkHcFg, dkHcBg).toFixed(1));
-    FD.store.setSetting('contrast', false);
-
-    /* saved, and painted before the app starts: boot-theme.js is the first script in the head, plain (it must not wait), and ahead of every stylesheet; what it does is read from the script itself */
-    FD.store.saveNow(); await boot('#/settings');
-    const dkHead = Array.from(D().head.children), dkFirstScript = dkHead.find((e) => e.tagName === 'SCRIPT'), dkFirstCss = dkHead.find((e) => e.tagName === 'LINK' && e.rel === 'stylesheet');
-    ok(!!dkFirstScript && /\/js\/boot-theme\.js$/.test(dkFirstScript.src) && !dkFirstScript.async && !dkFirstScript.defer && !dkFirstScript.type && dkHead.indexOf(dkFirstScript) < dkHead.indexOf(dkFirstCss), 'dark mode: js/boot-theme.js is the first script in the page head, a plain one that runs before the stylesheets', dkFirstScript && dkFirstScript.outerHTML);
-    ok(dkTheme() === 'dark' && FD.store.settings().theme === 'dark' && q('input[name="theme"][value="dark"]').checked && dkLum(dkBg(D().body)) < 0.2, 'dark mode: after a reload the page is still Dark (the setting, the radio and the colours)', dkTheme());
-    const dkSrc = await (await fetch('../js/boot-theme.js', { cache: 'no-store' })).text();
-    const dkRun = (saved, device, search) => {
-      const attrs = {}, doc = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; } } };
-      const store = { getItem: (k) => (Object.prototype.hasOwnProperty.call(saved || {}, k) ? saved[k] : null) };
-      const win = { matchMedia: (m) => ({ matches: !!device && /prefers-color-scheme:\s*dark/.test(m) }) };
-      let threw = false;
-      try { new Function('document', 'localStorage', 'location', 'window', dkSrc)(doc, store, { search: search == null ? '?ns=test' : search }, win); } catch (e) { threw = true; }
-      return threw ? 'threw' : attrs['data-theme'] || 'nothing';
-    };
-    const dkSave = (theme, ns) => ({ ['plaiground.v1' + (ns === '' ? '' : '.' + (ns || 'test'))]: JSON.stringify({ settings: { theme } }) });
-    const dkCases = [
-      ['saved Dark on a light device', dkRun(dkSave('dark'), false), 'dark'], ['saved Light on a dark device', dkRun(dkSave('light'), true), 'light'],
-      ['Match my device on a dark device', dkRun(dkSave('system'), true), 'dark'], ['Match my device on a light device', dkRun(dkSave('system'), false), 'light'],
-      ['no save yet on a dark device', dkRun({}, true), 'dark'], ['no save yet on a light device', dkRun({}, false), 'light'],
-      ['a save that cannot be read', dkRun({ 'plaiground.v1.test': '{nope' }, false), 'nothing'],
-      ['another save slot is not read', dkRun(dkSave('dark', 'other'), false), 'light'],
-      ['the player\u2019s own save (no slot in the address)', dkRun(dkSave('dark', ''), false, ''), 'dark']
-    ];
-    ok(dkCases.every((c) => c[1] === c[2]), 'dark mode: boot-theme.js reads the same save as the app and sets the theme before anything is painted (saved Dark or Light, Match my device on either kind of device, no save, a broken save, a save slot)', dkCases.filter((c) => c[1] !== c[2]).map((c) => c[0] + ' gave ' + c[1] + ' not ' + c[2]).join(' ; '));
-
-    /* Match my device follows the device: stood in for by a matchMedia that says the device is dark */
-    { const mm = W().matchMedia;
-      try {
-        W().matchMedia = (m) => (/prefers-color-scheme:\s*dark/.test(m) ? { matches: true, media: m, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; } } : mm.call(W(), m));
-        FD.store.setSetting('theme', 'system'); await go('#/library', 120);
-        const sysBad = dkLook('Match my device on a dark device', '.fcard');
-        ok(dkTheme() === 'dark' && !sysBad.length, 'dark mode: Match my device on a dark device paints the dark look (and Light still ignores the device)', dkTheme() + ' ' + sysBad.join(' ; '));
-        FD.store.setSetting('theme', 'light'); await go('#/library', 120);
-        ok(dkTheme() === 'light' && dkLum(dkBg(D().body)) > 0.9, 'dark mode: Light stays light on a dark device', dkTheme() + ' ' + dkBg(D().body));
-      } finally { W().matchMedia = mm; }
-    }
-
-    /* and back to Light: everything is as it was before Dark was ever chosen */
-    const lightAfter = {};
-    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setSetting('theme', 'dark'); FD.store.setSetting('theme', 'light');
-    for (const [r] of dkRoutes) { await go(r, 120); lightAfter[r] = dkSnap(); }
-    const dkSame = dkRoutes.filter(([r]) => lightAfter[r] !== lightBefore[r]).map(([r]) => r + ': ' + lightBefore[r] + ' => ' + lightAfter[r]);
-    ok(!dkSame.length && dkTheme() === 'light', 'dark mode: back on Light, the page colours, headings, buttons, cards and links are exactly what they were before (Home, the Feature Library and Settings)', dkSame.join(' ;; '));
+    await go('#/settings', 500);
+    ok(!/sign[- ]?in|sign[- ]?out|log[- ]?in|log[- ]?out/i.test(q('#main').textContent) && !q('#main [data-action="sign-in"]') && !!q('[data-action="data-erase"]'), 'settings: there is no sign-in wording on the page (and the Erase my data button is there)');
     FD.store.resetAll(); FD.store.setOnboarded();
   }
 
@@ -8964,6 +8844,124 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     FD.store.resetAll(); FD.store.setOnboarded();
   }
 
+
+  /* =============================================================== 1.8.20: loading, not found, Pip's unlock notes, the demo popup layout, no dark mode */
+  section('load: the five data files are asked for together and early, scripts are deferred, Home draws first and the other screens wait for the rest');
+  {
+    const idx = await (await fetch('../index.html')).text();
+    const tags = Array.from(idx.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)).map((m) => m[0]);
+    ok(tags.length >= 40 && tags.every((t) => /\bdefer\b/.test(t)), 'load: every script tag in index.html has defer (the page is drawn without waiting for them)', tags.filter((t) => !/\bdefer\b/.test(t)).join(' '));
+    const pre = Array.from(idx.matchAll(/<link\b[^>]*rel="preload"[^>]*>/g)).map((m) => m[0]);
+    ok(pre.length === 5 && ['features', 'scenarios', 'prompts', 'daily', 'changelog'].every((n) => pre.some((l) => l.includes('href="data/' + n + '.json"') && /as="fetch"/.test(l) && /\bcrossorigin\b/.test(l))), 'load: the head preloads the five data files (features, scenarios, prompts, daily and changelog) as fetches', pre.length + ' links');
+    const srcs = await Promise.all(['20-data', '60-daily', '65-quiz', '86-changelog'].map(async (n) => [n, await (await fetch('../js/' + n + '.js')).text()]));
+    ok(srcs.every(([, s]) => !/no-cache/.test(s)) && /Object\.keys\(FILES\)\.forEach\(ask\)/.test(srcs[0][1]) && srcs.slice(1).every(([, s]) => /FD\.data\.take\(/.test(s)), 'load: the files are all asked for at once from the first data script, nothing is sent with no-cache, and the three loaders take what was asked for', srcs.filter(([, s]) => /no-cache/.test(s)).map(([n]) => n).join());
+    await boot('#/');
+    ok(FD.boot && FD.boot.ready === true && typeof FD.data.take === 'function' && D().documentElement.classList.contains('is-ready') && FD.scenarios.ready && FD.prompts.ready && !!FD.changelog.data, 'load: once the game is ready the questions, the prompts and What\u2019s New are all in, and the page says it is ready');
+    /* Home before the rest has arrived: it draws what it can, and the Daily card and the monthly spotlight wait as quiet outlines */
+    FD.boot.ready = false; D().documentElement.classList.remove('is-ready'); FD.ui.render(); await sleep(250);
+    const hold = { daily: q('#home-daily'), spot: q('#home-spot') };
+    ok(!!q('.hero') && !!q('.hero-pip-btn') && qa('.mode-card').length === 3 && !!hold.daily && hold.daily.classList.contains('is-loading') && hold.daily.getAttribute('aria-busy') === 'true' && !!hold.spot && hold.spot.classList.contains('is-loading') && !q('#daily-h') && cs(hold.daily).display === 'grid' && hold.daily.getBoundingClientRect().height >= 200, 'load: Home draws its hero and Ways to play at once, and the Daily card and the monthly spotlight hold their place (an outline the size of the real card, marked busy)', hold.daily && Math.round(hold.daily.getBoundingClientRect().height) + 'px');
+    ok(cs(q('.site-footer')).visibility === 'hidden', 'load: the footer stays hidden until the game is ready');
+    FD.boot.ready = true; FD.views.home.fill(); D().documentElement.classList.add('is-ready'); await sleep(150);
+    ok(!q('.is-loading') && !!q('#daily-h') && !!q('#home-daily') && !!q('#home-spot') && !!q('.home-spot h2') && cs(q('.site-footer')).visibility === 'visible', 'load: when the rest is in the real Daily card and monthly spotlight take the place of the outlines (nothing else on the page is redrawn), and the footer shows');
+    /* another screen is held back until then, with the warming-up page still showing */
+    const keepBoot = FD.boot; let release; FD.boot = { ready: false, whenReady: new Promise((r) => { release = r; }) };
+    await go('#/about', 400);
+    const held = !q('.about-head');
+    FD.boot = keepBoot; release(); await go('#/about', 100); await sleep(400);
+    ok(held && !!q('.about-head'), 'load: any other screen waits for the rest before it draws (About did not appear until it was ready, and then it did)');
+  }
+
+  section('not found: an address the game does not have shows a short note with a Home button, and 404.html leads back to the game');
+  {
+    await boot('#/nope/not-here'); await sleep(400);
+    const card = q('.nf-card');
+    ok(!!card && norm(card.querySelector('h1').textContent) === 'We can\u2019t find that page' && norm(card.querySelector('.eyebrow').textContent) === '404' && !!q('#home-h') === false && D().title === 'Page not found \u00B7 PLAIGROUND' && !q('.nav-link[aria-current]') && !q('#main .daily-card'), 'not found: an unknown address says "We can\u2019t find that page" (not the Home screen) and no top menu item is lit', card ? norm(card.textContent) : 'no card');
+    const hb = card && card.querySelector('.btn-row a.btn.btn-primary');
+    ok(!!hb && hb.getAttribute('href') === '#/' && norm(hb.textContent) === 'Home' && !!hb.querySelector('svg') && D().activeElement === q('#main h1'), 'not found: it has a Home button that goes to #/ (and the heading has the focus)', hb ? norm(hb.textContent) : 'no button');
+    if (hb) { hb.click(); await sleep(500); }
+    ok(W().location.hash === '#/' && !!q('#home-h') && !q('.nf-card'), 'not found: the Home button takes you Home');
+    await go('#/speed', 300);
+    ok(W().location.hash === '#/free' && !q('.nf-card'), 'not found: the old links that are redirected (Speed round) still are, and do not show it');
+    const nf = await (await fetch('../404.html')).text();
+    ok(/<title>Page not found/.test(nf) && /<a class="btn" href="https:\/\/liame2\.github\.io\/plaiground\/">Back to PLAIGROUND<\/a>/.test(nf) && /noindex/.test(nf) && !/<script/.test(nf) && !/(?:src|href)="(?!https:\/\/liame2\.github\.io\/plaiground\/")[^"]+"/.test(nf), '404.html: a page of its own that says the page was not found and links back to the game (one absolute link, no scripts, no files of its own)');
+  }
+
+  section('pip: when Play, the Feature Library or the Leaderboard open, Pip says so in a speech bubble on Home (no popup)');
+  {
+    const tok = FD.changelog.token();
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(tok); FD.store.setHowtoSeen('play'); checkedIn(); FD.store.saveNow();
+    await boot('#/', { gates: true, welcome: true }); await sleep(500);
+    const u = () => ['play', 'library', 'leaderboard'].map((a) => FD.store.unlockState(a)).join();
+    ok(FD.gates.enabled() && u() === '1,1,1' && FD.gates.opened().length === 0 && !q('.pip-bubble') && !D().querySelector('dialog[open]'), 'pip unlocks: a new player sees the three areas locked, and Pip has nothing to say yet', u());
+    const feats = FD.lib.features;
+    FD.store.recordGame({ mode: 'daily', dateKey: TODAY, feature: feats[0], won: true, hintsUsed: 2, timeMs: 30000, grid: [], guesses: [] });
+    await go('#/free', 150); await go('#/', 400);
+    const b1 = q('.pip-bubble-text');
+    ok(FD.gates.opened().join() === 'play' && !!b1 && norm(b1.textContent) === 'You unlocked Free Play! Find it in the Play tab.' && q('.hero-pip-btn').dataset.note === 'unlock' && !D().querySelector('dialog[open]'), 'pip unlocks: after the first Daily Challenge Pip says "You unlocked Free Play! Find it in the Play tab." in a speech bubble on Home, with no popup', b1 ? norm(b1.textContent) : 'no bubble');
+    ok(/Click to dismiss/.test(q('.hero-pip-btn').getAttribute('aria-label')) && q('.hero-pip-btn').getAttribute('aria-label').includes('You unlocked Free Play'), 'pip unlocks: the bubble is also what a screen reader hears, and says it can be dismissed');
+    q('.hero-pip-btn').click(); await sleep(300);
+    ok(u() === '2,1,1' && !q('.pip-bubble') && !D().querySelector('dialog[open]') && W().location.hash === '#/' && FD.gates.opened().length === 0, 'pip unlocks: clicking Pip clears the bubble (nothing opens, you stay on Home) and it is not said again', u());
+    for (let i = 1; i < 5; i++) FD.store.recordGame({ mode: 'free', feature: feats[i], won: true, hintsUsed: 2, timeMs: 30000, grid: [], guesses: [] });
+    await go('#/free', 150); await go('#/', 400);
+    const b2 = q('.pip-bubble-text');
+    ok(FD.gates.opened().join() === 'library,leaderboard' && !!b2 && norm(b2.textContent) === 'You unlocked the Feature Library and the Leaderboard!', 'pip unlocks: after the first five puzzles Pip says "You unlocked the Feature Library and the Leaderboard!"', b2 ? norm(b2.textContent) : 'no bubble');
+    q('.hero-pip-btn').click(); await sleep(300);
+    await go('#/free', 150); await go('#/', 400);
+    ok(u() === '2,2,2' && !q('.pip-bubble'), 'pip unlocks: and once it has been said, Pip stays quiet', u());
+    /* a player who already had everything open (a save from before this) is never told */
+    const P = FD.store.profile(); P.unlocks = {}; FD.store.save(); FD.gates.watch();
+    ok(u() === '0,0,0' && FD.gates.opened().length === 0, 'pip unlocks: an area that was never seen closed is never announced (a player from before this, or a game with the locks off)', u());
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(tok); FD.store.setHowtoSeen('play'); checkedIn(); FD.store.saveNow();
+    await boot('#/', { gates: false, welcome: true }); await sleep(400);
+    FD.store.profile().unlocks = {}; FD.gates.watch(); FD.ui.pipRefresh();   /* (the page the slot was cleared from still had its locks on and marked the new player as having seen them closed) */
+    ok(!FD.gates.enabled() && u() === '0,0,0' && FD.gates.opened().length === 0 && !q('.pip-bubble'), 'pip unlocks: with the locks off (the test slots) nothing is announced', u() + ' enabled ' + FD.gates.enabled() + ' opened ' + FD.gates.opened().join() + ' bubble ' + (q('.pip-bubble') ? norm(q('.pip-bubble').textContent) : 'none'));
+  }
+
+  section('demo popup: the three tabs stay at the top, the controls stay at the bottom, and only the demo screen scrolls');
+  {
+    const dmDlg = () => D().querySelector('dialog[open].dlg-demo');
+    const bad = [];
+    const run = async (w, h, motion) => {
+      FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token()); FD.store.setSetting('motion', motion); FD.store.saveNow();
+      frame.style.height = h + 'px';
+      await boot('#/hunt', { width: w }); FD.store.setSetting('motion', motion); await sleep(200);
+      q('[data-action="howto"][data-kind="hunt"]').click(); await sleep(500);
+      const dd = dmDlg(), tag = w + 'x' + h + ' ' + motion;
+      if (!dd) { bad.push(tag + ': no popup'); return; }
+      const card = dd.querySelector('.dlg-card').getBoundingClientRect(), tabs = dd.querySelector('.demo-tabs'), view = dd.querySelector('.demo-view'), bar = dd.querySelector('.demo-bar'), foot = dd.querySelector('.demo-foot'), body = dd.querySelector('.dlg-body');
+      const inCard = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top >= card.top - 1 && r.bottom <= card.bottom + 1; };
+      const t0 = tabs.getBoundingClientRect().top, b0 = bar.getBoundingClientRect().top;
+      const names = motion === 'reduce' ? ['prev', 'next'] : ['play', 'replay'];
+      const ctl = names.map((n) => dd.querySelector('[data-demo="' + n + '"]'));
+      if (!inCard(tabs) || !inCard(bar) || !inCard(foot) || ctl.some((c) => !c || !inCard(c))) bad.push(tag + ': the tabs, the demo controls or Back / Next are not all inside the popup');
+      if (card.bottom > frame.clientHeight + 1 || card.top < -1) bad.push(tag + ': the popup does not fit the window');
+      if (cs(view).overflowY !== 'auto') bad.push(tag + ': the demo screen does not scroll (overflow-y is ' + cs(view).overflowY + ')');
+      if (body.scrollHeight > body.clientHeight + 1) bad.push(tag + ': the popup body scrolls itself (' + body.scrollHeight + ' > ' + body.clientHeight + ')');
+      view.scrollTop = 99999; await sleep(200);
+      if (Math.abs(tabs.getBoundingClientRect().top - t0) > 1 || Math.abs(bar.getBoundingClientRect().top - b0) > 1) bad.push(tag + ': the tabs or the controls moved when the demo screen scrolled');
+      if (view.scrollHeight > view.clientHeight + 4 && view.scrollTop === 0) bad.push(tag + ': a tall demo screen could not be scrolled');
+      const vr = view.getBoundingClientRect(), tr = tabs.getBoundingClientRect(), br = bar.getBoundingClientRect();
+      if (vr.top < tr.bottom - 1 || vr.bottom > br.top + 1 || vr.height < 120) bad.push(tag + ': the demo screen is squeezed or overlaps the tabs or the controls (' + Math.round(vr.height) + 'px high)');
+      await closeDialogs();
+    };
+    await run(1280, 900, 'reduce'); await run(1280, 640, 'reduce'); await run(390, 844, 'reduce'); await run(390, 640, 'reduce'); await run(1280, 640, 'full');
+    frame.style.height = '900px';
+    ok(bad.length === 0, 'demo popup: at 1280 and 390 wide, tall and short, the three tabs are fixed at the top, Play / Replay (or the step buttons) and Back / Next are always in the popup, and the demo screen is the only part that scrolls', bad.join(' | '));
+    await boot('#/'); FD.store.resetAll(); FD.store.setOnboarded();
+  }
+
+  section('no dark mode: no dark theme file, no Appearance setting, no theme on the page or in a save');
+  {
+    const idx = await (await fetch('../index.html')).text();
+    const gone = await Promise.all(['../css/dark.css', '../js/boot-theme.js'].map(async (u) => (await fetch(u)).status));
+    ok(!/dark\.css|boot-theme/.test(idx) && gone.every((s) => s === 404), 'no dark mode: index.html does not load a dark theme or a theme script, and neither file exists any more', gone.join());
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.state.settings.theme = 'dark'; FD.store.saveNow();
+    await boot('#/settings'); await sleep(300);
+    ok(!('theme' in FD.store.state.settings) && !D().documentElement.hasAttribute('data-theme') && !q('input[name="theme"]') && !/Appearance|Dark/.test(q('#main').textContent), 'no dark mode: a save that had Dark chosen loads clean (the setting is dropped), the page has no theme, and Settings has no Appearance choice (Motion\u2019s Match my device stays)', JSON.stringify(FD.store.state.settings));
+    ok(!FD.badges.all(FD.lib).some((b) => b.id === 'night-owl') && !FD.iconNames.includes('moon'), 'no dark mode: the Night Owl badge and the moon icon are gone');
+    FD.store.resetAll(); FD.store.setOnboarded();
+  }
 
   /* =============================================================== the save key and the backup id after the rename */
   section('storage: the save key is plaiground.v1 (a save under the old name is carried over once, and left where it was); backups say plaiground and old ones still import');
@@ -9536,15 +9534,15 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     ST.resetAll(); ST.setOnboarded(); ST.setSetting('motion', 'reduce');
   }
 
-  section('access: the Library and the dialog fit every width, in the dark and in high contrast');
+  section('access: the Library and the dialog fit every width, in light and in high contrast');
   {
     FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setSetting('motion', 'reduce'); FD.store.saveNow();
     await boot('#/library');
     const AX = FD.access, ST = FD.store, IDS6 = AX.IDS, noStudio = IDS6.filter((i) => i !== 'studio');
     AX.set(noStudio, 'test'); await sleep(900);
     const bad = [];
-    for (const mode of ['light', 'dark', 'high']) {
-      ST.setSetting('theme', mode === 'dark' ? 'dark' : 'light'); ST.setSetting('contrast', mode === 'high'); await sleep(250);
+    for (const mode of ['light', 'high']) {
+      ST.setSetting('contrast', mode === 'high'); await sleep(250);
       for (const w of [320, 390, 768, 1280]) {
         frame.style.width = w + 'px'; await sleep(250);
         const de = D().documentElement, label = mode + ' ' + w, btn = q('#bk-access'), off = q('#main .mtile-off');
@@ -9570,8 +9568,8 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         dg.close(); await sleep(150);
       }
     }
-    ok(bad.length === 0, 'access layout: the Library header, hidden line, greyed tile and the dialog fit at 320, 390, 768 and 1280 px in light, dark and high contrast (no sideways scroll, 44 px buttons, nothing clipped)', bad.slice(0, 5).join(' ; '));
-    frame.style.width = '1280px'; ST.setSetting('theme', 'system'); ST.setSetting('contrast', false);
+    ok(bad.length === 0, 'access layout: the Library header, hidden line, greyed tile and the dialog fit at 320, 390, 768 and 1280 px in light and high contrast (no sideways scroll, 44 px buttons, nothing clipped)', bad.slice(0, 5).join(' ; '));
+    frame.style.width = '1280px'; ST.setSetting('contrast', false);
     AX.set(IDS6, 'test'); ST.resetAll(); ST.setOnboarded();
   }
 
@@ -10107,10 +10105,12 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     /* packs */
     FD.store.resetAll(); FD.store.setOnboarded();
     const axeSpotsAll = FD.packs.all().spots.filter((s) => s.nFeatures > 0), axeSpot = axeSpotsAll.filter((s) => s.nMatch + s.nPrompts > 0).sort((a, b) => a.nFeatures - b.nFeatures)[0] || axeSpotsAll[0], axeSpot2 = axeSpotsAll.find((s) => s !== axeSpot);
-    await go('#/pack/' + axeSpot.id + '?play=1', 500); await check('pack: first feature puzzle'); await giveUp(); await sleep(1500); await check('pack: answer with "Next puzzle"');
+    await go('#/pack/' + axeSpot.id, 500); await check('pack: the read-up page of a monthly spotlight (what Microsoft updated, the new features, Start the puzzles)');
+    await go('#/pack/' + axeSpot.id + '?play=1', 500);
+    if (q('#guess-input')) { await check('pack: first feature puzzle'); await giveUp(); await sleep(1500); await check('pack: answer with "Next puzzle"'); }
     /* a Scenario Match or Prompt Pick question inside a pack: it waits for its feature, so play on until one comes up */
     for (let i = 0; i < 12 && !q('.pl-opt, #pk-list'); i++) {
-      await closeDialogs(); q('[data-action="pack-next"]').click(); await sleep(600);
+      await closeDialogs(); if (!q('[data-action="pack-next"]')) break; q('[data-action="pack-next"]').click(); await sleep(600);
       if (q('#guess-input')) { await giveUp(); await sleep(1000); }
     }
     if (q('.pl-opt, #pk-list')) {
@@ -10122,7 +10122,10 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       await check('pack: a ' + axePkName + ' question answered, with the pack note and Next puzzle');
     }
     await go('#/packs', 500); await check('packs: with progress and Play remaining');
-    await go('#/pack/' + axeSpot2.id + '?play=1', 500); await giveUp(); await sleep(1200);
+    { const tb = q('[aria-labelledby="pk-themes"] .tip-btn'); if (tb) { tb.click(); await sleep(250); await check('packs: the tooltip beside Monthly spotlights open'); tb.click(); await sleep(150); } }
+    await go('#/pack/' + axeSpot2.id + '?play=1', 500);
+    if (q('#guess-input')) await giveUp(); else if (q('.pl-opt')) { const sc2 = FD.store.getActive('pack:' + axeSpot2.id); if (sc2 && sc2.kind !== 'prompt') { q('.pl-opt[data-oi="' + [0, 1, 2, 3].find((i) => i !== FD.puzzles.engine(sc2.kind).byId[sc2.id].bestIndex) + '"]').click(); await sleep(300); } }
+    await sleep(1200);
     await go('#/packs', 500); await check('packs: a started monthly spotlight row with Play remaining and the year toggle');
     /* Free Play: the setup with the Rounds slider and the Learning pathway list open, then a game of 3 rounds of Feature Hunt to its results, then a question round with the round tracker */
     FD.store.resetAll(); FD.store.setOnboarded();
@@ -10142,7 +10145,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       q('[data-action="rounds-next"]').click(); await sleep(600);
       await solveRound(); await check('Free Play game: the last round answered ("See my results")');
       q('[data-action="rounds-next"]').click(); await sleep(900); await closeDialogs(); await check('Free Play game: the results of a game of 3 rounds (numbers, game modes, Puzzles you played, Play again)');
-      q('.met-card[data-action="met-open"]').click(); await sleep(450); await check('Free Play game: the results with a puzzle\u2019s About popup open'); await closeDialogs();
+      q('.pl-recap-foot [data-action="met-open"]').click(); await sleep(450); await check('Free Play game: the results with a puzzle\u2019s About popup open'); await closeDialogs();
       await go('#/', 300); FD.store.clearActive('rounds:free');
       await go('#/free', 400); setKinds('#free-form', ['match']); setRounds('f', 3); q('#free-form').requestSubmit(); await sleep(700); await check('Free Play game: a Scenario Match question with the round tracker');
       const rq = FD.store.getActive('rounds:free').q, rsc = FD.quiz(rq.kind).byId[rq.id], tweak = [0, 1, 2, 3].filter((i) => i !== rsc.bestIndex);
@@ -10155,7 +10158,8 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     q('#h-path-b').click(); await sleep(250); await check('Feature Hunt: setup with the Learning pathway list open'); q('#h-path-b').click(); await sleep(150);
     setRounds('h', 1); await sleep(150); await check('Feature Hunt: the Rounds slider at 1 round (a single hunt)');
     q('#hunt-form').requestSubmit(); await sleep(600); await check('Feature Hunt: a single hunt (no round tracker)');
-    await giveUp(); await sleep(1500); await closeDialogs(); await check('Feature Hunt: a single hunt given up, with Play again, Change settings and Feature Library');
+    await giveUp(); await sleep(1500); await closeDialogs(); await check('Feature Hunt: a single hunt given up, with See my results and About');
+    q('[data-action="rounds-next"]').click(); await sleep(900); await closeDialogs(); await check('Feature Hunt: the results of a single hunt (the same page as Scenario Match and Prompt Pick, Play again, Change settings)');
     await go('#/hunt', 300); setRounds('h', 3); q('#hunt-form').requestSubmit(); await sleep(600); await check('Feature Hunt game: round 1 of 3 with the round tracker');
     { const fid = FD.store.getActive('rounds:hunt').game.fid; typeInto(FD.lib.byId[fid].name); submit(); await waitFor(() => !!q('[data-action="rounds-next"]'), 4000); await sleep(900); await closeDialogs(); }
     await check('Feature Hunt game: a finished hunt with the Next round button');
@@ -10261,16 +10265,20 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
   }
   FD.store.setSetting('showOnBoard', false); await go('#/leaderboard', 400); await check('leaderboard: the note for a player who is hidden'); FD.store.setSetting('showOnBoard', true);
   await go('#/settings', 400); await check('settings: with the Leaderboard switch and no app box');
+  await go('#/nope/not-here', 400); await check('not found: the short message with a Home button');
+  await go('#/', 400); FD.boot.ready = false; D().documentElement.classList.remove('is-ready'); FD.ui.render(); await sleep(300); await check('home: while the Daily card and the monthly spotlight are on their way (outlines, the footer hidden)'); FD.boot.ready = true; FD.views.home.fill(); D().documentElement.classList.add('is-ready'); await sleep(150);
     await go('#/', 400); FD.ui.changelog(); await sleep(400); await check('What\u2019s new popup'); await closeDialogs();
     await go('#/packs', 400); FD.ui.changelog({ month: '2026-06', microsoftOnly: true }); await sleep(400); await check('Microsoft updates for one month (from a spotlight)'); await closeDialogs();
     FD.ui.queueRankUp(FD.config.ranks[7]); await sleep(4300); await check('rank-up popup (Copilot Champion), once the scene has played'); await closeDialogs();
     /* the profile menu and your profile (the demo, the check-in and the packs it makes follow) */
     await go('#/', 400); q('#pmenu-btn').click(); await sleep(250); await check('the profile menu, open (Your profile, What\u2019s New, About and Settings)'); q('#pmenu-btn').click(); await sleep(100);
-    FD.store.profile().assessment = null; await go('#/profile', 500); await check('your profile: the blue bar (a clickable icon and a pen), the Your work card, the stats and the badges');
+    FD.store.profile().assessment = null; await go('#/profile', 500); await check('your profile: the blue bar (a clickable icon and a pen), the Pause your streak card, the stats and the badges');
     q('#pf-pen').click(); await sleep(200); await check('your profile: editing your name in the blue bar'); q('#pf-name-cancel').click(); await sleep(100);
     q('#pf-avatar-btn').click(); await sleep(300); await check('your profile: the popup for choosing your picture'); await closeDialogs();
     q('#pf-public').click(); await sleep(350); await check('your profile: See public profile'); await closeDialogs();
+    q('#pause-open').click(); await sleep(350); await check('your profile: the Pause your streak dialog (start and end dates)'); await closeDialogs();
     { const realNote = FD.ui.pipNote; FD.ui.pipNote = () => ({ kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' }); await go('#/', 400); await go('#/free', 200); await go('#/', 400); await check('home: Pip with his speech bubble and a ! when there is news'); FD.ui.pipNote = realNote; await go('#/free', 200); await go('#/', 300); }
+    { const realNote3 = FD.ui.pipNote; FD.ui.pipNote = () => ({ kind: 'unlock', areas: ['play'], text: 'You unlocked Free Play! Find it in the Play tab.', label: 'Pip says: You unlocked Free Play! Find it in the Play tab. Click to dismiss' }); await go('#/', 400); await go('#/free', 200); await go('#/', 400); await check('home: Pip with a speech bubble that says an area has unlocked'); FD.ui.pipNote = realNote3; await go('#/free', 200); await go('#/', 300); }
     /* the demo (Pip's tour) with reduced motion, so every stop is still and can be checked; then a worked example on its own in a pop-up. (The animated path is tested above.) */
     {
       FD.store.setSetting('motion', 'reduce');
@@ -10307,32 +10315,29 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const P = FD.store.profile(); P.assessment = null; P.assessHistory = []; delete P.active.assess; 
       FD.assessUI.monthly(); await sleep(400); await check('the check-in invitation (Find your Learning Pathway, the first time)'); await closeDialogs();
       await go('#/knowledge', 500); await check('Knowledge Check-in: the intro of a first check-in');
-      q('#kt-go').click(); await sleep(300); await check('Knowledge Check-in: Which Copilot experiences have you used? (one list of boxes)');
-      q('#kt-next').click(); await sleep(250); await check('Knowledge Check-in: the nudge to choose something before going on');
+      q('#kt-go').click(); await sleep(300); await check('Knowledge Check-in: Can you access any of these features at work? (the first question, nothing ticked ahead)');
+      kx.pick(['cowork', 'autopilot']); await sleep(120); await check('Knowledge Check-in: the access question with Copilot Cowork and Autopilot ticked');
+      await kx.next(); await check('Knowledge Check-in: Which Copilot experiences have you used? (only the ones the player can use, nothing ticked ahead)');
       kx.pick(['chat', 'comms', 'docs']); await sleep(120); await check('Knowledge Check-in: some experiences ticked');
-      await kx.next(); await check('Knowledge Check-in: What can you use at work? (a first check-in asks it after the experiences, every box ticked ahead, with I\u2019m not sure, show me everything)');
-      kx.pick(['cowork', 'autopilot']); await sleep(120); await check('Knowledge Check-in: What can you use at work? with Copilot Studio unticked');
       await kx.next(); await check('Knowledge Check-in: What do you want most from Copilot? (goals to tick; only the first check-in asks, and it does not ask how you use Copilot when something is ticked)');
       await sleep(50);
       kx.pick(['time', 'meetings']); await sleep(100); await kx.next();
       await check('Knowledge Check-in: the first scenario question');
       await kx.finish({}, 'Knowledge Check-in');
       await check('Knowledge Check-in: the result (your Learning Pathway, the reasons, the packs made for you and badges)');
-      await go('#/library', 500); await check('Feature Library: with Copilot Studio hidden (a greyed Not available to you tile, the hidden line and the What I can use button)');
-      q('#bk-access').click(); await sleep(300); await check('the What can you use at work? dialog (three options with their descriptions)');
-      { const bx = qa('dialog.dlg-access input[name="acc"]'); bx[1].click(); bx[5].click(); await sleep(120); await check('the What can you use at work? dialog with options unticked and the note counting what is hidden'); }
+      await go('#/library', 500); await check('Feature Library: with Copilot Studio and the Governance & Security pathway hidden (greyed Not available to you tiles and the What I can use button)');
+      q('#bk-access').click(); await sleep(300); await check('the Can you access any of these features at work? dialog (five options with their descriptions)');
+      { const bx = qa('dialog.dlg-access input[name="acc"]'); bx[1].click(); bx[4].click(); await sleep(120); await check('the Can you access any of these features at work? dialog with options unticked and the note counting what is hidden'); }
       await closeDialogs(); FD.access.set(FD.access.IDS, 'test'); await sleep(300);
       await go('#/packs', 500); await check('Packs: the packs made for you under Made for you');
       { const mk = FD.packs.mine(); FD.store.profile().packs[mk[0].id] = { done: mk[0].ids.slice(0, 2), runs: 0, finished: null }; await go('#/', 200); await go('#/packs', 500); await check('Packs: a pack made for you with some progress'); }
       await go('#/knowledge', 500); await check('Knowledge Check-in: checking in again (the intro)');
-      q('#kt-go').click(); await sleep(300); await check('Knowledge Check-in: a later check-in (what you ticked before is ticked, grey and locked, tagged Already ticked, with the box to look at one again)');
-      kx.pick(['researcher']); q('#kt-look-on').click(); await sleep(150); await check('Knowledge Check-in: a later check-in with a new experience ticked and the look-again box open (its list of earlier experiences)'); q('input[name="kt-again"][value="docs"]').click(); await sleep(100); await check('Knowledge Check-in: a later check-in with one earlier experience picked to look at again'); q('#kt-look-on').click(); kx.pick([]); await sleep(100);
-      q('#kt-look-on').click(); await sleep(100); q('#kt-next').click(); await sleep(250); await check('Knowledge Check-in: a later check-in, the nudge to choose which ones to look at again'); q('#kt-look-on').click(); await sleep(100);
-      q('#kt-next').click(); await sleep(250); await check('Knowledge Check-in: a later check-in, the nudge to tick something new');
-      kx.pick(['researcher']); await kx.next(); await check('Knowledge Check-in: a later check-in, the first scenario (a later check-in asks nothing about how you use Copilot and no goals)'); await go('#/', 300); await go('#/knowledge', 500); await check('Knowledge Check-in: pick up where you left off');
+      q('#kt-go').click(); await sleep(300); await check('Knowledge Check-in: a later check-in (what you ticked before is ticked, grey and locked, tagged Already ticked; nothing needs ticking)');
+      kx.pick(['researcher']); await sleep(150); await check('Knowledge Check-in: a later check-in with a new experience ticked');
+      kx.pick([]); await kx.next(); await check('Knowledge Check-in: a later check-in with nothing new ticked goes straight on (the first scenario, no nudge)'); await go('#/', 300); await go('#/knowledge', 500); await check('Knowledge Check-in: pick up where you left off');
       setAccess(FD.access.IDS); FD.store.profile().assessment = null; FD.store.profile().assessHistory = []; delete FD.store.profile().active.assess;
       await go('#/knowledge?start=1', 500);
-      await kx.finish({ exp: ['chat', 'comms', 'docs', 'researcher', 'agent-builder'], goals: ['secure'] }, 'Knowledge Check-in (further along)');
+      await kx.finish({ access: FD.access.IDS, exp: ['chat', 'comms', 'docs', 'researcher', 'agent-builder'], goals: ['secure'] }, 'Knowledge Check-in (further along)');
       await check('Knowledge Check-in: the result for someone in IT (with the IT pathway)');
       if (q('#ar-toggle')) { q('#ar-toggle').click(); await sleep(250); await check('Knowledge Check-in: the result for someone in IT with the sixth Governance & Security tile and "Review your answers" open'); }
       /* a later check-in of someone just getting started, one where every experience was ticked before, and one of a player who has finished every pathway (the look-back question, the harder questions, a Look back pack and a Touch up pack) */
@@ -10344,12 +10349,11 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         reset(); rec({ exp: ['none'], self: ['s1'], goals: ['basics'] }, '2026-10-05');
         await go('#/knowledge?start=1', 500); await check('Knowledge Check-in: a later check-in of someone just getting started (the experiences first, none of them locked)');
         kx.pick(['none']); await sleep(120); await kx.next(); await check('Knowledge Check-in: a later check-in of someone just getting started, straight to the first scenario (it never asks how they use Copilot)');
-        reset(); await go('#/knowledge?start=1', 500); kx.pick(['none']); await kx.next(); await check('Knowledge Check-in: a first check-in with only \u201CI haven\u2019t used Copilot yet\u201D ticked (how do you use Copilot: two answers, none chosen ahead)');
-        kx.pick(['s2']); await sleep(100); await kx.next(); await check('Knowledge Check-in: What can you use at work? after how you use Copilot (a first check-in asks it, with every box ticked ahead)');
-        kx.pick(['cowork', 'autopilot', 'studio']); await sleep(100); await check('Knowledge Check-in: What can you use at work? with everything ticked');
+        reset(); await go('#/knowledge?start=1', 500); await kx.next(); kx.pick(['none']); await kx.next(); await check('Knowledge Check-in: a first check-in with only \u201CI haven\u2019t used Copilot yet\u201D ticked (how do you use Copilot: two answers, none chosen ahead)');
+        kx.pick(['s2']); await sleep(100); await kx.next(); await check('Knowledge Check-in: What do you want most from Copilot? after how you use Copilot');
+        kx.pick(['time']); await sleep(100); await check('Knowledge Check-in: a goal ticked');
         reset(); rec({ exp: all7, goals: ['time'] }, '2026-10-05');
-        await go('#/knowledge?start=1', 500); await check('Knowledge Check-in: every experience was ticked before (do you want to relook at any specific experiences again?)');
-        kx.pick(['docs', 'researcher']); await sleep(120); await check('Knowledge Check-in: every experience ticked before, two chosen to look at again');
+        await go('#/knowledge?start=1', 500); await check('Knowledge Check-in: every experience that can be used was ticked before (no experiences question, straight to the first scenario)');
         reset(); rec({ exp: all7, goals: ['time'] }, '2026-09-05'); rec({ exp: ['none'] }, '2026-10-05');
         await go('#/knowledge?start=1', 500); await check('Knowledge Check-in: a player who has finished every pathway (do you want to look back at any learning pathways?)');
         kx.pick(['look-foundations', 'look-power']); await sleep(120); await check('Knowledge Check-in: look back at two pathways, ticked');
@@ -10378,11 +10382,13 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     await boot('#/', { width: 390 }); FD.store.setOnboarded(); await injectAxe(); await go('#/', 400); await check('mobile home'); q('[data-action="more"]').click(); await sleep(400); await check('mobile: More sheet'); await closeDialogs();
     await boot('#/', { width: 390 }); FD.store.resetAll(); FD.store.saveNow(); await boot('#/', { welcome: true, width: 390 }); await injectAxe(); await sleep(500); await check('mobile: the welcome popup asks for a name'); D().querySelector('#welcome-name').requestSubmit(); await sleep(300); await check('mobile: the welcome popup after the work question'); await closeDialogs();
 
-    /* the how-to popup: Pip explains a game mode the first time its set-up screen opens */
-    await boot('#/', { welcome: true }); FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token()); FD.store.saveNow();
-    await boot('#/hunt', { welcome: true }); await injectAxe(); await waitFor(() => !!D().querySelector('dialog[open].dlg-howto'), 3000); await sleep(400);
-    await check('how to play: the Feature Hunt popup the first time the set-up screen opens (Pip and the steps)');
-    { const hwOk = D().querySelector('dialog[open].dlg-howto [data-dlg="ok"]'); if (hwOk) hwOk.click(); await sleep(300); }
+    /* the How to play popup: Pip shows the three demos in ONE popup, the first time Play is opened (still, so every screen can be checked) */
+    await boot('#/', { welcome: true }); FD.store.resetAll(); FD.store.setOnboarded(); FD.store.setChangelogSeen(FD.changelog.token()); FD.store.setSetting('motion', 'reduce'); FD.store.saveNow();
+    await boot('#/hunt', { welcome: true }); await injectAxe(); await waitFor(() => !!D().querySelector('dialog[open].dlg-demo'), 3000); await sleep(600);
+    await check('how to play: the one popup the first time Play is opened (Pip, the three tabs and the Feature Hunt example)');
+    for (const [tab, nm] of [['match', 'Scenario Match'], ['prompts', 'Prompt Pick']]) { const tb = D().querySelector('dialog[open].dlg-demo [data-demo-tab="' + tab + '"]'); if (tb) { tb.click(); await sleep(500); await check('how to play: the popup on the ' + nm + ' tab'); } }
+    await closeDialogs();
+    FD.store.setSetting('motion', 'system');
     /* Brush Up and Prompt Pick */
     await boot('#/', { today: TODAY }); FD.store.resetAll(); FD.store.setOnboarded(); await injectAxe();
     const axeFeats = FD.lib.features;
@@ -10424,16 +10430,16 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       const keep = JSON.stringify(FD.store.profile());
       const P = FD.store.profile(); P.assessment = null; P.assessHistory = []; delete P.active.assess;
       await go('#/knowledge', 500); await check('mobile: Knowledge Check-in, the intro');
-      q('#kt-go').click(); await sleep(300); await check('mobile: Knowledge Check-in, which Copilot experiences you have used');
-      kx.pick(['chat', 'comms', 'docs']); await sleep(120); await kx.next(); await check('mobile: Knowledge Check-in, what can you use at work (every box ticked ahead)');
-      await kx.next(); await sleep(50); await check('mobile: Knowledge Check-in, what you want most from Copilot');
+      q('#kt-go').click(); await sleep(300); await check('mobile: Knowledge Check-in, can you access any of these features at work (the first question)');
+      kx.pick(['cowork', 'autopilot']); await sleep(120); await kx.next(); await check('mobile: Knowledge Check-in, which Copilot experiences you have used (only the ones you can use)');
+      kx.pick(['chat', 'comms', 'docs']); await sleep(120); await kx.next(); await sleep(50); await check('mobile: Knowledge Check-in, what you want most from Copilot');
       kx.pick(['time', 'meetings']); await sleep(100); await kx.next();
       kx.pick(FD.assess.best(kx.cur().id)); await sleep(120); await check('mobile: Knowledge Check-in, a scenario question with an answer chosen');
       await kx.next(); await kx.finish({});
       await check('mobile: Knowledge Check-in, the result');
       await go('#/packs', 500); await check('mobile: the packs made for you');
       await go('#/knowledge?start=1', 500); await check('mobile: Knowledge Check-in, a later check-in (earlier experiences grey and locked)');
-      q('#kt-look-on').click(); await sleep(150); await check('mobile: Knowledge Check-in, a later check-in with the look-again box open');
+      kx.pick(['researcher']); await sleep(150); await check('mobile: Knowledge Check-in, a later check-in with a new experience ticked');
       kx.restore(keep);
     }
     q('#pmenu-btn').click(); await sleep(250); await check('mobile: the profile menu'); q('#pm-profile').click(); await sleep(450); await check('mobile: your profile with the editor');
@@ -10477,46 +10483,6 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     q('.mtile').click(); await sleep(300); await check('mobile: a learning pathway open in the Feature Library');
     await go('#/profile', 500); await check('mobile: Stats (key numbers, calendar, road and the three game mode cards)');
     await go('#/play/' + target.id, 500); typeInto('cop'); await sleep(300); await check('mobile: a Feature Hunt while typing (the suggestions sit under the guess box and the hint card stays in view)');
-
-    /* dark mode: the same screens again with Appearance set to Dark. axe judges every colour (text, links, buttons, chips, the logo plate) against the dark surfaces. */
-    await boot('#/', { today: TODAY }); FD.store.resetAll(); FD.store.setOnboarded(); await injectAxe();
-    FD.store.setSetting('theme', 'dark');
-    {
-      const dkWrong = FD.lib.features.find((f) => f.id !== target.id && f.pathway !== target.pathway);
-      await go('#/', 500); await check('dark: Home');
-      FD.store.setSetting('contrast', true); await go('#/', 500); await check('dark: Home in High contrast mode'); FD.store.setSetting('contrast', false);
-      await go('#/daily', 500); await check('dark: the Daily Challenge, ready to start');
-      await startDaily(500); await check('dark: today\u2019s challenge in play');
-      await go('#/play/' + target.id, 500); await check('dark: a Feature Hunt, the first hint');
-      typeInto('cop'); await sleep(300); await check('dark: a Feature Hunt with suggestions open');
-      typeInto(dkWrong.name); submit(); await sleep(400); await check('dark: a Feature Hunt after a wrong guess');
-      typeInto(target.name); submit(); await sleep(1600); await check('dark: a Feature Hunt solved (the answer, the drop-down and the About button)');
-      await closeDialogs();
-      for (const r of ['#/hunt', '#/match', '#/prompts', '#/free', '#/packs', '#/library', '#/profile', '#/leaderboard', '#/about', '#/settings']) { await go(r, 500); await check('dark: ' + r); }
-      await go('#/', 400); FD.ui.changelog(); await sleep(400); await check('dark: the What\u2019s new pop-up'); await closeDialogs();
-      await go('#/library', 400); FD.bookDetail(target); await sleep(450); await check('dark: a Feature Library pop-up'); await closeDialogs();
-      await go('#/', 400); q('#pmenu-btn').click(); await sleep(250); await check('dark: the profile menu, open'); q('#pmenu-btn').click(); await sleep(100);
-      /* the demo, still */
-      FD.store.setSetting('motion', 'reduce');
-      await tx.start(); await check('dark: the demo, Home');
-      for (let i = 0; i < 3; i++) await tx.next();
-      await check('dark: the demo, the Feature Library stop');
-      await tx.stop(); FD.store.setSetting('motion', 'system');
-      /* a short check-in (someone who has not used Copilot yet has three questions) to its result */
-      await go('#/knowledge', 500); await check('dark: the Knowledge Check-in intro');
-      q('#kt-go').click(); await sleep(300); await check('dark: the Knowledge Check-in, the first question');
-      await kx.finish({ exp: ['none'], self: ['s1'], goals: ['time'] });
-      await check('dark: the Knowledge Check-in result');
-      await go('#/packs', 500); await check('dark: the packs made for you');
-      {
-        const dkPk = () => { const r = FD.store.getActive('prompt'); return FD.prompts.byId[r.ids[r.i]]; };
-        await go('#/prompts', 400); q('#pl-form').requestSubmit(); await sleep(500); await check('dark: a Prompt Pick ordering screen');
-        await rkSet(rkNear(dkPk())); await rkCheck(null, 600); await closeDialogs(); await check('dark: a Prompt Pick answer (the true order and the points for each place)');
-        q('#pl-next').click(); await sleep(350); await rkCheck(rkMiss(dkPk()), 600); await closeDialogs(); await check('dark: a Prompt Pick answer when the strongest was not first');
-        FD.store.clearActive('prompt'); await go('#/', 300);
-      }
-    }
-    FD.store.setSetting('theme', 'light');
 
     /* Microsoft sign-in (stood in for: the page behaves as if a Microsoft app were connected) */
     await boot('#/', { today: TODAY }); FD.store.resetAll(); FD.store.setOnboarded(); await injectAxe();

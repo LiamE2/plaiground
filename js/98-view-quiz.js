@@ -65,7 +65,7 @@
   const optionList = (kind, scn, order, action) => html`<ul class="pl-options" aria-label="${KIND[kind].optionsLabel}">${order.map((oi, pos) => html`<li class="pl-item" id="pl-item-${oi}">
         <button type="button" class="pl-opt${kind === 'match' ? ' pl-opt-feat' : ''}" data-action="${action}" data-oi="${oi}" aria-describedby="pl-fb-${oi}"><span class="pl-letter" aria-hidden="true">${LETTERS[pos]}</span>${optionBody(kind, scn, oi, pos)}</button>
         <div class="pl-fb" id="pl-fb-${oi}" hidden></div></li>`)}</ul>`;
-  /* open the explanation under one option. A weaker pick (or an option that was not picked) has its "About <feature>" link in the top right of the box. nextPoints (what the next try is worth) is no longer shown: the live region says it */
+  /* open the explanation under one option. Every explained option, the best fit too, has its "About <feature>" link in the top right of the box. nextPoints (what the next try is worth) is no longer shown: the live region says it */
   function reveal(root, kind, scn, oi, state, nextPoints) {
     const K = KIND[kind], opt = scn.options[oi], item = $('#pl-item-' + oi, root), fb = $('#pl-fb-' + oi, root);
     if (!item || !fb) return;
@@ -74,7 +74,7 @@
     const head = state === 'best' ? html`${FD.icon('check', { size: 18 })}${K.headBest}` : state === 'wrong' ? html`${FD.icon('x', { size: 18 })}Not quite` : html`${FD.icon('info', { size: 18 })}${K.headOther}`;
     const f = kind === 'match' ? FD.lib.byId[opt.feature] : null;
     fb.hidden = false;
-    fb.innerHTML = flat(html`<div class="pl-fb-top"><p class="pl-fb-h">${head}</p>${f && !opt.best ? html`<button class="pl-about" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}<span>About</span><span class="sr-only"> ${f.name}</span></button>` : ''}</div><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}`);
+    fb.innerHTML = flat(html`<div class="pl-fb-top"><p class="pl-fb-h">${head}</p>${f ? html`<button class="pl-about" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 16 })}<span>About</span><span class="sr-only"> ${f.name}</span></button>` : ''}</div><p class="pl-why">${opt.why}</p>${kind === 'prompt' ? ingStrip(opt.has) : ''}`);
   }
   /* what happened to Brush Up because of this answer: the one note every game mode uses (a Feature Hunt result, the Daily result, Scenario Match, Prompt Pick). "added" is a per-puzzle callout with only "Packs" as a link */
   const reviewNote = (out) => {

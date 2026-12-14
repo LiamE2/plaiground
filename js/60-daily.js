@@ -123,7 +123,7 @@
      If none of them can be read there is just no plan, and the random rotation covers every day. */
   async function load(o = {}) {
     let raw = window.FD_DAILY || null;
-    if (!raw) { try { const r = await fetch(o.json || 'data/daily.json', { cache: 'no-cache' }); if (r.ok) raw = await r.json(); } catch (e) { /* try the script mirror */ } }
+    if (!raw) { try { if (o.json) { const r = await fetch(o.json); if (r.ok) raw = await r.json(); } else raw = await FD.data.take('daily'); } catch (e) { /* try the script mirror */ } }
     if (!raw) { try { await loadScript(o.js || 'data/daily.js'); raw = window.FD_DAILY || null; } catch (e) { /* no plan */ } }
     return setSchedule(raw);
   }

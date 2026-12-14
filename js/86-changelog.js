@@ -48,8 +48,8 @@
   cl.load = async function load() {
     if (valid(window.FD_CHANGELOG)) { cl.data = window.FD_CHANGELOG; return cl.data; }
     try {
-      const r = await fetch('data/changelog.json', { cache: 'no-cache' });
-      if (r.ok) { const d = await r.json(); if (valid(d)) { cl.data = d; return d; } }
+      const d = await FD.data.take('changelog');
+      if (valid(d)) { cl.data = d; return d; }
     } catch (e) { /* fall back to the script mirror */ }
     try { await inject('data/changelog.js'); if (valid(window.FD_CHANGELOG)) cl.data = window.FD_CHANGELOG; } catch (e) { /* the popup is a bonus */ }
     return cl.data;

@@ -146,6 +146,8 @@ h1[tabindex="-1"]:focus, main:focus, .result-host:focus { outline: none; box-sha
 .bottom-nav { display: none; }
 
 /* ---------- footer ---------- */
+/* the footer stays out of sight until the game is ready (js/99-app.js adds is-ready), so it never shows under a page that is still filling in */
+html:not(.is-ready) .site-footer { visibility: hidden; }
 .site-footer { flex: none; margin-top: 3rem; background: var(--blue-10); border-radius: 48px 48px 0 0; padding: 2.5rem 0 2rem; }
 .footer-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem 3rem; align-items: start; }
 .footer-brand p { margin: .8rem 0 0; font: 700 1rem var(--font-head); color: var(--blue); }
@@ -203,7 +205,7 @@ h1[tabindex="-1"]:focus, main:focus, .result-host:focus { outline: none; box-sha
 [data-motion="reduce"] { scroll-behavior: auto !important; }
 [data-contrast="high"] { --line: var(--navy); --grey: #000; --ink-soft: #000; }
 [data-contrast="high"] body { color: #000; }
-/* plain text links get the dark blue underline; anything with its own colours (buttons, tiles, nav pills, the skip link) keeps them, which is why this has zero specificity */
+/* plain text links get the deep blue underline; anything with its own colours (buttons, tiles, nav pills, the skip link) keeps them, which is why this has zero specificity */
 :where([data-contrast="high"]) a { text-decoration: underline; color: #0A2F9E; }
 [data-contrast="high"] .card, [data-contrast="high"] .tool, [data-contrast="high"] .input, [data-contrast="high"] .select, [data-contrast="high"] .textarea { border-color: var(--navy); border-width: 3px; }
 [data-contrast="high"] .chip { border: 2px solid var(--navy); }

@@ -2,7 +2,7 @@
    PLAIGROUND - Prompt Pick's ordering screen and its answer (js/98-view-rank.js)
    Four draggable prompt cards between a "Strongest" and a "Weakest" label. After the check the SAME cards slide into the true order and the answer is added to them step by step:
    a headline with the points, a "You put this 3rd" mark in each card and a drop-down arrow under each card that opens its ingredients and why.
-   Loaded after review.css and before dark.css; the dark and high-contrast rules below carry their own html[data-theme="dark"] prefix so they win either way.
+   Loaded after review.css.
    Nothing here relies on colour alone: every state also carries a word and an icon. Movement (the slide, the lift, the fades) is switched off under reduced motion.
    ========================================================================== */
 
@@ -11,7 +11,7 @@
 .pk-end { margin: 0; display: flex; overflow: hidden; max-height: 3rem; transition: max-height .35s ease, opacity .3s ease, margin .35s ease; }
 .pk-end-top { margin-bottom: .5rem; }
 .pk-end-bottom { margin-top: .5rem; }
-.pk-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .8rem .2rem .55rem; border-radius: var(--r-pill); font: 800 .82rem/1.3 var(--font-head); letter-spacing: .01em; color: var(--on-fill, var(--navy)); }
+.pk-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .8rem .2rem .55rem; border-radius: var(--r-pill); font: 800 .82rem/1.3 var(--font-head); letter-spacing: .01em; color: var(--navy); }
 .pk-pill.is-top { background: var(--green); }
 .pk-pill.is-bottom { background: var(--orange); }
 
@@ -98,30 +98,8 @@
 @media (prefers-reduced-motion: reduce) { .pk-card, .pk-end, .pk-actions, .pk-head, .pk-after, .pk-panel, .pk-chev .ic, .pk-toggle, .pk-chev, .pk-foot-wrap, .pk-handle, .pk-moves { transition: none !important; } }
 [data-motion="reduce"] :is(.pk-card, .pk-end, .pk-actions, .pk-head, .pk-after, .pk-panel, .pk-chev .ic, .pk-toggle, .pk-chev, .pk-foot-wrap, .pk-handle, .pk-moves) { transition: none !important; }
 
-/* ---------- dark ---------- */
-html[data-theme="dark"] :is(.pk-card, .pk-mv, .pk-toggle) { background: var(--d-surface); }
-html[data-theme="dark"] :is(.pk-card, .pk-mv, .pk-toggle, .pk-mrow) { border-color: var(--ctl-line); }
-html[data-theme="dark"] .pk-card.is-drag { background: var(--d-pop); border-color: var(--blue-t); }
-html[data-theme="dark"] .pk-card:hover { border-color: var(--blue-t); }
-html[data-theme="dark"] .pk-list.is-answer .pk-card:hover { border-color: var(--ctl-line); }
-html[data-theme="dark"] :is(.pk-mv, .pk-toggle):hover { background: var(--d-pop); border-color: var(--blue-t); }
-html[data-theme="dark"] .pk-mv[aria-disabled="true"]:hover { background: var(--d-surface); border-color: var(--ctl-line); }
-html[data-theme="dark"] .pk-pos { background: var(--d-well); color: var(--blue-t); }
-html[data-theme="dark"] :is(.pk-mv, .pk-toggle) { color: var(--blue-t); }
-html[data-theme="dark"] .pk-handle { color: var(--navy-75); }
-html[data-theme="dark"] .pk-toggle { background: transparent; border-color: transparent; color: inherit; }
-html[data-theme="dark"] :is(.pk-toggle:hover, .pk-card:hover .pk-toggle[aria-expanded="true"]) { background: var(--d-well); }
-html[data-theme="dark"] .pk-chev { background: var(--d-surface); border-color: var(--ctl-line); color: var(--blue-t); }
-html[data-theme="dark"] .pk-toggle:hover .pk-chev { border-color: var(--blue-t); }
-html[data-theme="dark"] .pk-mark.is-exact { background: var(--d-well); box-shadow: inset 0 0 0 2px var(--green); }
-html[data-theme="dark"] .pk-mark.is-off { background: var(--d-well); box-shadow: inset 0 0 0 2px var(--orange); }
-html[data-theme="dark"] :is(.pk-card:focus-visible, .pk-mv:focus-visible, .pk-toggle:focus-visible) { outline-color: var(--blue-t); }
-html[data-theme="dark"] .ar-note.is-info .ic { color: var(--orange-t); }
-
 /* ---------- high contrast ---------- */
 [data-contrast="high"] :is(.pk-card, .pk-mv, .pk-toggle, .pk-mrow) { border-color: var(--navy); }
 [data-contrast="high"] .pk-handle { color: var(--navy); }
 [data-contrast="high"] .pk-pos { color: #0A2F9E; }
 [data-contrast="high"] .pk-mark { box-shadow: inset 0 0 0 2px var(--navy); }
-html[data-theme="dark"][data-contrast="high"] :is(.pk-card, .pk-mv, .pk-toggle, .pk-mrow) { border-color: #fff; }
-html[data-theme="dark"][data-contrast="high"] :is(.pk-mark.is-exact, .pk-mark.is-off, .pk-mark) { box-shadow: inset 0 0 0 2px #fff; }

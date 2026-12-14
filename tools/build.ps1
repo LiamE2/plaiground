@@ -513,13 +513,16 @@ if ($Single) {
   [void]$js.AppendLine("window.FD_DAILY = $dlMin;")
   [void]$js.AppendLine("window.FD_PROMPTS = $plMin;")
   [void]$js.AppendLine("window.FD_SCENARIOS = $scMin;")
-  foreach ($m in [regex]::Matches($page, '<script src="([^"]+)"></script>')) {
+  foreach ($m in [regex]::Matches($page, '<script defer src="([^"]+)"></script>')) {
     $code = Read-Text (Join-Path $root $m.Groups[1].Value)
 
     foreach ($l in $logos) { $code = $code.Replace($l, (DataUri (Join-Path $root $l) 'image/png')) }
     [void]$js.AppendLine($code.Replace('</script', '<\/script'))
   }
-  $page = [regex]::Replace($page, '\s*<script src="[^"]+"></script>', '')
+  $page = [regex]::Replace($page, '\s*<script defer src="[^"]+"></script>', '')
+  # the data is embedded, so the head's preload hints (and their comment) have nothing to fetch
+  $page = [regex]::Replace($page, '\s*<link rel="preload"[^>]*>', '')
+  $page = [regex]::Replace($page, '\s*<!-- the five data files[^>]*-->', '')
   $page = $page.Replace('</body>', "<script>`n$($js.ToString())</script>`n</body>")
 
   # keep the font licence and trademark notice with the embedded fonts

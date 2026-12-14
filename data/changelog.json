@@ -1,16 +1,15 @@
 {
-  "version": "1.8.19",
+  "version": "1.8.20",
   "date": "2026-12-14",
-  "intro": "A pathway bar that fills as you learn, a streak pause for leave, one How to play popup, monthly spotlights that start with a read-up and a tidier Knowledge Check-in, plus lots of phone fixes.",
+  "intro": "A quicker start, a steadier How to play popup, a pathway bar in your colour and no more dark mode.",
   "game": [
-    { "title": "A pathway bar that fills", "text": "The learning pathway in your Feature Library is now a proper progress bar. You reach a pathway when you start learning it, and the bar fills as you do the puzzles, with a bar after the last pathway too." },
-    { "title": "Pause your streak", "text": "Away on holiday or leave? Your profile has a Pause my streak button. Choose the dates, and a week of cooling off follows. You can cancel before it starts, stop it early or make it longer." },
-    { "title": "One How to play popup", "text": "The demos of Feature Hunt, Scenario Match and Prompt Pick now share one popup. It opens the first time you visit Play, and from every How to play button." },
-    { "title": "Monthly spotlights start with a read-up", "text": "Play now opens a page about the month\u2019s updates and new features first. The puzzles are only for new features and for questions that came from an update." },
-    { "title": "A tidier Knowledge Check-in", "text": "It asks what you can use first, so the experiences only list what you have. You can press Next with nothing ticked, and a clearer Outlook question and OneDrive question replace two that were open to doubt." },
-    { "title": "Feature Hunt results", "text": "Every Feature Hunt game, even one round, now ends with See my results, the same page you see after Scenario Match and Prompt Pick." },
-    { "title": "Easier on a phone", "text": "Pip\u2019s Hints are easier to spot, the demos fit the screen, the Library header and filters fit side by side, and Prompt Pick scrolls up to your points." }
-  ],"microsoft": [
+    { "title": "A quicker start", "text": "The game now asks for everything it needs at the same moment and shows Home first, so it opens faster." },
+    { "title": "A pathway bar in your colour", "text": "The learning pathway bar takes the colour of the pathway you are on, and the bar is all you need to see how far along you are." },
+    { "title": "A steadier How to play popup", "text": "The three game mode tabs stay at the top, and Play, Replay and the step buttons stay at the bottom. Only the demo screen scrolls." },
+    { "title": "Dark mode has gone", "text": "The game is light only now, so the Appearance setting and the Night Owl badge have gone too." },
+    { "title": "About on every Scenario Match answer", "text": "The best fit has an About link as well, so every answer looks the same once you have answered." },
+    { "title": "Pip tells you what has opened", "text": "When Free Play, the Feature Library or the Leaderboard unlock, Pip says so in a speech bubble on Home." },
+    { "title": "A page for wrong addresses", "text": "An address the game does not have now shows a short message with a Home button, and the web page has a 404 that links back to the game." }],"microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Federated connectors can write back", "feature": "copilot-connectors", "description": "Federated Copilot connectors can now create, update and delete content in third-party services from Copilot Chat, not just read it. Useful when a task ends with a change in another system.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -109,6 +108,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.19", "date": "2026-12-14", "notes": ["A pathway bar that fills, a streak pause, one How to play popup, monthly spotlights that start with a read-up, a tidier Knowledge Check-in, Feature Hunt results and phone fixes."] },
     { "version": "1.8.18", "date": "2026-12-10", "notes": ["One See Microsoft Updates link with a year and a month to choose, a simpler What\u2019s New, a still monthly spotlight and evenly sized pack rows."] },
     { "version": "1.8.17", "date": "2026-12-09", "notes": ["Admin Centres in the access question, no more Your work, and Wave 2, Wave 3 and Spring Release removed."] },
     { "version": "1.8.16", "date": "2026-12-09", "notes": ["A Fresh Face badge for changing your picture, a monthly spotlight that lifts when you point at it, and a tidier access question."] },
@@ -128,7 +128,7 @@
     { "version": "1.8.2", "date": "2026-12-07", "notes": ["Home is calmer: the letter tiles, Pip and his speech bubble hold still."] },
     { "version": "1.8.1", "date": "2026-12-07", "notes": ["The curved blue shape and the letter tiles came back on Home."] },
     { "version": "1.8.0", "date": "2026-12-07", "notes": ["Which best describes your work? Pip now asks the kind of work you do, and you can choose more than one.", "A progress bar, a timeline graph and pages in the Feature Library, a shorter Knowledge Check-in and a Review your answers panel after Scenario Match and Prompt Pick.", "A better demo, a tidier Home and Settings, and the game now uses the PLAIGROUND name for its saved game and backups."] },
-    { "version": "1.7.0", "date": "2026-12-06", "notes": ["Learning pathways replaced categories and difficulty, and your stats now live on Your profile.", "A rebuilt Knowledge Check-in, a Feature Library with your journey, and a ready step, locks and a demo for new players.", "Dark mode, harder badges and ranks, Brush Up in place of official packs, and a new name: PLAIGROUND."] },
+    { "version": "1.7.0", "date": "2026-12-06", "notes": ["Learning pathways replaced categories and difficulty, and your stats now live on Your profile.", "A rebuilt Knowledge Check-in, a Feature Library with your journey, and a ready step, locks and a demo for new players.", "Harder badges and ranks, Brush Up in place of official packs, and a new name: PLAIGROUND."] },
     { "version": "1.6.0", "date": "2026-11-18", "notes": ["A calmer Feature Hunt and a Speed Bonus that counts down, with a bigger Daily streak bonus.", "One round tracker in every game, tidier menus, and a clearer About page, Stats page and Leaderboard.", "A profile menu, your name and picture, picking more than one difficulty, a friendlier first hello and Take a demo.", "Test my knowledge, a livelier rank-up, and Prompt Lab became Prompt Pick."] },
     { "version": "1.5.1", "date": "2026-11-17", "notes": ["One word for difficulty everywhere, and updates that show up the moment you open the game."] },
     { "version": "1.5.0", "date": "2026-11-17", "notes": ["A clearer Feature Tracker with striped and solid bars, and a What makes a good prompt? guide in Prompt Pick.", "A tidier Play tab, and Home tiles that lead with the three game modes."] },

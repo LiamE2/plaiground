@@ -10,8 +10,7 @@
 <script>
 /* Drives the app into a known state for screenshots:  scenario.html?w=390&h=2000&do=win&hash=/daily  (add &today=2026-11-14 to pretend it is another day; the default is a Tuesday, and Monday 16 November for the Feature Hunt scenes do=mid|win|lose|nudge, because the Daily Challenge plan has a Scenario Match on that Tuesday).
    The locks (Play until the first Daily Challenge, the Feature Library and the Leaderboard until 5 puzzles) are open, as they are in the tests; &gates=on closes them (do=locked shows a new player with them closed)
-   and &welcome=1 lets Pip's popups open (the welcome, "How ... works": do=howto).
-   &theme=dark (or light, system) chooses the Appearance for any scene, so every screen can be shot in dark mode. */
+   and &welcome=1 lets Pip's popups open (the welcome, "How ... works":    do=howto). */
 (async () => {
  try {
   const p = new URLSearchParams(location.search);
@@ -331,7 +330,6 @@
     pr.history = [];
     if (p.get('meta')) Object.assign(FD.store.state.meta, JSON.parse(p.get('meta')));
     if (p.get('text')) FD.store.state.settings.textScale = Number(p.get('text')); /* the Text size choice: 1, 1.125, 1.25 ... */
-    if (p.get('theme')) FD.store.state.settings.theme = p.get('theme'); /* the Appearance: system, light or dark */
     if (p.get('assess')) { const xp0 = pr.xp, a0 = p.get('assess'); ktRecord(a0 === 'worst' ? 'worst' : 'best', '2026-11-03', /^[0-4]$/.test(a0) ? +a0 : 2); pr.xp = xp0; } /* &assess=best|worst|0..4: Sam has taken the Knowledge Check-in (stage 2 by default; the XP it gave is taken back, so the rank stays the same) */
     if (accessIds()) FD.access.set(accessIds(), 'scene');
     FD.store.saveNow();
@@ -368,7 +366,6 @@
   }
   /* &text=1.25 picks the Text size (1, 1.125, 1.25 ...); the seeded "Sam" scenario applies it before its fresh load */
   if (what !== 'sam' && p.get('text')) { FD.store.setSetting('textScale', Number(p.get('text'))); await sleep(400); }
-  if (what !== 'sam' && p.get('theme')) { FD.store.setSetting('theme', p.get('theme')); await sleep(400); }
   if (['welcome', 'monthly', 'changelog', 'msupdates', 'more'].includes(what)) { await sleep(300); D().getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* an endless one */ } }); await sleep(100); }
   if (what !== 'sam' && what !== 'kt') await setAccess();
   document.title = 'READY ' + what;

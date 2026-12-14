@@ -20,10 +20,15 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="PLAIGROUND">
+  <!-- the five data files are asked for straight away, side by side (js/20-data.js uses these very requests) -->
+  <link rel="preload" href="data/features.json" as="fetch" type="application/json" crossorigin>
+  <link rel="preload" href="data/scenarios.json" as="fetch" type="application/json" crossorigin>
+  <link rel="preload" href="data/prompts.json" as="fetch" type="application/json" crossorigin>
+  <link rel="preload" href="data/daily.json" as="fetch" type="application/json" crossorigin>
+  <link rel="preload" href="data/changelog.json" as="fetch" type="application/json" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <script src="js/boot-theme.js"></script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/views.css">
@@ -33,7 +38,6 @@
 <link rel="stylesheet" href="css/review.css">
   <link rel="stylesheet" href="css/rank.css">
   <link rel="stylesheet" href="css/access.css">
-  <link rel="stylesheet" href="css/dark.css">
 </head>
 <body>
   <a class="skip-link" href="#main" data-action="skip">Skip to main content</a>
@@ -46,46 +50,46 @@
   <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
   <noscript><div class="container"><p><strong>PLAIGROUND needs JavaScript.</strong> Please turn it on and refresh to play.</p></div></noscript>
 
-  <script src="js/00-core.js"></script>
-  <script src="js/05-config.js"></script>
-  <script src="js/10-icons.js"></script>
-  <script src="js/20-data.js"></script>
-  <script src="js/21-access.js"></script>
-  <script src="js/30-match.js"></script>
-  <script src="js/40-scoring.js"></script>
-  <script src="js/45-pathway.js"></script>
-  <script src="js/50-store.js"></script>
-  <script src="js/55-board.js"></script>
-  <script src="js/57-auth.js"></script>
-  <script src="js/60-daily.js"></script>
-  <script src="js/65-quiz.js"></script>
-  <script src="js/66-puzzles.js"></script>
-  <script src="js/67-assess-bank.js"></script>
-<script src="js/67-assess.js"></script>
-  <script src="js/70-game.js"></script>
-  <script src="js/85-fx.js"></script>
-  <script src="js/86-changelog.js"></script>
-  <script src="js/90-ui.js"></script>
-  <script src="js/90-rankup.js"></script>
-  <script src="js/90-howto.js"></script>
-  <script src="js/90-demo.js"></script>
-  <script src="js/90-tour.js"></script>
-  <script src="js/92-play.js"></script>
-  <script src="js/93-result.js"></script>
-  <script src="js/91-view-home.js"></script>
-  <script src="js/94-view-modes.js"></script>
-  <script src="js/94-view-rounds.js"></script>
-  <script src="js/95-view-book.js"></script>
-  <script src="js/96-view-stats.js"></script>
-  <script src="js/97-view-board.js"></script>
-  <script src="js/98-view-about.js"></script>
-  <script src="js/98-view-account.js"></script>
-  <script src="js/98-view-profile.js"></script>
-  <script src="js/98-view-settings.js"></script>
-  <script src="js/98-view-packs.js"></script>
-  <script src="js/98-view-assess.js"></script>
-  <script src="js/98-view-quiz.js"></script>
-  <script src="js/98-view-rank.js"></script>
-  <script src="js/99-app.js"></script>
+  <script defer src="js/00-core.js"></script>
+  <script defer src="js/05-config.js"></script>
+  <script defer src="js/10-icons.js"></script>
+  <script defer src="js/20-data.js"></script>
+  <script defer src="js/21-access.js"></script>
+  <script defer src="js/30-match.js"></script>
+  <script defer src="js/40-scoring.js"></script>
+  <script defer src="js/45-pathway.js"></script>
+  <script defer src="js/50-store.js"></script>
+  <script defer src="js/55-board.js"></script>
+  <script defer src="js/57-auth.js"></script>
+  <script defer src="js/60-daily.js"></script>
+  <script defer src="js/65-quiz.js"></script>
+  <script defer src="js/66-puzzles.js"></script>
+  <script defer src="js/67-assess-bank.js"></script>
+<script defer src="js/67-assess.js"></script>
+  <script defer src="js/70-game.js"></script>
+  <script defer src="js/85-fx.js"></script>
+  <script defer src="js/86-changelog.js"></script>
+  <script defer src="js/90-ui.js"></script>
+  <script defer src="js/90-rankup.js"></script>
+  <script defer src="js/90-howto.js"></script>
+  <script defer src="js/90-demo.js"></script>
+  <script defer src="js/90-tour.js"></script>
+  <script defer src="js/92-play.js"></script>
+  <script defer src="js/93-result.js"></script>
+  <script defer src="js/91-view-home.js"></script>
+  <script defer src="js/94-view-modes.js"></script>
+  <script defer src="js/94-view-rounds.js"></script>
+  <script defer src="js/95-view-book.js"></script>
+  <script defer src="js/96-view-stats.js"></script>
+  <script defer src="js/97-view-board.js"></script>
+  <script defer src="js/98-view-about.js"></script>
+  <script defer src="js/98-view-account.js"></script>
+  <script defer src="js/98-view-profile.js"></script>
+  <script defer src="js/98-view-settings.js"></script>
+  <script defer src="js/98-view-packs.js"></script>
+  <script defer src="js/98-view-assess.js"></script>
+  <script defer src="js/98-view-quiz.js"></script>
+  <script defer src="js/98-view-rank.js"></script>
+  <script defer src="js/99-app.js"></script>
 </body>
 </html>

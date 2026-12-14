@@ -19,8 +19,6 @@
             <div class="settings-col">
             ${FD.account.card()}
             <section class="card" aria-labelledby="s-comfort"><h2 id="s-comfort">Comfort &amp; accessibility</h2>
-              <fieldset class="field"><legend>Appearance</legend><div class="pill-radios">
-                ${radio('theme', 'system', 'Match my device', (s.theme || 'system') === 'system')}${radio('theme', 'light', 'Light', s.theme === 'light')}${radio('theme', 'dark', 'Dark', s.theme === 'dark')}</div></fieldset>
               <fieldset class="field"><legend>Motion &amp; animation</legend><div class="pill-radios">
                 ${radio('motion', 'system', 'Match my device', s.motion === 'system')}${radio('motion', 'reduce', 'Reduce motion', s.motion === 'reduce')}${radio('motion', 'full', 'Full motion', s.motion === 'full')}</div></fieldset>
               <fieldset class="field"><legend>Text size</legend><div class="pill-radios">
@@ -56,7 +54,6 @@
       };
       function bind() {
         $$('[data-setting]', main).forEach((el) => el.addEventListener('change', () => { FD.store.setSetting(el.dataset.setting, el.checked); if (el.dataset.setting === 'sound' && el.checked) FD.fx.play('hint'); }));
-        $$('input[name="theme"]', main).forEach((el) => el.addEventListener('change', () => { FD.store.setSetting('theme', el.value); if (el.value === 'dark') ui.celebrate({ newBadges: FD.store.bump('darkMode') }); }));
         $$('input[name="motion"]', main).forEach((el) => el.addEventListener('change', () => FD.store.setSetting('motion', el.value)));
         $$('input[name="textScale"]', main).forEach((el) => el.addEventListener('change', () => FD.store.setSetting('textScale', +el.value)));
         $('#import-file', main).addEventListener('change', (e) => {

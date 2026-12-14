@@ -158,7 +158,7 @@
     q.load = async function (o = {}) {
       const g = prompt ? 'FD_PROMPTS' : 'FD_SCENARIOS', base = prompt ? 'data/prompts' : 'data/scenarios';
       let raw = window[g] || null;
-      if (!raw) { try { const r = await fetch(o.json || base + '.json', { cache: 'no-cache' }); if (r.ok) raw = await r.json(); } catch (e) { /* try the script mirror */ } }
+      if (!raw) { try { if (o.json) { const r = await fetch(o.json); if (r.ok) raw = await r.json(); } else raw = await FD.data.take(prompt ? 'prompts' : 'scenarios'); } catch (e) { /* try the script mirror */ } }
       if (!raw) { try { await inject(o.js || base + '.js'); raw = window[g] || null; } catch (e) { /* no scenarios */ } }
       return q.setData(raw);
     };

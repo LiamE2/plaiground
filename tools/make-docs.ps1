@@ -65,7 +65,6 @@ $jobs = @(
   @{ n = 'modes';                  q = 'do=sam&hash=/';                                        w = 1264; h = 1600; rect = '.mode-grid'; pad = 4; padB = 0 },
   @{ n = 'pip-news';               q = 'do=pipnote&kind=news';                                 w = 1136; h = 704;  crop = '0,0,1136,620' },
   @{ n = 'pip-checkin';            q = 'do=pipnote&kind=checkin';                              w = 1136; h = 704;  crop = '0,0,1136,620' },
-  @{ n = 'home-dark';              q = 'do=sam&theme=dark&hash=/';                             w = 1136; h = 1020; crop = '0,0,1136,990' },
   # the Daily Challenge, the locks, game setup screens, Packs
   @{ n = 'daily-ready';            q = 'do=ready';                                             w = 1136; h = 900;  fit = 36 },
   @{ n = 'locked-nav';             q = 'do=locked';                                            w = 1136; h = 704;  crop = '264,0,872,74' },

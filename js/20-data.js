@@ -111,17 +111,22 @@
       document.head.appendChild(s);
     });
   }
+  /* The five data files are all asked for at the same moment (the page head preloads them too), as soon as this script runs, so the game never waits for one after another.
+     take(name) hands over what was asked for (the parsed JSON, or null when it cannot be read: a folder opened straight from disk then falls back to the script mirror, data/<name>.js);
+     it can be taken once, and asking again fetches the file anew. The browser's own cache rules decide what is sent, so the preload from the page head is used as it is. */
+  const FILES = { features: 'FD_DATA', scenarios: 'FD_SCENARIOS', prompts: 'FD_PROMPTS', daily: 'FD_DAILY', changelog: 'FD_CHANGELOG' };
+  const asked = {};
+  const ask = (name) => (asked[name] = window[FILES[name]] ? Promise.resolve(window[FILES[name]]) : fetch('data/' + name + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  const take = (name) => { const p = asked[name] || ask(name); delete asked[name]; return p; };
+  Object.keys(FILES).forEach(ask);
+
   async function load() {
     if (window.FD_DATA) return window.FD_DATA;
-    try {
-      const r = await fetch('data/features.json', { cache: 'no-cache' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) {
-      await injectScript('data/features.js');
-      if (window.FD_DATA) return window.FD_DATA;
-      throw e;
-    }
+    const raw = await take('features');
+    if (raw) return raw;
+    await injectScript('data/features.js');
+    if (window.FD_DATA) return window.FD_DATA;
+    throw new Error('Could not load data/features.json');
   }
 
   /* ---------- query helpers ---------- */
@@ -151,5 +156,5 @@
     return lib.features.filter((f) => f.introduced === key);
   };
 
-  FD.data = { load, build, normFeature, pool, cleanPathways, themeFeatures, pathMeta, pathColor, BRAND_KEYS };
+  FD.data = { load, take, build, normFeature, pool, cleanPathways, themeFeatures, pathMeta, pathColor, BRAND_KEYS };
 })();

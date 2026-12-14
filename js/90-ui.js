@@ -351,9 +351,11 @@
       const m = r.re.exec(path);
       if (m) { route = r; r.keys.forEach((k, i) => { params[k] = m[i + 1] ? decodeURIComponent(m[i + 1]) : undefined; }); break; }
     }
-    if (!route) { route = routes[0]; params = {}; }
+    if (!route) { route = { view: FD.views.notFound || routes[0].view, keys: [] }; params = {}; } /* an address the game does not have: a short note and a way home */
     /* when this copy of the game asks everyone to sign in, nobody sees a screen until they have */
     if (FD.auth && FD.auth.gated() && FD.views.gate) { route = { view: FD.views.gate, keys: [] }; params = {}; }
+    /* only Home is drawn before the questions, the Daily plan and What's New are in (js/99-app.js); every other screen waits for them, with the warming-up note still on screen */
+    if (FD.boot && !FD.boot.ready && route !== routes[0] && route.view !== FD.views.notFound) { await FD.boot.whenReady; if (my !== token) return; }
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
     const main = $('#main');
     main.className = 'main';
@@ -394,6 +396,7 @@
   /* a closed area (Play, the Feature Library, the Leaderboard) wears a small lock wherever it is linked from the bar */
   ui.refreshLocks = () => {
     if (!FD.gates) return;
+    FD.gates.watch();
     $$('[data-nav]').forEach((a) => {
       const n = NAV[+a.dataset.nav], lock = n && n.area ? FD.gates.lock(n.area) : null, old = a.querySelector('.lock-ic');
       a.classList.toggle('is-locked', !!lock);
@@ -615,6 +618,8 @@
     if (/[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return null;
     const only = ui.pipNews();
     if (only !== null) return { kind: 'news', only, text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' };
+    const opened = FD.gates ? FD.gates.opened() : [];
+    if (opened.length) { const text = FD.gates.openedText(opened); return { kind: 'unlock', areas: opened, text, label: 'Pip says: ' + text + ' Click to dismiss' }; }
     if (FD.assessUI && !FD.pathway.taken()) return { kind: 'checkin', text: 'Find your learning pathway! Click me.', label: 'Pip would like you to take your first Knowledge Check-in. Open it' };
     if (FD.assessUI && FD.store.checkinDue()) return { kind: 'checkin', text: 'Monthly Knowledge Check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
     return null;
@@ -638,6 +643,7 @@
     const n = ui.pipNote();
     if (n && n.kind === 'news') { ui.changelog(n.only ? { only: n.only } : {}); return; }
     if (n && n.kind === 'checkin') { FD.assessUI.monthly(); return; }
+    if (n && n.kind === 'unlock') { FD.gates.told(n.areas); ui.pipRefresh(); return; } /* only a speech bubble: clicking Pip clears it (and Pip's next note, if any, takes its place) */
     /* saying hello to Pip again earns a badge (announced once the popup is closed, so the toast isn't hidden behind it) */
     ui.welcome({ afterClose: () => ui.celebrate({ newBadges: FD.store.bump('pipHellos') }) });
   };

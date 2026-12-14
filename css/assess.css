@@ -1,4 +1,4 @@
-/* PLAIGROUND - assess styles (light and dark; dark rules are scoped to html[data-theme="dark"]) */
+/* PLAIGROUND - assess styles (the Knowledge Check-in) */
 
 /* the Copilot experiences question: one short list, and the choice that stands for none of them set a little apart from the rest */
 .kt-opts .kt-opt.is-none { margin-top: .4rem; border-style: dashed; }
@@ -11,7 +11,7 @@
 .lp-step.is-it { position: relative; grid-column: 7; }
 .lp-step.is-it::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--sep) / -2 - .6rem - 1px); width: 2px; border-radius: 2px; background: var(--navy-50); }
 .lp-step.is-it .lp-state { color: var(--navy); }
-.lp-step.is-it.is-l1 .lp-dot { border-style: dashed; background: var(--d-well, #fff); }
+.lp-step.is-it.is-l1 .lp-dot { border-style: dashed; background: #fff; }
 .lp-step.is-it.is-l3 .lp-dot { background: var(--c); color: var(--c-ink); }
 @media (min-width: 641px) and (max-width: 940px) {
   .lp-steps.has-it { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1rem; }
@@ -32,9 +32,9 @@
 .kt-ar .ar-round.is-part { border-left-color: var(--yellow); }
 .kt-ar .ar-round.is-no { border-left-color: var(--orange); }
 .kt-ar .ar-round.is-unsure { border-left-color: var(--navy-50); }
-.kt-ar .ar-result.is-right { background: var(--green); color: var(--on-fill, var(--navy)); }
-.kt-ar .ar-result.is-part { background: var(--yellow); color: var(--on-fill, var(--navy)); }
-.kt-ar .ar-result.is-no { background: var(--orange); color: var(--on-fill, var(--navy)); }
+.kt-ar .ar-result.is-right { background: var(--green); color: var(--navy); }
+.kt-ar .ar-result.is-part { background: var(--yellow); color: var(--navy); }
+.kt-ar .ar-result.is-no { background: var(--orange); color: var(--navy); }
 .kt-ar .ar-result.is-unsure { background: var(--navy-10); color: var(--navy); }
 .kt-ar .ar-card.is-part { background: var(--yellow-10); border-color: var(--yellow); }
 .kt-ar .ar-card.is-part .ar-tag { background: var(--yellow); }
@@ -56,8 +56,6 @@
 .kt-opt.is-locked { opacity: 1; }
 .kt-opt.is-locked input { accent-color: var(--grey); }
 .kt-opt.is-locked .kt-tag-done { border-style: dashed; }
-html[data-theme="dark"] .kt-opt.is-locked, html[data-theme="dark"] .kt-opt.is-locked:hover { background: var(--d-well); border-color: var(--ctl-line); border-style: solid; box-shadow: none; }
-html[data-theme="dark"] .kt-opt.is-locked .kt-opt-line, html[data-theme="dark"] .kt-opt.is-locked .kt-opt-t strong, html[data-theme="dark"] .kt-opt.is-locked .kt-opt-t span { color: #AEB2D6; }
 
 /* the goals question shows at most 8 compact options, so the whole question (heading, hint, options and the button) fits a desktop screen without scrolling */
 .kt-opts.is-goals { gap: .4rem; }
