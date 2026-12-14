@@ -1,12 +1,11 @@
 {
-  "version": "1.8.24",
+  "version": "1.8.26",
   "date": "2026-12-14",
-  "intro": "Livelier pictures for the harder badges, new buttons on a spotlight\u2019s View page and a clearer Monthly spotlights tip.",
+  "intro": "No ring on the pictures, a small extra for the hardest ones, only pictures you could win, and badges from easiest to hardest.",
   "game": [
-    { "title": "Livelier pictures", "text": "The pictures that come with medium badges now shine and move, and the ones for the hardest badges go further, like a golden Crown with twinkling jewels. Easier badges keep a simple icon." },
-    { "title": "A Spanner for Maker Mode", "text": "The Medal picture is now a Spanner, so it is clearer it comes from the Maker Mode badge. Anyone using the Medal now has the Spanner." },
-    { "title": "Play, Play remaining and Back to Packs", "text": "The View page of a monthly spotlight you have started now ends with those three buttons, so you can start again or carry on from where you were." },
-    { "title": "A clearer Monthly spotlights tip", "text": "It now says every month shares its Microsoft updates, but only months with a new feature or scenario have puzzles. The line about more questions coming from a month\u2019s updates has gone." }],
+    { "title": "A small extra for the hardest pictures", "text": "The thin ring is gone. The pictures for the hardest badges now have one small touch instead: a Flame that flickers, a golden Crown and Star, a Light bulb that glows softly, a bubble in the Flask, a glint on the Puzzle piece and a blink from the Agent." },
+    { "title": "Only pictures you could win", "text": "Choose your picture no longer lists a picture you could not win, such as the Spanner if you cannot use Copilot Studio." },
+    { "title": "Badges from easiest to hardest", "text": "The badges on your profile, and the pictures that come with them, now run from the easiest to the hardest. Badges that are steps of the same thing, like the Daily streak ones, stay together." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -106,6 +105,8 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.25", "date": "2026-12-14", "notes": ["Simpler, still pictures for the badges, and Play all on a spotlight\u2019s View page."] },
+    { "version": "1.8.24", "date": "2026-12-14", "notes": ["Livelier pictures for the harder badges, new buttons on a spotlight\u2019s View page and a clearer Monthly spotlights tip."] },
     { "version": "1.8.23", "date": "2026-12-14", "notes": ["Every picture on show with how to unlock it, a simpler leaderboard and a slimmer Pause your streak card."] },
     { "version": "1.8.22", "date": "2026-12-14", "notes": ["Simpler Play, View and Replay buttons on the spotlights, a Play remaining or Play all question and a Home spotlight that matches."] },
     { "version": "1.8.21", "date": "2026-12-14", "notes": ["View Updates in Packs, a fuller View Pack screen, no future months and a calmer spotlight on Home."] },

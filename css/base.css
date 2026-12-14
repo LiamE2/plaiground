@@ -141,61 +141,23 @@ h1[tabindex="-1"]:focus, main:focus, .result-host:focus { outline: none; box-sha
 .avatar-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .avatar-pip { background: var(--navy-10); }
 .avatar-pip svg { display: block; }
-/* the livelier pictures (js/11-avatar-art.js): the medium and hardest badges give a small scene instead of a flat icon. A shine sweeps across it and each has a movement of its own, and the hardest also turn their rays, twinkle and glow.
-   Every movement stands still for Reduced motion, for Settings > Moving colours off, and while a picture is still locked. */
+/* the badge pictures (js/11-avatar-art.js) are plain flat symbols on a colour, sitting in the middle of the circle. The hardest badges (av-t2) have one small extra each: a flame that flickers a little, a bulb that glows softly,
+   a glint that comes and goes on the Star, Crown and Puzzle piece, a bubble in the Flask, and a blink and a soft light on the Agent. They stand still for Reduced motion, for Settings > Moving colours off and while a picture is still locked. */
 .avatar-preset svg { display: block; }
-.avatar-preset.av-t2, .avatar-preset.av-t3 { background: var(--navy); }
-.avatar-preset svg .av-sweep { animation: avsweep 5.5s ease-in-out infinite; }
-.avatar-preset:nth-child(3n) svg .av-sweep { animation-delay: -1.8s; }
-.avatar-preset:nth-child(3n+1) svg .av-sweep { animation-delay: -3.6s; }
-.avatar-preset svg .av-rays { transform-origin: 50px 50px; animation: avspin 26s linear infinite; }
-.avatar-preset svg .av-halo { transform-origin: 50px 50px; animation: avspin 9s linear infinite; }
-.avatar-preset svg .av-tw, .avatar-preset svg .av-glint, .avatar-preset svg .av-glow, .avatar-preset svg .av-gem, .avatar-preset svg .av-orb, .avatar-preset svg .av-eyes, .avatar-preset svg .av-zap, .avatar-preset svg .av-rip, .avatar-preset svg .av-day,
-.avatar-preset svg .av-ember, .avatar-preset svg .av-bub, .avatar-preset svg .av-breathe, .avatar-preset svg .av-coin { transform-box: fill-box; transform-origin: center; }
-.avatar-preset svg .av-tw { animation: avtw 2.8s ease-in-out infinite; }
-.avatar-preset svg .av-glint { animation: avpulse 2s ease-in-out infinite; }
-.avatar-preset svg .av-glow { animation: avglow 3.2s ease-in-out infinite alternate; }
-.avatar-preset svg .av-gem { animation: avpulse 2.2s ease-in-out infinite alternate; }
-.avatar-preset svg .av-orb { animation: avpulse 1.3s ease-in-out infinite alternate; }
-.avatar-preset svg .av-eyes { animation: avblink 4.4s ease-in-out infinite; }
-.avatar-preset svg .av-float { animation: avfloat 3.6s ease-in-out infinite; transform-origin: 50px 50px; }
-.avatar-preset svg .av-zap { animation: avzap 2.2s ease-in-out infinite; }
-.avatar-preset svg .av-rip { animation: avrip 2.4s ease-out infinite; }
-.avatar-preset svg .av-dart { animation: avdart 3.2s ease-out infinite; }
-.avatar-preset svg .av-flag { transform-origin: 69.5px 19px; animation: avflag 1.5s ease-in-out infinite alternate; }
-.avatar-preset svg .av-day { animation: avday 3.6s ease-in-out infinite; }
-.avatar-preset svg .av-flick { transform-origin: 50px 93px; animation: avflick 1.4s ease-in-out infinite; }
-.avatar-preset svg .av-ember { animation: avember 2.6s ease-out infinite; }
-.avatar-preset svg .av-breathe { animation: avpulse 2.8s ease-in-out infinite alternate; }
-.avatar-preset svg .av-wrench { transform-origin: 50px 50px; animation: avturn 3.2s ease-in-out infinite; }
-.avatar-preset svg .av-coin { animation: avcoin 3.8s ease-in-out infinite; }
-.avatar-preset svg .av-beams { animation: avbeam 1.8s ease-in-out infinite alternate; }
-.avatar-preset svg .av-fil { animation: avbeam 1.2s ease-in-out infinite alternate; }
-.avatar-preset svg .av-wave { animation: avslide 2.6s linear infinite; }
-.avatar-preset svg .av-bub { animation: avbub 2.6s ease-in infinite; }
-@keyframes avsweep { 0% { transform: translateX(0); opacity: 0; } 6% { opacity: 1; } 36% { transform: translateX(190px); opacity: 1; } 40%, 100% { transform: translateX(190px); opacity: 0; } }
-@keyframes avspin { to { transform: rotate(360deg); } }
-@keyframes avtw { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
-@keyframes avpulse { from { transform: scale(1); } to { transform: scale(1.2); } }
-@keyframes avglow { from { transform: scale(.88); opacity: .18; } to { transform: scale(1.08); opacity: .55; } }
-@keyframes avblink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
-@keyframes avfloat { 0%, 100% { transform: translateY(1.5px) rotate(-2deg); } 50% { transform: translateY(-2.5px) rotate(2deg); } }
-@keyframes avzap { 0%, 30%, 100% { transform: scale(1); } 6% { transform: scale(1.14); } 12% { transform: scale(.95); } 18% { transform: scale(1.08); } }
-@keyframes avrip { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.2); opacity: 0; } }
-@keyframes avdart { 0% { transform: translate(16px, -16px); opacity: 0; } 12% { transform: translate(0, 0); opacity: 1; } 16% { transform: translate(-2px, 2px); } 22%, 88% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(0, 0); opacity: 0; } }
-@keyframes avflag { from { transform: skewY(-8deg) scaleX(1); } to { transform: skewY(8deg) scaleX(.93); } }
-@keyframes avday { 0%, 8% { transform: scale(.3); opacity: 0; } 18%, 86% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
-@keyframes avflick { 0%, 100% { transform: scale(1, 1) skewX(0); } 25% { transform: scale(.97, 1.06) skewX(2.5deg); } 50% { transform: scale(1.03, .97) skewX(-1.5deg); } 75% { transform: scale(.98, 1.05) skewX(-2.5deg); } }
-@keyframes avember { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-32px); opacity: 0; } }
-@keyframes avturn { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
-@keyframes avcoin { 0%, 45%, 100% { transform: scaleX(1); } 22% { transform: scaleX(.12); } }
-@keyframes avbeam { from { opacity: .35; } to { opacity: 1; } }
-@keyframes avslide { to { transform: translateX(-60px); } }
-@keyframes avbub { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-36px); opacity: 0; } }
+.avatar-preset.av-t2 svg .av-flick { transform-origin: 50px 73px; animation: avflick 2.4s ease-in-out infinite; }
+.avatar-preset.av-t2 svg .av-pulse { transform-box: fill-box; transform-origin: center; animation: avglow 3.2s ease-in-out infinite alternate; }
+.avatar-preset.av-t2 svg .av-glint { opacity: 0; transform-box: fill-box; transform-origin: center; animation: avglint 4.2s ease-in-out infinite; }
+.avatar-preset.av-t2 svg .av-bub { opacity: 0; transform-box: fill-box; transform-origin: center; animation: avbub 3.4s ease-in infinite; }
+.avatar-preset.av-t2 svg .av-blink { transform-box: fill-box; transform-origin: center; animation: avblink 5s ease-in-out infinite; }
+.avatar-preset.av-t2 svg .av-soft { animation: avsoft 2.2s ease-in-out infinite alternate; }
+@keyframes avflick { 0%, 100% { transform: scale(1, 1) skewX(0); } 30% { transform: scale(.98, 1.04) skewX(1.5deg); } 60% { transform: scale(1.01, .98) skewX(-1deg); } 80% { transform: scale(.99, 1.03) skewX(-1.5deg); } }
+@keyframes avglow { from { opacity: .35; transform: scale(.94); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes avglint { 0%, 60%, 100% { opacity: 0; transform: scale(.3); } 75% { opacity: .9; transform: scale(1); } 90% { opacity: 0; transform: scale(.5); } }
+@keyframes avbub { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translateY(-9px); } }
+@keyframes avblink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+@keyframes avsoft { from { opacity: .55; } to { opacity: 1; } }
 .pf-pic.is-locked .avatar-preset svg *, [data-shift="off"] .avatar-preset svg *, [data-motion="reduce"] .avatar-preset svg * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .avatar-preset svg * { animation: none !important; } }
-
-/* ---------- bottom nav (mobile) ---------- */
+@media (prefers-reduced-motion: reduce) { .avatar-preset svg * { animation: none !important; } }/* ---------- bottom nav (mobile) ---------- */
 .bottom-nav { display: none; }
 
 /* ---------- footer ---------- */

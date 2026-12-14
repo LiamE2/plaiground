@@ -166,7 +166,7 @@
       };
 
       /* the picture: a popup with your initials, your photo (once you have added one) and the ready-made avatars you have won (the Pip of every rank you have reached, and the icon for a
-         badge that carries one). The ones you have not won yet are all shown too, greyed out with a lock: hovering over one (or selecting it) says how to unlock it. Nothing is saved until Save picture. */
+         badge that carries one). The ones you have not won yet (and could win) are all shown too, greyed out with a lock: hovering over one (or selecting it) says how to unlock it. Nothing is saved until Save picture. */
       const pickPicture = () => {
         const start = FD.cleanPic(S.profile().avatar), draft = { pic: start };
         let photo = start && start.kind === 'photo' ? start.data : null;
@@ -186,7 +186,9 @@
         };
         const lockedPart = () => {
           const pr = S.profile(), won = FD.avatarUnlocked(pr), cur = FD.cleanPic(pr.avatar);
-          const list = FD.avatarPresets.filter((a) => !won.includes(a.id) && !(cur && cur.kind === 'preset' && cur.id === a.id));
+          /* only pictures this player could win are shown: one whose badge is not in their game (the Spanner, from Maker Mode, for a player who cannot use Copilot Studio) is left out */
+          const avail = new Set(FD.badges.all(FD.lib).map((b) => b.id));
+          const list = FD.avatarPresets.filter((a) => !won.includes(a.id) && !(cur && cur.kind === 'preset' && cur.id === a.id) && (a.rank != null || avail.has(a.badge)));
           if (!list.length) return '';
           return html`<h3 class="pf-pics-sub" id="pf-locked-h">Still to unlock</h3>
             <div class="pf-pics pf-pics-locked" id="pf-locked" role="group" aria-labelledby="pf-locked-h">${list.map((a, i) => { const tip = lockText(a), said = `${a.label} is locked. ${tip}`; return html`<button class="pf-pic is-locked" type="button" aria-disabled="true" tabindex="${i ? -1 : 0}" title="${said}" aria-label="${said}"><span class="pf-pic-face">${FD.avatar(pr.name, pr.color, 64, '', { kind: 'preset', id: a.id })}</span><span class="pf-lock" aria-hidden="true">${FD.icon('lock', { size: 14 })}</span></button>`; })}</div>

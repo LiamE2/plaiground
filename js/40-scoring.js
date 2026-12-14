@@ -199,7 +199,26 @@
         check: (p, ctx, l) => { const fs = byPathway(l, pw.id); return fs.length >= 2 && fs.every((f) => layers(p, f).mastered); }
       }));
   }
-  const all = (lib) => STATIC.filter((b) => { const pw = PATHWAY_BADGE[b.id]; return !pw || !lib.allPathways || !lib.allPathways.some((x) => x.id === pw) || lib.pathways.some((x) => x.id === pw) || earnedBadge(b.id); }).concat(masterBadges(lib));
+  /* the order the badges are shown in: from the easiest to the hardest, with the badges that are steps of the same thing kept together (the Check-in ones, the Round ones, the Scenario Match ones, the Prompt Pick ones,
+     the Feature Library ones, the Daily streak ones...). A group sits where its badges are about as hard as the ones around it, and the easiest step of it comes first. The Pathway Masters ('masters') come as one group, before
+     Copilot Champion and Feature Master. */
+  const ORDER = [
+    'first-spark', 'fresh-face',
+    'check-in', 'check-in-up', 'check-in-3',
+    'pip-friend', 'one-hint', 'weekend-play', 'comeback', 'prompt-pilot', 'doc-diver', 'quick-draw', 'mode-explorer',
+    'second-look', 'review-10',
+    'rounds-5', 'rounds-games', 'rounds-10',
+    'match-first', 'match-10', 'match-50', 'match-pro',
+    'prompt-first', 'prompt-crafter', 'prompt-50', 'prompt-pro', 'prompt-ten',
+    'collector-10', 'collector-25', 'collector-50',
+    'daily-perfect-week',
+    'spotlight', 'pack-leader',
+    'daily-3', 'daily-7', 'daily-30', 'daily-10',
+    'level-climber', 'expert-10', 'perfect-score', 'triple-threat', 'toolkit-10',
+    'masters', 'champion', 'feature-master'
+  ];
+  const slotOf = (b) => { const i = ORDER.indexOf(b.master ? 'masters' : b.id); return i < 0 ? ORDER.length : i; };
+  const all = (lib) => STATIC.filter((b) => { const pw = PATHWAY_BADGE[b.id]; return !pw || !lib.allPathways || !lib.allPathways.some((x) => x.id === pw) || lib.pathways.some((x) => x.id === pw) || earnedBadge(b.id); }).concat(masterBadges(lib)).sort((a, b) => slotOf(a) - slotOf(b));
 
   /* award anything newly earned; returns the badge definitions that were just unlocked */
   function evaluate(p, ctx, lib) {
@@ -265,5 +284,5 @@
   }
 
   FD.scoring = { base, speed, speedWindowMs, speedApplies, compute, computeQuiz, streakXpPct, rank, known, collected, bookState, solvedIn, solvedCount, summary, needsLook, lookList, lookItems, modesTried, layers, masteredCount, tripleCount, totals, totalScore };
-  FD.badges = { all, evaluate, masterStatus, progress };
+  FD.badges = { all, evaluate, masterStatus, progress, order: ORDER };
 })();
