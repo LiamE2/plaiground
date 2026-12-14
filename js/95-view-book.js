@@ -52,36 +52,35 @@
   const when = (t) => { try { return new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const whenShort = (t, withYear) => { try { return new Date(t).toLocaleDateString('en-AU', withYear ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   /* The journey is a real progress bar through the stages: reaching a stage (the Knowledge Check-in placed the player on it) means starting its content, and the bar then fills across that stage as its puzzles are done (30% of the way
-     to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage has one too, running to a finish mark. The optional Governance & Security pathway (switched on by the player's access to the Admin Centres) is not on it: it sits to the
-     right, past a gap and a vertical line, with a bar of its own that fills with how they did on its questions in the last Knowledge Check-in. */
+     to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage has one too, which simply ends. A stage keeps its own icon once it is passed (there are no ticks), and hovering, focusing or tapping a stage
+     says what that learning pathway is about. A player who cannot use the last pathways (Copilot Studio, say) is at the end of the last one they can use, not stuck at the start of it (FD.pathway.slot). The optional Governance & Security pathway
+     (switched on by the player's access to the Admin Centres) is not on it: it sits to the right, past a gap and a vertical line, with a bar of its own where its icon sits at the player's place on it, from how they did on its questions in the last Knowledge Check-in. */
   function journeyHtml() {
-    const p = FD.store.profile(), stages = FD.lib.stages, taken = FD.pathway.taken(), cur = FD.pathway.stage(), a = p.assessment, now = FD.pathway.meta();
-    const n = stages.length, pct = taken ? FD.pathway.progress() : 0, pctText = Math.round(pct * 100), fill = taken && n ? ((cur + pct) / n) * 100 : 0, all = taken && n > 0 && cur >= n - 1 && pct >= 1;
+    const p = FD.store.profile(), stages = FD.lib.stages, taken = FD.pathway.taken(), cur = FD.pathway.stage(), now = FD.pathway.meta();
+    const n = stages.length, pct = taken ? FD.pathway.progress() : 0, pctText = Math.round(pct * 100), fill = taken && n ? ((cur + pct) / n) * 100 : 0;
     const steps = stages.map((pw, i) => {
-      const state = !taken ? 'todo' : i < cur ? 'passed' : i === cur ? 'now' : 'todo';
-      return html`<li class="jr-step is-${state} c-${pw.color}"${FD.u.attrs({ 'aria-current': state === 'now' ? 'step' : '' })}>
+      const state = !taken ? 'todo' : i < cur ? 'passed' : i === cur ? 'now' : 'todo', tip = ui.pathBubble(pw);
+      return html`<li class="jr-step info-wrap is-${state} c-${pw.color}"${FD.u.attrs({ 'aria-current': state === 'now' ? 'step' : '' })}>
         ${state === 'now' ? html`<span class="jr-here" aria-hidden="true">You are here</span>` : ''}
-        <span class="jr-node" aria-hidden="true">${FD.icon(state === 'passed' ? 'check' : pw.icon, { size: 18 })}</span>
-        <span class="jr-name">${pw.name}</span>
-        <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? `You are here, ${pctText}% of the way through it.` : 'Still ahead.'}</span>
+        <button class="jr-tip" type="button" data-action="info-toggle" aria-describedby="${tip.id}"><span class="jr-node" aria-hidden="true">${FD.icon(pw.icon, { size: 18 })}</span><span class="jr-name">${pw.name}</span></button>
+        ${tip.pop}
+        <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? (pct >= 1 ? 'You are here, at the end of it.' : `You are here, ${pctText}% of the way through it.`) : 'Still ahead.'}</span>
       </li>`;
     });
-    /* the end of the bar: the last stage has a stretch of bar after it too, and it ends here */
-    steps.push(html`<li class="jr-step jr-end is-${all ? 'passed' : 'todo'} c-green">
-        <span class="jr-node" aria-hidden="true">${FD.icon(all ? 'check' : 'flag', { size: 18 })}</span>
-        <span class="jr-name">All pathways done</span>
-        <span class="sr-only">${all ? 'Finished.' : 'Still ahead.'}</span>
-      </li>`);
+    /* after the last stage there is only the end of its stretch of bar (an empty place the same size as a stage, which the bar runs to) */
+    steps.push(html`<li class="jr-tail" aria-hidden="true"></li>`);
     const hist = Array.isArray(p.assessHistory) ? p.assessHistory : [];
     const it = FD.lib.pathById.it, lvl = FD.pathway.itLevel(), lvlName = lvl ? FD.pathway.itLevels[lvl - 1] : 'Not checked yet';
-    /* Governance & Security looks like one more stage (a circle with its icon on a bar, the name underneath, and the pill above) but on a bar of its own, after a gap and a line: the bar fills with the level */
+    /* Governance & Security looks like one more stage on a bar of its own, after a gap and a line: its icon sits on the bar where the player is (a third of the way for each level), with the pill above it and the name under it */
+    const itTip = it && ui.pathBubble(it);
     const itBox = it && FD.pathway.itOn()
       ? html`<span class="jr-div" aria-hidden="true"></span>
-        <div class="jr-it c-${it.color} ${lvl ? 'is-on' : 'is-todo'}" role="group" aria-labelledby="jr-it-h">
-          <span class="jr-here${lvl ? '' : ' is-none'}" aria-hidden="true">${lvlName}</span>
-          <div class="jr-it-rail" role="progressbar" aria-labelledby="jr-it-h" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${lvl}" aria-valuetext="${lvlName}" style="--fill:${Math.round((lvl / 3) * 100)}"><span class="jr-it-fill"></span></div>
-          <span class="jr-node" aria-hidden="true">${FD.icon(it.icon, { size: 18 })}</span>
+        <div class="jr-it info-wrap c-${it.color} ${lvl ? 'is-on' : 'is-todo'}" role="group" aria-labelledby="jr-it-h" style="--fill:${Math.round((lvl / 3) * 100)}">
+          <span class="jr-here${lvl ? '' : ' is-none'}" aria-hidden="true">${lvl ? 'You are here' : lvlName}</span>
+          <div class="jr-it-rail" role="progressbar" aria-labelledby="jr-it-h" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${lvl}" aria-valuetext="${lvlName}"><span class="jr-it-fill"></span></div>
+          <button class="jr-tip jr-it-pin" type="button" data-action="info-toggle" aria-describedby="${itTip.id}" aria-label="${it.name}"><span class="jr-node" aria-hidden="true">${FD.icon(it.icon, { size: 18 })}</span></button>
           <span class="jr-name" id="jr-it-h">${it.name}</span>
+          ${itTip.pop}
         </div>`
       : '';
     return html`<section class="card journey" aria-labelledby="jr-h">
@@ -106,7 +105,9 @@
 
   /* the timeline: a line graph of where each Knowledge Check-in placed the player (the height is the stage). It is drawn at the width it is shown at, so its writing stays readable on a phone. */
   function timelineHtml(width) {
-    const stages = FD.lib.stages, last = stages.length - 1, hist = (FD.store.profile().assessHistory || []).slice(-24), n = hist.length;
+    const stages = FD.lib.stages, last = stages.length - 1;
+    /* each saved stage is read onto the pathways the player can use (FD.pathway.slot): one they cannot use is the next one they can, or the top of the graph when it was past the last */
+    const hist = (FD.store.profile().assessHistory || []).slice(-24).map((h) => ({ at: h.at, stage: FD.pathway.slot(h.stage).index })), n = hist.length;
     const W = Math.max(280, Math.round(width)), wide = W >= 600, G = wide ? 206 : 34, R = 20, T = 16, rowH = 40, B = 40, H = T + rowH * last + B + 8;
     const plotW = W - G - R, y = (s) => T + (last - s) * rowH + 6, x = (i) => (n === 1 ? G + plotW / 2 : G + 16 + ((plotW - 32) * i) / (n - 1));
     const years = new Set(hist.map((h) => new Date(h.at).getFullYear())), withYear = years.size > 1;

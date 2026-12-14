@@ -241,10 +241,10 @@
         const move = !prev ? 'Your first Knowledge Check-in' : cs > ps ? `Up from ${prev.name}` : 'Staying on this pathway';
         /* only the pathways they can use (FD.access): the one they are on always shows */
         const open = stages().map((pw, i) => ({ pw, i })).filter((x) => x.i === cs || !(FD.access && typeof FD.access.pathwayOk === 'function') || FD.access.pathwayOk(x.pw.id) !== false);
-        /* the stages: a tick on the ones passed, "You are here" on the current one, and words only for screen readers on the rest */
+        /* the stages: each keeps its own icon (the ones passed are filled in, with no tick), "You are here" is on the current one, and there are words only for screen readers on the rest */
         const steps = open.map(({ pw, i }) => {
           const state = i < cs ? 'done' : i === cs ? 'now' : 'todo';
-          return html`<li class="lp-step is-${state} c-${pw.color}"${attrs({ 'aria-current': state === 'now' ? 'step' : null })}><span class="lp-dot" aria-hidden="true">${FD.icon(state === 'done' ? 'check' : pw.icon, { size: 20 })}</span><span class="lp-name">${pw.name}</span>${state === 'now' ? html`<span class="lp-state">You are here</span>` : html` <span class="sr-only">${state === 'done' ? 'Passed.' : 'Still ahead.'}</span>`}</li>`;
+          return html`<li class="lp-step is-${state} c-${pw.color}"${attrs({ 'aria-current': state === 'now' ? 'step' : null })}><span class="lp-dot" aria-hidden="true">${FD.icon(pw.icon, { size: 20 })}</span><span class="lp-name">${pw.name}</span>${state === 'now' ? html`<span class="lp-state">You are here</span>` : html` <span class="sr-only">${state === 'done' ? 'Passed.' : 'Still ahead.'}</span>`}</li>`;
         });
         /* Governance & Security is not a stage: it is a sixth tile after the five, set apart by a line, with the level they showed where "You are here" goes */
         const itTile = itLv ? html`<li class="lp-step is-it is-l${itLv} c-${itPath.color}"><span class="lp-dot" aria-hidden="true">${FD.icon(itPath.icon, { size: 20 })}</span><span class="lp-name" aria-hidden="true">${itPath.name}</span><span class="lp-state" aria-hidden="true">${itWord}</span> <span class="sr-only">${itPath.name}: ${itWord}.</span></li>` : '';

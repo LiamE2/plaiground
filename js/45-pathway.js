@@ -6,19 +6,28 @@
   const FD = (window.FD = window.FD || {});
 
   const P = (FD.pathway = {});
-  const lastStage = () => Math.max(0, (FD.lib.stages || []).length - 1);
 
-  /* the stage reached (0 to 4); a player who has not done a Knowledge Check-in is at the start */
-  P.stage = () => {
-    const a = FD.store.profile().assessment, n = a ? Math.round(Number(a.stage)) : 0;
-    return Number.isFinite(n) ? Math.max(0, Math.min(lastStage(), n)) : 0;
+  /* A stage number is saved in the Knowledge Check-in (and in its timeline) counting from the FULL list of learning pathways (FD.lib.allStages). The player only sees the pathways they can use (FD.lib.stages, see js/21-access.js),
+     so a saved number is read onto those: { index, past }. A pathway they can use is itself. A pathway they cannot use (Copilot Studio, once they say they cannot use it) is read as the next one they can use, or, when it was the
+     last of them, as the END of the last one they can use: they were placed past it, so they have finished it (past: true). That keeps them on the bar, and on the timeline, instead of off the end of it. */
+  P.slot = (saved) => {
+    const open = FD.lib.stages || [], full = FD.lib.allStages && FD.lib.allStages.length ? FD.lib.allStages : open;
+    if (!open.length) return { index: 0, past: false };
+    const n = Math.round(Number(saved)), s = Number.isFinite(n) ? Math.max(0, Math.min(full.length - 1, n)) : 0, own = full[s] ? open.findIndex((x) => x.id === full[s].id) : -1;
+    if (own >= 0) return { index: own, past: false };
+    const next = open.findIndex((x) => full.indexOf(x) > s);
+    return next >= 0 ? { index: next, past: false } : { index: open.length - 1, past: true };
   };
+  const place = () => { const a = FD.store.profile().assessment; return P.slot(a ? a.stage : 0); };
+  /* the stage reached, as a position among the pathways the player can use (0 for the first); a player who has not done a Knowledge Check-in is at the start */
+  P.stage = () => place().index;
   P.taken = () => !!FD.store.profile().assessment;
   /* how far through the content of the stage the player is on (0 to 1): the share of that learning pathway's puzzles they have done, the same count the Feature Library shows for the pathway. Reaching a stage means starting
-     its content, and 1 means it is finished and the player is ready for the next stage (or, on the last stage, is done). */
+     its content, and 1 means it is finished and the player is ready for the next stage (or, on the last stage, is done). A player placed on a pathway they can no longer use is at the end of the last one they can use. */
   P.progress = () => {
-    const lib = FD.lib, st = (lib.stages || [])[P.stage()];
+    const lib = FD.lib, pl = place(), st = (lib.stages || [])[pl.index];
     if (!st || !FD.badges) return 0;
+    if (pl.past) return 1;
     const row = FD.badges.masterStatus(FD.store.profile(), lib).rows.find((r) => r.pathway.id === st.id);
     return row && row.puzzleTotal ? Math.max(0, Math.min(1, row.done / row.puzzleTotal)) : 0;
   };

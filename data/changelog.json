@@ -1,11 +1,13 @@
 {
-  "version": "1.8.26",
-  "date": "2026-12-14",
-  "intro": "No ring on the pictures, a small extra for the hardest ones, only pictures you could win, and badges from easiest to hardest.",
+  "version": "1.8.27",
+  "date": "2026-12-15",
+  "intro": "A learning pathway bar with icons instead of ticks, a bubble for each pathway, a slower climb and a bar that follows what you can use.",
   "game": [
-    { "title": "A small extra for the hardest pictures", "text": "The thin ring is gone. The pictures for the hardest badges now have one small touch instead: a Flame that flickers, a golden Crown and Star, a Light bulb that glows softly, a bubble in the Flask, a glint on the Puzzle piece and a blink from the Agent." },
-    { "title": "Only pictures you could win", "text": "Choose your picture no longer lists a picture you could not win, such as the Spanner if you cannot use Copilot Studio." },
-    { "title": "Badges from easiest to hardest", "text": "The badges on your profile, and the pictures that come with them, now run from the easiest to the hardest. Badges that are steps of the same thing, like the Daily streak ones, stay together." }],
+    { "title": "Icons instead of ticks", "text": "A pathway you have passed keeps its own icon on the learning pathway bar and on your Knowledge Check-in result, instead of a tick. The bar simply ends after the last pathway, with no All pathways done mark." },
+    { "title": "What a pathway is about", "text": "Point at, focus on or tap a pathway on the bar to see a bubble that says what it is about." },
+    { "title": "A slower climb", "text": "A stage passed with a wrong answer in it keeps you on that pathway, and only a clean pass moves you on, so a few right answers no longer take you up a whole pathway." },
+    { "title": "Follows what you can use", "text": "If you stop being able to use a pathway, such as Copilot Studio, the bar now fills to the end of the last pathway you can use and your timeline sits on its top row, instead of leaving you stuck or off the graph." },
+    { "title": "Governance & Security shows where you are", "text": "Its icon now sits on its own bar at your place, with You are here above it, and the level name is gone." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -105,6 +107,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.26", "date": "2026-12-14", "notes": ["No ring on the pictures, a small extra for the hardest ones, only pictures you could win, and badges from easiest to hardest."] },
     { "version": "1.8.25", "date": "2026-12-14", "notes": ["Simpler, still pictures for the badges, and Play all on a spotlight\u2019s View page."] },
     { "version": "1.8.24", "date": "2026-12-14", "notes": ["Livelier pictures for the harder badges, new buttons on a spotlight\u2019s View page and a clearer Monthly spotlights tip."] },
     { "version": "1.8.23", "date": "2026-12-14", "notes": ["Every picture on show with how to unlock it, a simpler leaderboard and a slimmer Pause your streak card."] },

@@ -144,6 +144,8 @@
     const id = 'def-' + (++infoSeq);
     return html`<span class="info-wrap tip-wrap"><button class="tip-btn" type="button" data-action="info-toggle" aria-describedby="${id}" aria-label="${label}">${FD.icon('info', { size: 18 })}</button><span class="info-pop def-pop" id="${id}" role="tooltip"><strong>${title}</strong>${text}</span></span>`;
   };
+  /* the bubble of a learning pathway on the journey (js/95-view-book.js): its name and what it is about, from hovering, focusing or tapping the pathway. It is put inside the element that holds the pathway (which has the info-wrap class)  */
+  ui.pathBubble = (pw) => { const id = 'def-' + (++infoSeq); return { id, pop: html`<span class="info-pop def-pop" id="${id}" role="tooltip"><strong>${pw.name}</strong>${pw.blurb || ''}</span>` }; };
   ui.actions['info-toggle'] = (el) => {
     const w = el.closest('.info-wrap'), open = !w.classList.contains('is-open');
     $$('.info-wrap.is-open').forEach((x) => x.classList.remove('is-open'));
@@ -152,13 +154,13 @@
   };
   /* keep the bubble on screen, whatever side of the page the chip sits (clientWidth leaves out any scrollbar) */
   const placeInfo = (w) => {
-    const b = w.querySelector('.chip-def, .tip-btn'), p = w.querySelector('.info-pop');
+    const b = w.querySelector('.chip-def, .tip-btn, .jr-tip'), p = w.querySelector('.info-pop');
     if (!b || !p) return;
     const cw = document.documentElement.clientWidth;
-    const r = b.getBoundingClientRect(), pw = Math.round(Math.min(320, cw * 0.86));
+    const r = b.getBoundingClientRect(), wr = w.getBoundingClientRect(), pw = Math.round(Math.min(320, cw * 0.86));
     const left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, cw - pw - 8));
     p.style.width = pw + 'px';
-    p.style.setProperty('--pop-x', Math.round(left - r.left) + 'px');
+    p.style.setProperty('--pop-x', Math.round(left - wr.left) + 'px');
     p.style.setProperty('--arrow-x', Math.round(r.left + r.width / 2 - left) + 'px');
   };
   const infoOf = (e) => (e.target && e.target.closest ? e.target.closest('.info-wrap') : null);

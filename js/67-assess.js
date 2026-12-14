@@ -18,8 +18,8 @@
      the bank (the ones marked `hard`), and a few more about every pathway they chose to look back at.
    The experiences (or how they use Copilot) set a ceiling, the "cap": a group has a gate (the stage it is evidence of having done), a player can be placed one stage past the highest gate they
    have shown, and each way of using Copilot has a cap of its own (when it is the one asked, it is the cap). Correct answers can never lift a player above it. Whoever cannot move (the cap is where they already are)
-   is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with two or three questions about that stage and passed or failed, and the player is placed one stage past the highest stage
-   they pass, never past the cap. The first check-in starts a stage under the cap and moves up or down. A later one starts a stage under the player's own (the test of their own stage and the one below it) and moves up;
+   is asked no scenario about the stages. Everyone else is on a ladder: a stage is tested with two or three questions about that stage and passed or failed (a pass with a wrong answer in it is a narrow pass that keeps the player on that stage), and the player is placed one stage past the highest stage
+   they pass cleanly, never past the cap. The first check-in starts a stage under the cap and moves up or down. A later one starts a stage under the player's own (the test of their own stage and the one below it) and moves up;
    its cap is never under the stage after the player's own (so passing the questions of their own pathway places them on the next: they are ready to move on), and goes higher when they tick new experiences.
    THE STAGE NEVER GOES DOWN: the stage that is saved is the better of the earlier one and the result, and so is the Governance & Security level. What a question that was missed shows on a pathway that is below the
    stage (or the level that is kept) becomes a "Touch up" pack instead of a lower stage. Everything is worked out again from the list of answers, so a half-finished check-in can go Back and carry on, and the same
@@ -262,7 +262,7 @@
     /* a stage the player cannot be tested on (closed pathway, too few questions) is never where the questions start or end */
     const fix = (x) => (stOk(x) ? x : prevOk(x) >= S.floor ? prevOk(x) : nextOk(x) >= 0 && nextOk(x) <= top ? nextOk(x) : top);
     const lo = S.first ? S.floor : prevOk(S.floor) >= 0 ? prevOk(S.floor) : S.floor;
-    S.lad = { lo, top, cur: fix(S.selfStart != null ? clamp(S.selfStart, S.floor, top) : S.first ? clamp(top - 1, S.floor, top) : S.floor), tally: {}, res: {} };
+    S.lad = { lo, top, cur: fix(S.selfStart != null ? clamp(S.selfStart, S.floor, top) : S.first ? clamp(top - 1, S.floor, top) : S.floor), tally: {}, res: {}, narrow: {} };
   }
   /* the next pathway a player looking back asked about that still has questions to ask (`ladder.back` of each, after the ladder and the IT ones) */
   const backNext = (S) => S.back.find((p) => (S.backN[p] || 0) < cfg().ladder.back && bank().some((q) => q.st === stOfPath(p) && !S.asked.includes(q.id))) || null;
@@ -286,15 +286,18 @@
     if (!v && S.log.filter((x) => x.st !== 'it').length >= L.limit) v = avg >= L.settle ? 'pass' : 'fail';
     if (!v) return;
     lad.res[q.st] = v;
+    /* a pass with a wrong answer in it (it took the extra question to settle, and the average is under the pass mark) is a narrow pass: it keeps the player on this stage and nothing above it is tested */
+    if (v === 'pass' && avg < L.pass) { lad.narrow[q.st] = true; lad.cur = null; return; }
     if (v === 'pass') { const n = nextOk(q.st); lad.cur = n >= 0 && n <= lad.top && lad.res[n] == null ? n : null; }
     else { const p = prevOk(q.st); lad.cur = p >= 0 && p >= lad.lo && lad.res[p] == null ? p : null; }
   }
   const more = (S) => !!((S.lad && S.lad.cur != null) || (S.it && !S.it.done) || backNext(S));
-  /* the stage the answers place the player on: one past the highest stage passed, never under where they start nor over the cap (the stage that is saved is never under the earlier one either: see result) */
+  /* the stage the answers place the player on: one past the highest stage, or the stage itself when it was only a narrow pass (a wrong answer in it), never under where they start nor over the cap (the stage that is saved is never under the earlier one either: see result) */
   function placement(S) {
-    let passed = -1;
-    if (S.lad) Object.keys(S.lad.res).forEach((k) => { if (S.lad.res[k] === 'pass') passed = Math.max(passed, +k); });
-    return clamp(passed < 0 ? S.floor : nextOk(passed) >= 0 ? nextOk(passed) : lastOk(), S.floor, Math.min(S.cap, Math.max(S.floor, lastOk())));
+    let passed = -1, narrow = -1;
+    if (S.lad) Object.keys(S.lad.res).forEach((k) => { if (S.lad.res[k] !== 'pass') return; if (S.lad.narrow && S.lad.narrow[k]) narrow = Math.max(narrow, +k); else passed = Math.max(passed, +k); });
+    const past = passed < 0 ? S.floor : nextOk(passed) >= 0 ? nextOk(passed) : lastOk();
+    return clamp(Math.max(past, narrow), S.floor, Math.min(S.cap, Math.max(S.floor, lastOk())));
   }
 
   /* ---------- picking the next scenario ---------- */

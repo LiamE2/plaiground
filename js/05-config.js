@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.26',
+    version: '1.8.27',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -104,7 +104,7 @@
       maxGoals: 3,
       /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
       maxOffered: 8,
-      /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`).
+      /* a stage is tested with `min` to `max` questions: passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`). A stage passed on the strength of that extra question, with a wrong answer in it (under `pass`), is a narrow pass: it keeps the player on that stage, with nothing above it tested, instead of putting them one stage past it. Only a clean pass moves a player on, so a few right answers do not take them up a whole learning pathway.
          `limit` is the most scenarios in a check-in, and `it` the most about the IT, admin and security pathway (asked only of someone who can use the Admin Centres). `back` is how many questions a pathway chosen
          to look back at gets (asked after the rest, never changes the stage) */
       ladder: { min: 2, max: 3, pass: 0.75, fail: 0.3, settle: 0.6, limit: 12, it: 3, back: 2 },
