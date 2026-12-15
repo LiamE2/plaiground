@@ -415,7 +415,7 @@
 .sp-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin: 0 0 .2rem; font-size: 1.1rem; }
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
 /* Brush Up has nothing under its text (no progress bar), so it keeps no spare space below it, and the text sits in the middle of the row, level with the icon and the button */
-.rv-row .sp-body > :last-child { margin-bottom: 0; }
+.sp-row .sp-body > :last-child, .rv-row .sp-body > :last-child { margin-bottom: 0; }
 .sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 16.5rem; max-width: 16.5rem; }   /* the same width in every row: it holds one button or two (Play, View, Replay), which are all the same size, so every bar and line of text beside it ends in the same place */
 .sp-row .btn-dark, .rv-row .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
 .sp-actions .btn { min-width: 7.5rem; justify-content: center; }   /* Play, View and Replay are the same size in every row */

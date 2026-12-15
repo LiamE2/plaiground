@@ -154,6 +154,8 @@ legend, .label, .field > label { display: block; padding: 0; font: 700 .9rem/1.3
 .bar.bar-coach > span { background: linear-gradient(90deg, var(--blue-75), var(--purple), var(--blue-50), var(--purple-75), var(--blue-75)) 0 0 / 200% 100%; animation: barshift 12s linear infinite; }
 .bar.bar-champion > span { background: linear-gradient(90deg, #165AF1, #9C3DB3, #FA146E, #E7662E, #F3B029, #21C795, #165AF1) 0 0 / 200% 100%; animation: barshift 12s linear infinite; }
 @keyframes barshift { to { background-position: 200% 0; } }
+/* the learning pathway bar once the pathway is complete: the same slowly shifting rainbow as a Copilot Champion's XP bar, on the filled bar and on the end bubble */
+.jr-track.is-ended::after, .jr-tail.is-ended .jr-node { background: linear-gradient(90deg, #165AF1, #9C3DB3, #FA146E, #E7662E, #F3B029, #21C795, #165AF1) 0 0 / 200% 100%; animation: barshift 12s linear infinite; }
 /* the two-fill bar of the Feature Tracker (ui.nbar): grey for every feature, diagonal stripes in the colour (with an outline) for the collected ones, and a solid fill for the
    mastered ones, over the start of the striped one. The stripes are anchored to the left of the bar, so they stay put as the fill grows. */
 .nbar { position: relative; display: block; height: 14px; border-radius: var(--r-pill); background: var(--navy-10); overflow: hidden; }
@@ -269,7 +271,7 @@ dialog.dlg-wide { max-width: min(94vw, 900px); }
 @keyframes ringspin { to { transform: rotate(360deg); } }
 @keyframes ringglow { from { opacity: .3; } to { opacity: .65; } }
 /* Settings > Moving colours: off keeps every colour that shifts or turns still (Pip, the rank border and its glow, the road to Copilot Champion and the XP bar). Reduced motion does the same. */
-[data-shift="off"] .pg-stop, [data-shift="off"] .rank-ring::before, [data-shift="off"] .rank-ring::after, [data-shift="off"] .bar.bar-coach > span, [data-shift="off"] .bar.bar-champion > span, [data-shift="off"] .ladder li[data-rank="coach"], [data-shift="off"] .ladder li[data-rank="champion"], [data-motion="reduce"] .pg-stop { animation: none !important; }
+[data-shift="off"] .pg-stop, [data-shift="off"] .rank-ring::before, [data-shift="off"] .rank-ring::after, [data-shift="off"] .bar.bar-coach > span, [data-shift="off"] .bar.bar-champion > span, [data-shift="off"] .jr-track.is-ended::after, [data-shift="off"] .jr-tail.is-ended .jr-node, [data-shift="off"] .ladder li[data-rank="coach"], [data-shift="off"] .ladder li[data-rank="champion"], [data-motion="reduce"] .pg-stop { animation: none !important; }
 
 /* ---------- info bubbles: the explainers on the "Same category" / "Same level" chips of a guess ---------- */
 .info-wrap { position: relative; display: inline-flex; }

@@ -25,16 +25,20 @@
   /* how far through the content of the stage the player is on (0 to 1). It starts where the Knowledge Check-in left them and grows with the puzzles they do: most of it comes from the questions of that pathway they have answered well in the Knowledge Check-in (how many different ones, out of `ladder.fill`, across every check-in, so a few right answers do not fill a pathway and a player who sits the check-in again is asked new ones), and a quarter from the share of that learning pathway's puzzles they have
      done, the same count the Feature Library shows for the pathway. Reaching a stage means starting its content, and 1 means it is finished and the player is ready for the next stage (or, on the last stage, is done). A player placed on a
      pathway they can no longer use is at the end of the last one they can use. */
-  P.progress = () => {
-    const lib = FD.lib, pl = place(), st = (lib.stages || [])[pl.index];
+  P.progressOf = (a) => {
+    const lib = FD.lib, pl = P.slot(a ? a.stage : 0), st = (lib.stages || [])[pl.index];
     if (!st || !FD.badges) return 0;
     if (pl.past) return 1;
-    const a = FD.store.profile().assessment, full = (lib.allStages && lib.allStages.length ? lib.allStages : lib.stages).indexOf(st);
+    const full = (lib.allStages && lib.allStages.length ? lib.allStages : lib.stages).indexOf(st);
     const credit = a && FD.assess && FD.assess.answeredWell ? FD.assess.answeredWell(full, a) : 0;
     const row = FD.badges.masterStatus(FD.store.profile(), lib).rows.find((r) => r.pathway.id === st.id);
     const done = row && row.puzzleTotal ? Math.max(0, Math.min(1, row.done / row.puzzleTotal)) : 0;
     return Math.max(0, Math.min(1, credit + 0.25 * done));
-  };  P.current = () => ((FD.lib.stages || [])[P.stage()] || FD.lib.stages[0]).id;
+  };
+  P.progress = () => P.progressOf(FD.store.profile().assessment);
+  /* whether the learning pathway is complete for a saved check-in (): placed past the last pathway the player can use, or on the last one with its bar full. This is when the end of the pathway bubble is reached, and the only time the Knowledge Check-in becomes a re-explore. */
+  P.endedFor = (a) => { if (!a) return false; const pl = P.slot(a.stage), n = (FD.lib.stages || []).length; return pl.past || (n > 0 && pl.index === n - 1 && P.progressOf(a) >= 1); };
+  P.ended = () => P.endedFor(FD.store.profile().assessment);  P.current = () => ((FD.lib.stages || [])[P.stage()] || FD.lib.stages[0]).id;
   P.meta = (id) => FD.data.pathMeta(id || P.current());
   /* the optional IT, admin and security pathway that sits beside the stages (Governance & Security) is switched on by the player's access: it is on once the player has said (in the Knowledge Check-in or the Feature Library) that they can use the Admin Centres.
      Until they have chosen it stays off (its features are in the games, but the check-in does not test it and the Library journey does not show it). When they say they cannot, FD.access locks the pathway the way it locks Copilot Studio. */

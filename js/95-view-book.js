@@ -94,7 +94,7 @@
         <div class="jr-go"><a class="btn ${taken ? 'btn-ghost' : 'btn-primary'}" href="#/knowledge">${FD.icon('target', { size: 20 })}${taken ? (redo ? 'Re-explore pathways' : 'Do a Knowledge Check-in') : 'Take your first Knowledge Check-in'}</a></div>
       </div>
       <div class="jr-prog">
-        <ol class="jr-track${taken && now ? ' c-' + now.color : ''}" style="--n:${stages.length + 1};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>
+        <ol class="jr-track${taken && now ? ' c-' + now.color : ''}${ended ? ' is-ended' : ''}" style="--n:${stages.length + 1};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>
         ${itBox}
       </div>
       ${hist.length ? html`<div class="jr-tl"><button class="btn btn-ghost btn-sm" type="button" id="jr-tl-btn" aria-expanded="false" aria-controls="jr-tl-panel">${FD.icon('up', { size: 16 })}<span class="jr-tl-label">Show my timeline</span></button>

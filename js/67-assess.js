@@ -127,13 +127,9 @@
   const lookList = (itOn) => stageList().map((s, i) => (stOk(i) ? s.id : '')).filter(Boolean).concat(itOn && govOk() ? ['it'] : []).map((p) => cfg().exp.find((e) => e.look === p)).filter(Boolean);
   const stOfPath = (p) => (p === 'it' ? 'it' : stageList().findIndex((s) => s.id === p));
   const itLv = (t) => (t && t.n > 0 && FD.pathway && FD.pathway.itLevel ? FD.pathway.itLevel(t) : 0);
-  /* whether the player has finished every learning pathway they can use: they were placed on the last of them, they got the questions of that stage right (on average, at the pass mark, in the check-in that put them there or the
-     last one), and, when they can use the Admin Centres (Governance & Security), they are Confident there. Such a player is asked the harder questions, and is offered a look back at the pathways. */
+  /* whether the player has finished every learning pathway they can use: the learning pathway is complete (see FD.pathway.endedFor in js/45-pathway.js: placed past the last pathway they can use, or on the last one with its bar full, which takes enough of its questions answered well), and, when they can use the Admin Centres (Governance & Security), they are Confident there. Such a player is asked the harder questions, and is offered a look back at the pathways. */
   function isDone(b, itOn) {
-    const end = lastOk();
-    if (!b || b.stage < end || !Array.isArray(b.res)) return false;
-    const L = cfg().ladder, rows = b.res.filter((r) => { const q = bankMap()[r.id]; return q && q.st === end; });
-    if (rows.length < L.min || rows.reduce((s, r) => s + r.s, 0) / rows.length < L.pass) return false;
+    if (!b || b.stage < lastOk() || !FD.pathway || !FD.pathway.endedFor || !FD.pathway.endedFor(b)) return false;
     return !itOn || itLv(b.it) >= 3;
   }
   /* the highest stage worth testing: one under the cap, since passing it is what earns the cap, and one the player can use. A later check-in always tests the player's own stage (to confirm it), so it never has less than that.
