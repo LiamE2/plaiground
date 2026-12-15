@@ -52,7 +52,7 @@
   const when = (t) => { try { return new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
   const whenShort = (t, withYear) => { try { return new Date(t).toLocaleDateString('en-AU', withYear ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   /* The journey is a real progress bar through the stages: reaching a stage (the Knowledge Check-in placed the player on it) means starting its content, and the bar then fills across that stage as its puzzles are done (30% of the way
-     to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage has one too, which simply ends. A stage keeps its own icon once it is passed (there are no ticks), and hovering, focusing or tapping a stage
+     to the next stage is a bar 30% along). Every stage has a stretch of bar after it, and the last stage's runs to an end bubble (a trophy, outlined until it is reached). A stage keeps its own icon once it is passed (there are no ticks), and hovering, focusing or tapping a stage
      says what that learning pathway is about. A player who cannot use the last pathways (Copilot Studio, say) is at the end of the last one they can use, not stuck at the start of it (FD.pathway.slot). The optional Governance & Security pathway
      (switched on by the player's access to the Admin Centres) is not on it: it sits to the right, past a gap and a vertical line, with a bar of its own, with its icon in the middle, that fills with how they did on its questions in the last Knowledge Check-in. */
   function journeyHtml() {
@@ -66,8 +66,9 @@
         <span class="sr-only">${state === 'passed' ? 'Passed.' : state === 'now' ? (pct >= 1 ? 'You are here, at the end of it.' : `You are here, ${pctText}% of the way through it.`) : 'Still ahead.'}</span>
       </li>`;
     });
-    /* after the last stage there is only the end of its stretch of bar (an empty place the same size as a stage, which the bar runs to) */
-    steps.push(html`<li class="jr-tail" aria-hidden="true"></li>`);
+    /* after the last stage the bar runs to an end bubble (a place the same size as a stage), outlined until the player reaches it and filled in the colour of the last pathway once they have */
+    const ended = taken && n > 0 && cur === n - 1 && pct >= 1, redo = taken && !!(FD.assess && FD.assess.flow(p.assessment).done), endTip = ended ? 'You have reached the end of the learning pathway.' : 'The end of the learning pathway, still ahead.';
+    steps.push(html`<li class="jr-tail is-${ended ? 'ended' : 'todo'} c-${(stages[n - 1] || {}).color || 'blue'}"><span class="jr-node" aria-hidden="true">${FD.icon('trophy', { size: 18 })}</span><span class="jr-name" aria-hidden="true">Learning pathway<br>complete</span><span class="sr-only">${endTip}</span></li>`);
     const hist = Array.isArray(p.assessHistory) ? p.assessHistory : [];
     const it = FD.lib.pathById.it, lvl = FD.pathway.itLevel(), lvlName = lvl ? FD.pathway.itLevels[lvl - 1] : 'Not checked yet';
     /* Governance & Security looks like one more stage on a bar of its own, after a gap and a line: its icon stays in the middle of the bar, which fills with the level (a third for each level), with the name under it */
@@ -87,10 +88,10 @@
         <div class="jr-intro">
           <h2 id="jr-h">Your learning pathway</h2>
           ${taken
-            ? html`<p>You\u2019re on <strong>${now.name}</strong>${cur < n - 1 ? html`, on your way to <strong>${stages[cur + 1].name}</strong>` : ', the last pathway'}. ${now.blurb}.</p>`
+            ? html`<p>${ended ? html`Congratulations, you\u2019ve reached the end of the learning pathway! Keep exploring and learning new features until you\u2019ve mastered everything.` : html`You\u2019re on <strong>${now.name}</strong>${cur < n - 1 ? html`, on your way to <strong>${stages[cur + 1].name}</strong>` : ', the last pathway'}. ${now.blurb}.`}</p>`
             : html`<p>Take a Knowledge Check-in to find your place on the learning pathway. It\u2019s a short set of questions, and it tailors your puzzles and packs to you. Until then, everything starts at the beginning.</p>`}
         </div>
-        <div class="jr-go"><a class="btn ${taken ? 'btn-ghost' : 'btn-primary'}" href="#/knowledge">${FD.icon('target', { size: 20 })}${taken ? 'Do a Knowledge Check-in' : 'Take your first Knowledge Check-in'}</a></div>
+        <div class="jr-go"><a class="btn ${taken ? 'btn-ghost' : 'btn-primary'}" href="#/knowledge">${FD.icon('target', { size: 20 })}${taken ? (redo ? 'Re-explore pathways' : 'Do a Knowledge Check-in') : 'Take your first Knowledge Check-in'}</a></div>
       </div>
       <div class="jr-prog">
         <ol class="jr-track${taken && now ? ' c-' + now.color : ''}" style="--n:${stages.length + 1};--fill:${fill}" aria-label="Learning pathway stages">${steps}</ol>

@@ -79,20 +79,26 @@
     btn.setAttribute('aria-expanded', String(open)); panel.hidden = !open;
   });
 
+  /* whether the next check-in is a re-explore: the player has finished every learning pathway (see `isDone` in js/67-assess.js) */
+  const isRedo = (a) => { try { return !!E().flow(a).done; } catch (e) { return false; } };
+
   /* ---------- the popup Pip opens on the Home page: the first time, and then once a month. Putting it off costs nothing. ---------- */
   function monthly() {
-    const s = S(), a = s.profile().assessment, first = !a, xpDue = s.checkinXpDue(), xp = A().xp, now = a ? stageOf(stageShown(a.stage)) : null;
+    const s = S(), a = s.profile().assessment, first = !a, xpDue = s.checkinXpDue(), redo = !first && isRedo(a), xp = s.checkinXp(redo), now = a ? stageOf(stageShown(a.stage)) : null;
     const earns = xpDue ? html`<p>It earns <strong>${xp} XP</strong>.</p>` : '';
     const earnsLater = xpDue ? html` It earns <strong>${xp} XP</strong>.` : '';
     return ui.dialog({
-      title: first ? 'Find your Learning Pathway' : 'Time for your monthly check-in', cls: 'dlg-wide dlg-checkin',
+      title: first ? 'Find your Learning Pathway' : redo ? 'Time to re-explore' : 'Time for your monthly check-in', cls: 'dlg-wide dlg-checkin',
       body: html`<div class="welcome"><div class="welcome-art">${FD.pip('hello', { size: 110 })}</div>
         <div class="welcome-intro">${first
           ? html`<p class="welcome-lede">Let\u2019s find where you are on the Copilot Learning Pathway, so your puzzles and packs fit you.</p>${earns}`
+          : redo ? html`<p class="welcome-lede">It\u2019s a new month, and you\u2019ve finished every learning pathway. Would you like to re-explore any of them?</p>
+            <p>Pick any pathways you\u2019d like to explore again, and I\u2019ll ask a few questions on anything you haven\u2019t been asked or missed before, so I can spot any gaps and make packs for them. It\u2019s short.${earnsLater}</p>
+            <p class="muted small">Not now? That\u2019s fine. You can do it any time from the Feature Library, and I\u2019ll ask again next month.</p>`
           : html`<p class="welcome-lede">It\u2019s a new month, so it\u2019s a good time to see how your Copilot skills are growing.</p>
             <p>Last time you were on <strong>${now.name}</strong>. I\u2019ll check you still know it, then see what\u2019s new. It takes a few minutes.${earnsLater}</p>
             <p class="muted small">Not now? That\u2019s fine. You can take the Knowledge Check-in any time from the Feature Library, and I\u2019ll ask again next month.</p>`}</div></div>`,
-      actions: [{ id: 'later', label: first ? 'Not now' : 'Not this month' }, { id: 'start', label: 'Start check-in', cls: 'btn-primary' }],
+      actions: [{ id: 'later', label: first ? 'Not now' : 'Not this month' }, { id: 'start', label: redo ? 'Start re-explore' : 'Start check-in', cls: 'btn-primary' }],
       onClose: (v) => {
         s.checkinHandled(); ui.pipRefresh();
         if (v === 'start') ui.go('/knowledge?monthly=1');
@@ -100,7 +106,7 @@
       }
     });
   }
-  FD.assessUI = { monthly };
+  FD.assessUI = { monthly, redo: () => { const a = S().profile().assessment; return !!a && isRedo(a); } };
 
   /* ---------- the screens ---------- */
   const KIND = { feature: ['Which feature?', 'orange'], scenario: ['Scenario', 'purple'], about: ['About you', 'blue'] };
@@ -123,20 +129,20 @@
 
       /* ---------- the intro, and picking up where you left off ---------- */
       function intro() {
-        const a = profile().assessment, first = !a, now = a ? stageOf(stageShown(a.stage)) : null, xpDue = S().checkinXpDue(), fl = E2.flow(a);
+        const a = profile().assessment, first = !a, now = a ? stageOf(stageShown(a.stage)) : null, xpDue = S().checkinXpDue(), fl = E2.flow(a), xp = S().checkinXp(!first && fl.done);
         const back = lockOf('/library') ? ['#/', 'Back home'] : ['#/library', 'Back to the Feature Library'];
         const gov = FD.pathway && FD.pathway.itOn && FD.pathway.itOn() ? ` You said you can use the Admin Centres, so you\u2019ll also get a few scenarios on ${(FD.lib.pathById.it || {}).name || 'Governance & Security'}.` : '';
         /* the first bullet follows what this player is asked (see `flow` in js/67-assess.js): one question about them, never two that say the same thing */
         const about = first
           ? li('user', 'About your Copilot use.', `${fl.access ? 'Say which of the features you can use at work (Cowork, Autopilot, Code, Copilot Studio and the Admin Centres), so we only show you what is relevant. Then tell me which' : 'Tell me which'} Copilot experiences you\u2019ve tried (they come in groups, like Word, PowerPoint or Excel), and what you want most from Copilot. If you haven\u2019t used Copilot yet, I\u2019ll also ask how you use it. Just pick your answers, there\u2019s nothing to type.`)
           : fl.done
-            ? li('refresh', 'Look back, if you like.', 'You\u2019ve finished every learning pathway. Pick any pathway you\u2019d like to look back at, or choose none. The questions are a step harder now.')
+            ? li('refresh', 'Re-explore, if you like.', 'You\u2019ve finished every learning pathway. Pick any pathway you\u2019d like to explore again, or choose none.')
             : fl.all
               ? li('check', 'Nothing new to tick.', 'You\u2019ve ticked every group of Copilot experiences already, so I\u2019ll go straight to the questions.')
               : li('refresh', 'What\u2019s new since last time.', 'Tick any new Copilot experiences you\u2019ve tried, or choose nothing new. What you ticked before stays ticked.');
-        put(html`${head('Knowledge Check-in', first
+        put(html`${head(!first && fl.done ? 'Re-explore the pathways' : 'Knowledge Check-in', first
             ? 'Let\u2019s find your place on the Copilot Learning Pathway, so your puzzles and packs fit you.'
-            : `You\u2019re on ${now.name}. I\u2019ll check you still know it, then see how far past it you\u2019ve come.`, first ? 'Your Learning Pathway' : 'Check in again')}
+            : fl.done ? 'You\u2019ve finished every learning pathway. Choose what you\u2019d like to explore again, and I\u2019ll look for any gaps.' : `You\u2019re on ${now.name}. I\u2019ll check you still know it, then see how far past it you\u2019ve come.`, first ? 'Your Learning Pathway' : fl.done ? 'Re-explore' : 'Check in again')}
           <section class="card kt-card" aria-labelledby="kt-how">
             <h2 id="kt-how">How it works</h2>
             <ul class="kt-list">
@@ -144,11 +150,11 @@
               ${li('target', 'It follows your answers.', first
                 ? `Haven\u2019t really used Copilot yet? There are no scenarios to answer. Further along? You\u2019ll get a few scenarios on each pathway, until I can see where you are.${gov}`
                 : fl.done
-                  ? `You\u2019ve finished every pathway, so the questions are a step harder, with a few more on any pathway you choose to look back at. You stay where you are, and if something has slipped I\u2019ll make a pack to touch it up.${gov}`
+                  ? `You\u2019ve finished every pathway, so this is less of a check-in. I\u2019ll ask about the pathways you choose and the ones with the most questions you haven\u2019t been asked or missed, to spot any gaps. You stay where you are, and I\u2019ll make packs around anything that needs another look.${gov}`
                   : `I\u2019ll start with ${now.name} to see you still know it, then try the next pathway up to see if you\u2019re ready to move on. You never move down: if something has slipped, I\u2019ll make a pack to touch it up.${gov}`)}
               ${li('book', 'Which feature fits the job?', 'Some questions ask which Copilot feature you\u2019d use for a task. They\u2019re the same features you\u2019ll meet in the games, so the ones you miss lead your packs.')}
               ${li('check', 'No score and no pressure.', 'Not sure? Choose \u201CI\u2019m not sure\u201D. You won\u2019t be told what was right or wrong along the way, but you can review your answers at the end.')}
-              ${li('package', 'Your Learning Pathway and packs.', html`You\u2019ll see where you are, why, and one or more packs made for you under Packs. Nothing is added to your stats or Feature Library cards. ${xpDue ? html`Finish it for <strong>${A().xp} XP</strong>. It\u2019s worth that once a month.` : 'You\u2019ve had this month\u2019s XP already, so another check-in earns no more until next month.'}`)}
+              ${li('package', 'Your Learning Pathway and packs.', html`You\u2019ll see where you are, why, and one or more packs made for you under Packs. Nothing is added to your stats or Feature Library cards. ${xpDue ? html`Finish it for <strong>${xp} XP</strong>. It\u2019s worth that once a month.` : 'You\u2019ve had this month\u2019s XP already, so another check-in earns no more until next month.'}`)}
             </ul>
             <div class="btn-row"><button class="btn btn-primary btn-lg" type="button" data-action="kt-start" id="kt-go">${first ? 'Start' : 'Start check-in'}</button><a class="btn btn-ghost btn-lg" href="${first ? '#/' : back[0]}">${first ? 'Not now' : back[1]}</a></div>
           </section>`, '#kt-h');

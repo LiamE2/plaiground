@@ -623,7 +623,7 @@
     const opened = FD.gates ? FD.gates.opened() : [];
     if (opened.length) { const text = FD.gates.openedText(opened); return { kind: 'unlock', areas: opened, text, label: 'Pip says: ' + text + ' Click to dismiss' }; }
     if (FD.assessUI && !FD.pathway.taken()) return { kind: 'checkin', text: 'Find your learning pathway! Click me.', label: 'Pip would like you to take your first Knowledge Check-in. Open it' };
-    if (FD.assessUI && FD.store.checkinDue()) return { kind: 'checkin', text: 'Monthly Knowledge Check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
+    if (FD.assessUI && FD.store.checkinDue()) return FD.assessUI.redo() ? { kind: 'checkin', text: 'Time to re-explore! Click me.', label: 'Pip has a monthly chance to re-explore the learning pathways. Open it' } : { kind: 'checkin', text: 'Monthly Knowledge Check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
     return null;
   };
   /* Pip on the Home page: a button that says hello (or, with a note, shows the speech bubble) */

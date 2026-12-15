@@ -153,14 +153,14 @@
 
   /* does What's New list any Microsoft updates for this month ("2026-06")? Then its Home card gets a link to read them. */
 
-  /* a monthly spotlight: one long row for the month. Once every puzzle in it is done the row shrinks to a slim one (its name, the month and the buttons): no description, bar or counts. */
+  /* a monthly spotlight: one long row for the month. Once every puzzle in it is done the row drops its progress bar, count and puzzle types and reads like a month that is only updates: the month, the name, the description and the buttons. */
   function spotRow(pk, thisMonth) {
     const pr = FD.store.packProgress(pk.id, pk.ids), empty = !pk.ids.length, done = !empty && pr.complete;
     return html`<li><article class="sp-row c-${pk.color} ${thisMonth ? 'is-now' : ''}${done ? ' is-done' : ''}" aria-labelledby="pk-${pk.id}">
       <span class="sp-month">${monthName(pk.month)}</span>
       <div class="sp-body">
         <div class="sp-title"><h3 id="pk-${pk.id}">${pk.name}${thisMonth ? html` <span class="chip chip-solid c-green">This month</span>` : ''}</h3></div>
-        ${done ? '' : html`<p>${pk.blurb}</p>`}
+        <p>${pk.blurb}</p>
         ${empty || done ? '' : progressBar(pk, pr)}
       </div>
       <div class="sp-actions">${packButtons(pk, pr, { upd: hasNews(monthKey(pk)) })}</div>

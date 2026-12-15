@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.30',
+    version: '1.8.32',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,
@@ -101,13 +101,15 @@
        whose questions went wrong, or a "Look back" pack for the pathways chosen, counts as one of the four). */
     assessment: {
       xp: 300,
+      /* what a check-in earns (once a month) when the player has finished every learning pathway and is only re-exploring (`ladder.sweep` is how many pathways with the most gaps a re-explore asks about, besides the ones chosen) */
+      xpRedo: 100,
       maxGoals: 3,
       /* the most goals the question shows (so it fits a screen without scrolling): see `goals` below for which ones */
       maxOffered: 8,
       /* a stage is tested with `ask` questions in a first check-in (the one that places the player, so the longest) and `askLater` in a later one (the bank has many for each pathway; `min` is how many a stage needs in the bank to be tested at all, and `max` the most that is ever asked (it is never under one more than the number a stage needs), so a player is not placed past a pathway on one or two lucky answers): passed when their average is at least `pass`, failed when it is under `fail`, and in between one more question settles it (passed at `settle`). A stage passed on the strength of that extra question, with a wrong answer in it (under `pass`), is a narrow pass: it keeps the player on that stage, with nothing above it tested, instead of putting them one stage past it. Only a clean pass moves a player on, so a few right answers do not take them up a whole learning pathway.
          `limit` is the most scenarios in a check-in, `fill` how many different questions of a pathway someone has to answer well (in any number of check-ins, see `known` in js/67-assess.js) for the bar to show the pathway as complete, and `it` the most about the IT, admin and security pathway (asked only of someone who can use the Admin Centres). `back` is how many questions a pathway chosen
          to look back at gets (asked after the rest, never changes the stage) */
-      ladder: { min: 2, ask: 5, askLater: 4, max: 6, pass: 0.75, fail: 0.3, settle: 0.6, limit: 18, fill: 10, it: 3, back: 2 },
+      ladder: { min: 2, ask: 5, askLater: 4, max: 6, pass: 0.75, fail: 0.3, settle: 0.6, limit: 18, fill: 10, sweep: 3, it: 3, back: 2 },
       /* the questions that are not scenarios (`expNew` is what a later check-in asks in place of `exp`: nothing has to be ticked, and what was ticked before stays ticked, in grey, and cannot be changed; `hintFresh` is its hint when there was nothing to tick last time.
          A later check-in whose every group was ticked before does not ask the experiences at all (nothing new is left to tick), so `expAgain` is only a fallback wording. Every experiences question can be passed with nothing ticked.
          `expPaths` is asked of a player who has finished every learning pathway: the options are the pathways themselves. `selfFirst` is the hint of `self` in a first check-in, where it is only asked of someone
@@ -115,7 +117,7 @@
          is shown if the answer cannot be read). `goals` is asked in the FIRST check-in only, with nothing ticked) */
       ask: {
         exp: { q: 'Which Copilot experiences have you used?', hint: 'Tick everything you\u2019ve tried, even once. Each choice covers a few things that go together.' },
-        expPaths: { q: 'Do you want to look back at any Copilot learning pathways?', hint: 'Tick any pathway you would like another look at, or choose none.' },
+        expPaths: { q: 'Do you want to re-explore any Copilot learning pathways?', hint: 'Tick any pathway you would like to explore again, or choose none.' },
         expNew: { q: 'Which new Copilot experiences have you tried since your last check-in?', hint: 'Tick anything new you\u2019ve tried. What you ticked before stays ticked, in grey. Or choose nothing new.', hintFresh: 'Tick anything new you\u2019ve tried. Or choose nothing new.' },
         expAgain: { q: 'Do you want to relook at any specific Copilot experiences again?', hint: 'Tick anything you would like another look at, or choose none.' },
         self: { q: 'Which best describes how you use Copilot at the moment?', hint: 'Choose the one that fits best. It is fine to say you have not used it much yet.' },

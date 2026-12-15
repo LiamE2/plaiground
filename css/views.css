@@ -375,7 +375,10 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .jr-tip:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 .jr-tip:hover .jr-name, .info-wrap.is-open .jr-tip .jr-name { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
 /* after the last stage the bar just ends: an empty place the size of a stage, which the bar runs to */
-.jr-tail { display: block; min-height: var(--node); }
+.jr-tail { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; gap: .5rem; padding-top: var(--here); text-align: center; }
+.jr-tail.is-ended .jr-node { background: var(--c); color: var(--c-ink); box-shadow: 0 0 0 5px var(--c-tint); }
+.jr-tail.is-todo .jr-node { border-color: var(--navy-50); color: var(--navy-50); }
+.jr-tail.is-todo .jr-name { color: var(--navy-50); }
 .jr-div { flex: none; width: 2px; border-radius: 2px; background: var(--navy-50); }
 .jr-it { --node: 38px; --here: 0px; flex: 0 0 11rem; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--here) var(--node) auto; justify-items: center; text-align: center; }
 /* the icon stays in the middle of the bar; the bar fills with the player's level (--fill is 0, 33, 67 or 100), so the bar shows where they are */
@@ -426,6 +429,7 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
   .jr-track::before { bottom: calc(var(--node) / 2); height: auto; }
   .jr-track::after { height: calc((100% - var(--node)) * var(--fill) / 100); }
   .jr-step { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: .75rem; padding-top: 0; text-align: left; }
+  .jr-tail { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: .75rem; padding-top: 0; text-align: left; }
   .jr-tip { grid-column: 1 / 3; grid-row: 1; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: .75rem; text-align: left; }
   .jr-node { grid-column: 1; grid-row: 1; }
   .jr-name { grid-column: 2; grid-row: 1; padding: 0; }

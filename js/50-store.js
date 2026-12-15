@@ -82,7 +82,7 @@
     /* a goal that was folded into another (`movedGoals`) keeps its tick on the one that replaced it */
     const goals = pickIds((Array.isArray(v.goals) ? v.goals : []).map((x) => (typeof x === 'string' && A.movedGoals && Object.prototype.hasOwnProperty.call(A.movedGoals, x) ? A.movedGoals[x] : x)), ids(A.goals), 12);
     return {
-      v: 4, at: whole(v.at), stage, cap: cap == null ? stage : cap,
+      v: 4, at: whole(v.at), redo: v.redo === true, stage, cap: cap == null ? stage : cap,
       exp, newExp: old ? [] : expIds(v.newExp), again: old ? [] : pickIds(expIds(v.again), exp, 7),
       self: ids(A.self).includes(v.self) ? v.self : '', goals, focus: [],
       res, known: old ? {} : known, asked: (Array.isArray(v.asked) ? v.asked : []).filter((x, i, a) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x) && a.indexOf(x) === i).slice(0, 60),
@@ -224,7 +224,7 @@
     Object.keys(p.packs).filter((k) => k.startsWith('mfy-')).forEach((k) => { delete p.packs[k]; delete p.active['pack:' + k]; });
     delete p.active.assess;
     let xp = 0, levelUp = null;
-    if (p.assessXpMonth !== month) { xp = cfg.assessment.xp; p.xp += xp; p.assessXpMonth = month; const after = FD.scoring.rank(p.xp); if (after.index > rankBefore) levelUp = after.rank; }
+    if (p.assessXpMonth !== month) { xp = a.redo ? cfg.assessment.xpRedo : cfg.assessment.xp; p.xp += xp; p.assessXpMonth = month; const after = FD.scoring.rank(p.xp); if (after.index > rankBefore) levelUp = after.rank; }
     /* the badges for it: finishing a check-in, and being placed on a higher stage than the check-in before */
     const up = !!old && a.stage > old.stage;
     p.counters.checkIns = (p.counters.checkIns || 0) + 1;
@@ -236,6 +236,8 @@
   /* the monthly check-in popup: asked once a month, on the first weekday the game is opened in it (a brand-new player is not asked until the month after they start) */
   const checkinDue = (today = dateKey()) => state.meta.onboarded === true && !isWeekend(today) && String(today).slice(0, 7) > (profile().checkin || '');
   function checkinHandled(today = dateKey()) { profile().checkin = String(today).slice(0, 7); changed(); }
+  /* the XP a check-in earns: less for a player who has finished every pathway and is re-exploring (`redo`) */
+  const checkinXp = (redo) => (redo ? cfg.assessment.xpRedo : cfg.assessment.xp);
   /* whether finishing the check-in now would earn its XP (it is given once a month) */
   const checkinXpDue = (today = dateKey()) => profile().assessXpMonth !== String(today).slice(0, 7);
   /* ---------- in-progress games (Daily Challenge, games of rounds in Free Play and Feature Hunt) ---------- */
@@ -671,7 +673,7 @@
     key: KEY,
     get state() { return state; },
     profile, settings, setSetting, applySettings, profiles: () => Object.values(state.profiles),
-    updateProfile, recordAssessment, cleanAssessment, checkinDue, checkinHandled, checkinXpDue, resetAll,
+    updateProfile, recordAssessment, cleanAssessment, checkinDue, checkinHandled, checkinXpDue, checkinXp, resetAll,
     getActive, setActive, clearActive, dailyStreak, dailyResult, pauseState, pauseStreak, cancelPause, stopPause, extendPause, isPaused, recordGame, expireDailies, bump,
     packProgress, packOpened, packMarkDone, packRestart, reviewStart, recordQuizRound, recordQuizGame, recordRoundsGame, recordDailyQuiz,
     account: () => profile().account || null, signIn, signOut, hasProgress, guestProfile,

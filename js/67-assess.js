@@ -268,7 +268,8 @@
   function startLadder(S) {
     S.step = 'ladder';
     if (S.itOn) S.it = { n: 0, s: 0, done: false, pass: false };
-    S.back = S.done ? uniq(S.again.map((id) => (expOf(id) || {}).look).filter(Boolean)) : [];
+    /* a player who has finished every pathway re-explores: the pathways they chose come first, then the few where most questions were never asked or were missed (the gaps), so a pack can be made around them */
+    S.back = S.done ? uniq(S.again.map((id) => (expOf(id) || {}).look).filter(Boolean).concat(gapPaths(S))) : [];
     const top = topOf(S.cap, S.floor, S.first);
     if ((selfOf(S.self) || {}).skip || top == null) return;
     /* a stage the player cannot be tested on (closed pathway, too few questions) is never where the questions start or end */
@@ -276,6 +277,13 @@
     const lo = S.first ? S.floor : prevOk(S.floor) >= 0 ? prevOk(S.floor) : S.floor;
     S.lad = { lo, top, cur: fix(S.selfStart != null ? clamp(S.selfStart, S.floor, top) : S.first ? clamp(top - 1, S.floor, top) : S.floor), tally: {}, res: {}, narrow: {} };
   }
+  /* how a question stands for this player: 0 never asked, 1 asked and not answered well, 2 answered well (or asked before without a mark kept) */
+  const levelIn = (S, q) => { const k = S.known[q.id]; return k == null && !S.prevAsked.includes(q.id) ? 0 : k != null && k < cfg().ladder.pass ? 1 : 2; };
+  /* the pathways (up to `ladder.sweep`) with the most questions never asked or missed, most first: the knowledge gaps a re-explore looks at */
+  const gapPaths = (S) => lookList(S.itOn).map((e) => e.look).map((p, i) => {
+    let n = 0; bank().forEach((q) => { if (q.st === stOfPath(p) && qOk(q)) { const lv = levelIn(S, q); n += lv === 0 ? 1 : lv === 1 ? 2 : 0; } });
+    return { p, n, i };
+  }).filter((x) => x.n > 0).sort((x, y) => y.n - x.n || x.i - y.i).slice(0, cfg().ladder.sweep || 0).map((x) => x.p);
   /* the next pathway a player looking back asked about that still has questions to ask (`ladder.back` of each, after the ladder and the IT ones) */
   const backNext = (S) => S.back.find((p) => (S.backN[p] || 0) < cfg().ladder.back && bank().some((q) => q.st === stOfPath(p) && !S.asked.includes(q.id))) || null;
   /* which part of the questions about the pathways a scenario belongs to: the ladder, then the IT ones, then the look back */
@@ -328,8 +336,9 @@
 
     /* the harder questions are for a player who has finished every pathway, and only for them (they come first, and the ordinary ones follow when the harder ones have all been asked); one not asked in an earlier check-in comes before one that was */
     /* a question never asked comes before one that was missed, and that before one that was answered well (`known` holds every earlier check-in's best mark for a question, so a player cannot learn the answers by sitting the check-in again) */
-    const seenBefore = (q) => S.known[q.id] != null || S.prevAsked.includes(q.id), levelOf = (q) => (!seenBefore(q) ? 0 : S.known[q.id] != null && S.known[q.id] < A.ladder.pass ? 1 : 2);
-    const tiers = (S.done ? [true, false] : [false]).flatMap((h) => [0, 1, 2].map((lv) => [h, lv]));
+    const levelOf = (q) => levelIn(S, q);
+    /* a player who has finished every pathway is asked what they have not been asked, then what they missed, before anything they answered well (the harder ones first at each step) */
+    const tiers = S.done ? [0, 1, 2].flatMap((lv) => [[true, lv], [false, lv]]) : [0, 1, 2].map((lv) => [false, lv]);
     for (const [hard, lvl] of tiers) {
       const cands = [];
       let top = 0;
@@ -583,7 +592,7 @@
       return tail ? `${tx} ${tail}` : tx;
     };
     /* the stage never goes down: a player stays where they are, and a pathway they have already passed that went wrong gets a pack to touch it up */
-    if (S.done) out.push('You\u2019ve finished every learning pathway, so the questions were a step harder this time.');
+    if (S.done) out.push('You\u2019ve finished every learning pathway, so this was a chance to re-explore: the questions were ones you hadn\u2019t been asked, or had missed.');
     else if (!S.first) out.push(stage > S.prevStage ? `You\u2019ve moved up from ${stageName(S.prevStage)} to ${stageName(stage)}.` : `You\u2019re staying on ${stageName(stage)} for now.`);
     const say = (e) => e.say || e.name, rank = (list) => list.sort((x, y) => (y.gate == null ? -1 : y.gate) - (x.gate == null ? -1 : x.gate));
     if (!S.done) {
@@ -619,7 +628,7 @@
     const now = S.it && S.it.n ? { n: S.it.n, s: r2(S.it.s), pass: !!S.it.pass } : null;
     const it = S.prevIt && itLv(S.prevIt) > itLv(now) ? { n: S.prevIt.n, s: r2(S.prevIt.s), pass: itLv(S.prevIt) >= 3 } : now;
     return {
-      v: 4, at: Date.now(), stage, exp: S.exp.slice(), newExp: S.newExp.slice(), again: S.again.slice(), self: S.self || S.prevSelf, goals: S.goals.slice(), focus: [], cap: Math.max(S.cap, stage),
+      v: 4, at: Date.now(), redo: !!S.done, stage, exp: S.exp.slice(), newExp: S.newExp.slice(), again: S.again.slice(), self: S.self || S.prevSelf, goals: S.goals.slice(), focus: [], cap: Math.max(S.cap, stage),
       res: S.log.map((x) => ({ id: x.id, s: r2(x.sc), u: x.u })), asked: uniq(S.prevAsked.concat(S.asked)).slice(-60), known: knownOf({ known: S.known, res: S.log.map((x) => ({ id: x.id, s: x.sc })) }), why: whyOf(S, seen, { it }),
       it, prev: S.first ? null : { stage: S.prevRaw, at: S.prevAt }
     };

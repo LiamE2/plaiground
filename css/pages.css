@@ -411,9 +411,6 @@
 .sp-month { font: 800 1.1rem var(--font-head); color: var(--navy); }
 .sp-title { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; margin: 0 0 .1rem; }
 .sp-title h3 { margin: 0; }
-/* a finished spotlight is a slim row, like Brush Up */
-.sp-row.is-done { padding-block: .7rem; }
-.sp-row.is-done .sp-title { margin: 0; }
 .sp-body { min-width: 0; }
 .sp-body h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin: 0 0 .2rem; font-size: 1.1rem; }
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
