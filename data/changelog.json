@@ -1,10 +1,10 @@
 {
-  "version": "1.8.34",
+  "version": "1.8.35",
   "date": "2026-12-15",
-  "intro": "The rainbow now flows left to right, and carries on from the bar into the Learning pathway complete bubble.",
+  "intro": "Two phone fixes: the top bar stays at the top, and the bottom bar goes away while you type.",
   "game": [
-    { "title": "A rainbow that flows left to right", "text": "The shifting rainbow on the Copilot Champion XP bar now moves from left to right." },
-    { "title": "One rainbow into the end bubble", "text": "On a complete learning pathway the Learning pathway complete bubble is part of the bar: each colour runs along the bar and then into the bubble." }],
+    { "title": "A top bar that stays at the top", "text": "On a phone, the top bar now stays pinned to the top of the screen. If the browser moves it, the page no longer shows through above it." },
+    { "title": "No bottom bar while you type", "text": "On a phone, the bottom bar is put away while the keyboard is up, so it no longer sits above the keyboard and takes up room. It comes back when you stop typing." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -104,6 +104,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.34", "date": "2026-12-15", "notes": ["The rainbow now flows left to right, and carries on from the bar into the Learning pathway complete bubble."] },
     { "version": "1.8.33", "date": "2026-12-15", "notes": ["A rainbow bar when your learning pathway is complete, re-explore only once it is, and a spotlight text fix."] },
     { "version": "1.8.32", "date": "2026-12-15", "notes": ["Re-exploring once you have finished every pathway, a clearer end of the pathway bubble and a simpler finished spotlight."] },
     { "version": "1.8.31", "date": "2026-12-15", "notes": ["An end bubble on the learning pathway bar, and a note to keep exploring once you reach it."] },

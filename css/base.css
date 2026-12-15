@@ -200,7 +200,9 @@ html:not(.is-ready) .site-footer { visibility: hidden; }
   :root { --header-h: calc(64px + env(safe-area-inset-top, 0px)); }
   /* a focused control is never left hidden behind the fixed top or bottom bars (WCAG 2.4.11) */
   html { scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 1rem); }
-  .site-header { position: fixed; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top, 0px); transform: translateZ(0); }
+  .site-header { position: fixed; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top, 0px); transform: translate3d(0, var(--vv-top, 0px), 0); }
+  /* if a phone's browser ever moves the bar off the very top (its toolbars sliding, the page bouncing), a white extension above it keeps the page from showing through, so the bar always looks pinned to the top; --vv-top (js/90-ui.js) also follows the visible part of the screen */
+  .site-header::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: #fff; pointer-events: none; }
   .header-inner { height: 64px; min-height: 64px; }
   body { padding-top: var(--header-h); padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
   /* the bar stays put while the page bounces or the phone's own toolbars slide in and out (its own layer, like the header; and no rubber-band at the ends of the page) */
@@ -209,6 +211,9 @@ html:not(.is-ready) .site-footer { visibility: hidden; }
   .bn-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: var(--nav-h); border: 0; background: none; text-decoration: none; color: var(--grey); font: 700 .7rem var(--font-head); padding: .4rem .2rem; border-radius: 0; }
   .bn-item[aria-current="page"] { color: var(--blue); }
   .bn-item[aria-current="page"] .ic { background: var(--blue-10); border-radius: var(--r-pill); padding: 4px 14px; box-sizing: content-box; width: 22px; }
+  /* while someone is typing (a text box has the focus, so the phone's keyboard is up) the bottom bar is put away: it would only sit above the keyboard and take up screen that is needed */
+  .is-typing-kbd .bottom-nav { display: none; }
+  .is-typing-kbd body { padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (max-width: 420px) { .brand-logo { width: 132px; } .tool { padding: 0 .55rem; } }
 

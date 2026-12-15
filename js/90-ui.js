@@ -166,6 +166,28 @@
   const infoOf = (e) => (e.target && e.target.closest ? e.target.closest('.info-wrap') : null);
   document.addEventListener('mouseover', (e) => { const w = infoOf(e); if (w) placeInfo(w); });
   document.addEventListener('focusin', (e) => { const w = infoOf(e); if (w) placeInfo(w); });
+  /* On a phone, a text box with the focus and the keyboard up gives the page the is-typing-kbd class (the bottom bar is put away, see css/base.css) until the focus leaves every text box or the keyboard goes. The keyboard is seen as the visible part of the screen shrinking (the browser's own toolbars sliding take far less room than a keyboard); a browser that cannot say counts focus alone. The top bar follows the visible part of the screen, so it stays at the top while the keyboard or the browser's toolbars move the page (--vv-top). `ui.keyboard` is for the tests: true or false stands in for what the screen says. */
+  {
+    const root = document.documentElement, TEXTY = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="password"], [contenteditable=""], [contenteditable="true"]';
+    const typing = (el) => !!el && !!el.matches && el.matches(TEXTY) && !el.readOnly && !el.disabled;
+    const vv = window.visualViewport;
+    let tallest = 0, wide = 0;
+    const keyboardUp = () => {
+      if (typeof ui.keyboard === 'boolean') return ui.keyboard;
+      if (!vv) return true;
+      if (window.innerWidth !== wide) { wide = window.innerWidth; tallest = 0; }
+      tallest = Math.max(tallest, vv.height + vv.offsetTop, window.innerHeight);
+      return tallest - (vv.height + vv.offsetTop) > 150;
+    };
+    const sync = () => { root.classList.toggle('is-typing-kbd', typing(document.activeElement) && keyboardUp()); };
+    ui.syncTyping = sync;
+    document.addEventListener('focusin', () => { sync(); setTimeout(sync, 350); });
+    document.addEventListener('focusout', () => { setTimeout(sync, 80); });
+    if (vv) {
+      const pin = () => { root.style.setProperty('--vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px'); sync(); };
+      vv.addEventListener('scroll', pin); vv.addEventListener('resize', pin); pin();
+    }
+  }
   /* Esc hides the bubble without moving focus or the pointer (WCAG 1.4.13); it comes back next time you hover or focus */
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

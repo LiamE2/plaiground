@@ -5733,8 +5733,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['A rainbow that flows left to right', 'One rainbow into the end bubble'], histExp = '1.8.33:1,1.8.32:1,1.8.31:1,1.8.30:1,1.8.29:1,1.8.28:1,1.8.27:1,1.8.26:1,1.8.25:1,1.8.24:1';
-      ok(FD.config.version === '1.8.34' && FD.changelog.data.version === '1.8.34' && FD.changelog.data.date === '2026-12-15' && clTitles.length === 2 && new Set(clTitles).size === 2 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 2 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.34' && !cd.querySelector('.cl-intro') && /^The rainbow now flows left to right/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.34 (15 December 2026) lists its two game updates (the introduction is no longer shown), and 1.8.33 (1 note), 1.8.32 (1 note), 1.8.31 (1 note), 1.8.30 (1 note), 1.8.29 (1 note), 1.8.28 (1 note), 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['A top bar that stays at the top', 'No bottom bar while you type'], histExp = '1.8.34:1,1.8.33:1,1.8.32:1,1.8.31:1,1.8.30:1,1.8.29:1,1.8.28:1,1.8.27:1,1.8.26:1,1.8.25:1';
+      ok(FD.config.version === '1.8.35' && FD.changelog.data.version === '1.8.35' && FD.changelog.data.date === '2026-12-15' && clTitles.length === 2 && new Set(clTitles).size === 2 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 2 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.35' && !cd.querySelector('.cl-intro') && /^Two phone fixes/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.35 (15 December 2026) lists its two game updates (the introduction is no longer shown), and 1.8.34 (1 note), 1.8.33 (1 note), 1.8.32 (1 note), 1.8.31 (1 note), 1.8.30 (1 note), 1.8.29 (1 note), 1.8.28 (1 note), 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const gameSec = cd.querySelector('section:has(#cl-game)'), msSec = cd.querySelector('section:has(#cl-ms)'), verOld = cd.querySelector('details.cl-history');
@@ -7865,6 +7865,22 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
   section('mobile top bar');
   await boot('#/', { width: 390 });
   ok(cs(q('.site-header')).position === 'fixed', 'mobile: the top bar is fixed to the top of the screen');
+  {
+    const ext = cs(q('.site-header'), '::before'), hb = q('.site-header').getBoundingClientRect();
+    ok(ext.position === 'absolute' && ext.backgroundColor === 'rgb(255, 255, 255)' && parseFloat(ext.height) >= 300 && /^\d+px$/.test(String(D().documentElement.style.getPropertyValue('--vv-top')).trim() || '0px'), 'mobile: a white extension above the top bar keeps the page from showing through if the bar is ever moved off the very top, and the bar follows the visible part of the screen (--vv-top)', ext.position + ' ' + ext.height + ' ' + ext.backgroundColor);
+    await go('#/play/declarative-agents', 500);
+    const tb = q('input[type="text"], input:not([type])');
+    FD.ui.keyboard = false; FD.ui.syncTyping();
+    ok(!!tb && cs(q('.bottom-nav')).display !== 'none' && !D().documentElement.classList.contains('is-typing-kbd'), 'mobile: the bottom bar is there when nobody is typing, and while a text box has the focus without a keyboard on the screen');
+    if (tb) {
+      tb.focus(); FD.ui.keyboard = true; FD.ui.syncTyping(); await sleep(200);
+      ok(D().documentElement.classList.contains('is-typing-kbd') && cs(q('.bottom-nav')).display === 'none', 'mobile: while a text box has the focus and the keyboard is up the bottom bar is put away, so it never sits above the keyboard');
+      tb.blur(); await sleep(250);
+      ok(!D().documentElement.classList.contains('is-typing-kbd') && cs(q('.bottom-nav')).display !== 'none', 'mobile: and it comes back when the text box loses the focus');
+    }
+    FD.ui.keyboard = undefined;
+    await go('#/', 300);
+  }
   await go('#/library'); await sleep(400);
   W().scrollTo({ top: 700, behavior: 'instant' }); await sleep(500);
   ok(W().scrollY > 200 && Math.round(q('.site-header').getBoundingClientRect().top) === 0, 'mobile: the top bar stays put while the page scrolls', 'scrollY ' + W().scrollY + ', top ' + q('.site-header').getBoundingClientRect().top);
@@ -9986,7 +10002,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
         if (!dg) { bad.push(label + ': the dialog did not open'); continue; }
         const card = dg.querySelector('.dlg-card'), cr = card.getBoundingClientRect(), body = dg.querySelector('.dlg-body');
         if (cr.left < -1 || cr.right > de.clientWidth + 1 || cr.width > 561) bad.push(label + ': the dialog is ' + Math.round(cr.left) + '..' + Math.round(cr.right));
-        if (qa('dialog.dlg-access .acc-opt').some((r) => { const x = r.getBoundingClientRect(); return x.left < cr.left - 1 || x.right > cr.right + 1 || x.height < 44; })) bad.push(label + ': an option row is clipped or shorter than 44 px');
+        if (qa('dialog.dlg-access .acc-opt').some((r) => { const x = r.getBoundingClientRect(); return x.left < cr.left - 1 || x.right > cr.right + 1 || x.height < 44; })) bad.push(label + ': an option row is clipped or shorter than 44 px ' + qa('dialog.dlg-access .acc-opt').map((r) => { const x = r.getBoundingClientRect(); return Math.round(x.left) + '-' + Math.round(x.right) + ' h' + Math.round(x.height); }).join(' | ') + ' card ' + Math.round(cr.left) + '-' + Math.round(cr.right));
         const foot = dg.querySelector('.dlg-foot').getBoundingClientRect();
         if (foot.bottom > W().innerHeight + 1 || cr.top < -1) bad.push(label + ': the dialog or its buttons run off the screen');
         if (body.scrollWidth > body.clientWidth + 1) bad.push(label + ': the dialog scrolls sideways');
