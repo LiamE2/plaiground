@@ -1,9 +1,9 @@
 {
-  "version": "1.8.37",
+  "version": "1.8.38",
   "date": "2026-12-15",
-  "intro": "On a phone, the page now scrolls under the top bar instead of behind it.",
+  "intro": "No white box left behind when a phone's keyboard closes.",
   "game": [
-    { "title": "Nothing behind the top bar", "text": "On a phone, the top bar now sits at the top of the screen and the content scrolls in the box under it, so text can no longer pass behind the top bar or the phone\u2019s status bar." }],
+    { "title": "No white box after the keyboard", "text": "On a phone, the page is now pinned to the whole screen, so closing the keyboard (in the Google app, for one) no longer leaves a white box where the keyboard was." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -103,6 +103,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.37", "date": "2026-12-15", "notes": ["On a phone, the page now scrolls under the top bar instead of behind it."] },
     { "version": "1.8.36", "date": "2026-12-15", "notes": ["A sturdier top bar on phones, and the bottom bar spotted going away while you type."] },
     { "version": "1.8.35", "date": "2026-12-15", "notes": ["Two phone fixes: the top bar stays at the top, and the bottom bar goes away while you type."] },
     { "version": "1.8.34", "date": "2026-12-15", "notes": ["The rainbow now flows left to right, and carries on from the bar into the Learning pathway complete bubble."] },

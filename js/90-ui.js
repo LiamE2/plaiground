@@ -185,7 +185,7 @@
       tallest = Math.max(tallest, vv.height, typing(document.activeElement) ? window.innerHeight : 0);
       return tallest - vv.height > 150;
     };
-    const sync = () => { root.classList.toggle('is-typing-kbd', typing(document.activeElement) && keyboardUp()); };
+    const sync = () => { const was = root.classList.contains('is-typing-kbd'); root.classList.toggle('is-typing-kbd', typing(document.activeElement) && keyboardUp()); if (was && !root.classList.contains('is-typing-kbd') && window.scrollY) window.scrollTo(0, 0); };
     ui.syncTyping = sync;
     document.addEventListener('focusin', () => { sync(); setTimeout(sync, 150); setTimeout(sync, 500); });
     document.addEventListener('focusout', () => { setTimeout(sync, 80); });
