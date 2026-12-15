@@ -100,7 +100,11 @@
   const freeplay = {
     /* filters: { pathway (one id, or a list of them), tag } */
     pool(filters = {}) {
-      return FD.data.pool({ pathway: filters.pathway, tag: filters.tag });
+      const all = FD.data.pool({ pathway: filters.pathway, tag: filters.tag });
+      /* with `prioritise` on (the default) only the features whose Feature Hunt is not solved yet are on offer: the ones never met, and the ones in Brush Up. When every one has been solved, everything is. */
+      if (filters.prioritise === false) return all;
+      const p = FD.store.profile(), open = all.filter((f) => !FD.scoring.known(p, f));
+      return open.length ? open : all;
     },
     /* o: { exclude: [ids to avoid], from: [features to choose from instead of the whole pool] } */
     pick(filters = {}, o = {}) {
@@ -111,9 +115,11 @@
       const fresh = pool.filter((f) => !recent.includes(f.id));
       if (fresh.length) pool = fresh;
       if (filters.prioritise !== false) {
-        /* a hunt prefers features whose own Feature Hunt puzzle you haven't solved yet */
-        const uncollected = pool.filter((f) => !FD.scoring.known(p, f));
-        if (uncollected.length) pool = uncollected;
+        /* a hunt takes a feature whose own Feature Hunt puzzle you haven't solved yet, and one never met comes before one that is in Brush Up */
+        const open = pool.filter((f) => !FD.scoring.known(p, f));
+        if (open.length) pool = open;
+        const unmet = pool.filter((f) => !(p.collection[f.id] && p.collection[f.id].seen));
+        if (unmet.length) pool = unmet;
       }
       return FD.u.pick(pool);
     }

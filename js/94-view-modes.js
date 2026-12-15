@@ -154,8 +154,8 @@
       <form class="card setup" id="hunt-form">
         ${ui.msel.html(pathSpec('h-path', f.pathway))}
         ${roundsField('h', 'hunt', top0, rounds0)}
-        <label class="check"><input type="checkbox" id="h-pri"${attrs({ checked: f.prioritise })}><span>Prioritise features I haven\u2019t solved yet</span></label>
-        <p class="muted" id="h-count" aria-live="polite">${featuresText(count)}</p>
+        <label class="check"><input type="checkbox" id="h-pri"${attrs({ checked: f.prioritise })}>        <span>Only features I haven\u2019t solved yet</span></label>
+                <p class="sr-only" id="h-count" aria-live="polite">${featuresText(count)}</p>
         <div class="btn-row"><button class="btn btn-primary" type="submit">${FD.icon('search', { size: 20 })}Start Feature Hunt</button>${FD.howto.button('hunt')}</div>
       </form>
     </div>`);
@@ -241,8 +241,8 @@
         <fieldset class="field"><legend>Game modes</legend>${kindPills('kinds', f.kinds)}</fieldset>
         ${ui.msel.html(pathSpec('f-path', f.pathway))}
         ${roundsField('f', 'free', top0, rounds0)}
-        <label class="check"><input type="checkbox" id="f-pri"${attrs({ checked: f.prioritise })}><span>Prioritise puzzles I haven\u2019t tried yet</span></label>
-        <p class="muted" id="f-count" aria-live="polite">${matchesText(count)}</p>
+        <label class="check"><input type="checkbox" id="f-pri"${attrs({ checked: f.prioritise })}>        <span>Only puzzles I haven\u2019t completed yet</span></label>
+                <p class="sr-only" id="f-count" aria-live="polite">${matchesText(count)}</p>
         <div class="btn-row"><button class="btn btn-primary" type="submit" id="f-go">${FD.icon('shuffle', { size: 20 })}Surprise me</button>${FD.howto.button('free')}</div>
       </form>
     </div>`);

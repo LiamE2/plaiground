@@ -5,7 +5,7 @@
   const FD = (window.FD = window.FD || {});
 
   FD.config = {
-    version: '1.8.38',
+    version: '1.8.39',
 
     /* one guess per hint: hint 1 is free, every miss unlocks the next one */
     maxAttempts: 5,

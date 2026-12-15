@@ -21,13 +21,13 @@
       name: 'Prompt Pick', route: '#/prompts', icon: 'flask', prefs: 'promptLab' /* the saved key keeps its old name so players' remembered choices carry over */, cfg: 'promptPick',
       QUESTION: 'Put the prompts in order', optionsLabel: 'The four prompts', optionWord: 'prompt',
       first: 'Perfect order!', plus: 'Found it', headBest: 'The strongest prompt', headOther: 'Why this one is weaker', recapTitle: 'The prompts worth keeping',
-      priText: 'Prioritise prompts I haven\u2019t met yet'
+      priText: 'Only prompts I haven\u2019t completed yet'
     },
     match: {
       name: 'Scenario Match', route: '#/match', icon: 'puzzle', prefs: 'scenarioMatch', cfg: 'scenarioMatch',
       QUESTION: 'Which Copilot feature fits best?', optionsLabel: 'The four features', optionWord: 'feature',
       first: 'Spot on, first try!', plus: 'Found it', headBest: 'The best fit', headOther: 'What this one is for', recapTitle: 'The features worth remembering',
-      priText: 'Prioritise scenarios I haven\u2019t met yet'
+      priText: 'Only scenarios I haven\u2019t completed yet'
     }
   };
   const QUESTIONS = { prompt: KIND.prompt.QUESTION, match: KIND.match.QUESTION };
@@ -308,7 +308,7 @@
   const matchText = (n) => `${n} ${n === 1 ? 'scenario matches' : 'scenarios match'} right now.`;
   /* what a game was last set to on this device (kept like the Feature Hunt and Free Play choices) */
   const prefs = (kind) => FD.store.state.meta[KIND[kind].prefs] || {};
-  const prefRounds = (kind) => FD.quiz(kind).clampRounds(prefs(kind).rounds);
+  const prefRounds = (kind) => FD.quiz(kind).clampRounds(prefs(kind).rounds, Object.assign({}, prefFilter(kind), { prioritise: prefPrioritise(kind) }));
   /* a game opens on the player's own learning pathway until they choose otherwise (a saved choice of none ticked means all of them) */
   const prefFilter = (kind) => { const s = prefs(kind); return FD.quiz(kind).cleanFilter(s.pathway === undefined ? { pathway: FD.pathway.defaultFilter(), feature: s.feature } : s); };
   const prefPrioritise = (kind) => prefs(kind).prioritise !== false;
@@ -357,7 +357,7 @@
 
   function setup(main) {
     const kind = lab.kind, P = Q(), run = P.ready && P.scenarios.length ? P.readRun(FD.store.profile()) : null;
-    const rd = cfg().rounds, filter0 = prefFilter(kind), top0 = P.maxRounds(filter0), rounds0 = Math.min(prefRounds(kind), top0);
+    const rd = cfg().rounds, filter0 = prefFilter(kind), withPri0 = Object.assign({}, filter0, { prioritise: prefPrioritise(kind) }), top0 = P.maxRounds(withPri0), rounds0 = Math.min(prefRounds(kind), top0);
     const isPrompt = kind === 'prompt';
     FD.howto.first(isPrompt ? 'prompts' : 'match');
     /* what to play comes first (the "What makes a good prompt?" box, then the learning pathway and features), then how much (the rounds), then the one setting */
@@ -381,7 +381,7 @@
           <div class="range-scale" aria-hidden="true"><span>${roundsText(rd.min)}</span><span id="pl-scale-max">${roundsText(top0)}</span></div>
         </div>
         <label class="check"><input type="checkbox" id="pl-pri"${attrs({ checked: prefPrioritise(kind) })}><span>${K().priText}</span></label>
-        <p class="muted" id="pl-count" aria-live="polite">${matchText(P.pool(filter0).length)}</p>
+        <p class="sr-only" id="pl-count" aria-live="polite">${matchText(P.openPool(withPri0).length)}</p>
         <div class="btn-row"><button class="btn btn-primary" type="submit">${FD.icon(K().icon, { size: 20 })}Start ${K().name}</button>${FD.howto.button(isPrompt ? 'prompts' : 'match')}</div>
       </form>`}
     </div>`);
@@ -392,17 +392,19 @@
     const paths = () => ui.msel.values(pathRoot);
     const filter = () => P.cleanFilter(isPrompt ? { pathway: paths(), feature: ui.msel.values(featRoot) } : { pathway: paths() });
     const extra = () => ({ prioritise: $('#pl-pri', form).checked });
+    /* the choices as the game will use them: with the tick on, only what is not completed yet counts */
+    const counted = (f) => Object.assign({}, f, extra());
     const label = (n) => { const t = roundsText(n); $('#pl-out', main).textContent = t; range.setAttribute('aria-valuetext', t); };
     /* the choices change what is on offer: the slider can't go past the number of matching scenarios, and the count says how many there are */
     const sync = () => {
-      const f = filter(), top = P.maxRounds(f), val = Math.min(want, top);
+      const f = filter(), top = P.maxRounds(counted(f)), val = Math.min(want, top);
       range.max = String(top); range.value = String(val); range.disabled = top <= rd.min;
       ui.rangeFill(range); label(val);
       $('#pl-scale-max', main).textContent = roundsText(top);
-      $('#pl-count', main).textContent = matchText(P.pool(f).length);
+      $('#pl-count', main).textContent = matchText(P.openPool(counted(f)).length);
       savePrefs(kind, want, f, extra());
     };
-    range.addEventListener('input', () => { want = P.clampRounds(range.value, filter()); label(want); savePrefs(kind, want, filter(), extra()); });
+    range.addEventListener('input', () => { want = P.clampRounds(range.value, counted(filter())); label(want); savePrefs(kind, want, filter(), extra()); });
     form.addEventListener('change', (e) => {
       const t = e.target;
       /* the features on offer follow the pathways chosen (a feature stays ticked while its pathway does) and wait until one is */
@@ -412,7 +414,7 @@
     ui.rangeFill(range);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = filter(), n = P.clampRounds(range.value, f);
+      const f = filter(), n = P.clampRounds(range.value, counted(f));
       savePrefs(kind, want, f, extra());
       start(n, f, extra());
     });

@@ -203,8 +203,8 @@
       if (endsBest) return solved !== false && (tries == null || picks.length === tries);
       return solved !== true && picks.length === q.maxTries();
     };
-    /* a game plays between 1 and 10 rounds. With a filter (see q.pool) it can never be longer than the number of scenarios that match it. */
-    q.maxRounds = (filter) => (filter ? Math.max(cfg().rounds.min, Math.min(cfg().rounds.max, q.pool(filter).length)) : cfg().rounds.max);
+    /* a game plays between 1 and 10 rounds. With a filter (see q.pool) it can never be longer than the number of scenarios that match it, and with `prioritise` on (the default) only the ones not completed yet count (see q.openPool). */
+    q.maxRounds = (filter) => (filter ? Math.max(cfg().rounds.min, Math.min(cfg().rounds.max, q.openPool(filter).length)) : cfg().rounds.max);
     q.clampRounds = (n, filter) => { const r = cfg().rounds; return Math.min(q.maxRounds(filter), Math.max(r.min, Math.round(+n || r.defaultRounds))); };
     q.maxPoints = (rounds = cfg().rounds.defaultRounds) => q.maxRoundPoints() * q.clampRounds(rounds);
     /* Scenario Match: 1st pick right = 50, 2nd = 30, 3rd = 10; three weaker picks and the answer is shown for no points. Prompt Pick: up to 80 a round, by where each prompt is put (see FD.config) */
@@ -221,6 +221,16 @@
         if (paths.length && !paths.includes(ft.pathway)) return false;
         return true;
       });
+    };
+    /* what a game can draw from when it should only offer what is not completed yet (the `prioritise` setting, on unless the filter says false): the scenarios never met and the ones in Brush Up (met, not solved).
+       When every one that matches has been solved, all of them are on offer. */
+    q.openPool = function (filter, p) {
+      const pool = q.pool(filter);
+      if (filter && filter.prioritise === false) return pool;
+      let prof = p; try { prof = prof || FD.store.profile(); } catch (e) { prof = null; }
+      const seen = (statsOf(prof) || {}).seen || {};
+      const open = pool.filter((s) => !(seen[s.id] && seen[s.id].won > 0));
+      return open.length ? open : pool;
     };
     /* what the setup dropdowns offer: only pathways and features that have at least one scenario, in the library's own order */
     q.pathways = () => FD.lib.pathways.map((p) => p.id).filter((id) => q.pool({ pathway: [id] }).length);
@@ -247,7 +257,7 @@
     };
     /* ---------- choosing a round: what you haven't met first, then what you met least and longest ago, a mix of apps (or of features) ---------- */
     q.pickIds = function (p, n = cfg().rounds.defaultRounds, rng = Math.random, filter) {
-      let pool = q.pool(filter);
+      let pool = q.openPool(filter, p);
       if (!pool.length) pool = q.scenarios.slice(); /* a filter that matches nothing falls back to everything */
       n = Math.min(q.clampRounds(n), pool.length);
       const st = statsOf(p), seen = (st && st.seen) || {};

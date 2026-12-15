@@ -27,12 +27,18 @@
   /* everything a filter allows, by kind. filters.pathway is the learning pathways allowed (a list of ids, or nothing for all of them). */
   function pool(filters = {}) {
     const out = { hunt: [], match: [], prompt: [] };
-    const want = kindsOf(filters);
-    if (want.includes('hunt')) out.hunt = FD.freeplay.pool(filters);
+    const want = kindsOf(filters), p = FD.store.profile(), only = filters.prioritise !== false;
+    if (want.includes('hunt')) out.hunt = FD.freeplay.pool(Object.assign({}, filters, { prioritise: false }));
     ['match', 'prompt'].forEach((k) => {
       if (!want.includes(k) || !engine(k) || !engine(k).ready) return;
       out[k] = engine(k).pool({ pathway: filters.pathway }).filter((s) => !!FD.lib.byId[s.feature]);
     });
+    /* with `prioritise` on (the default) only the puzzles not completed yet are on offer: the ones never met, and the ones in Brush Up. When there is nothing left to complete, everything is. */
+    if (only) {
+      const won = (k, s) => { const e = ((p[k === 'match' ? 'match' : 'prompts'] || {}).seen || {})[s.id]; return !!(e && e.won > 0); };
+      const open = { hunt: out.hunt.filter((f) => !FD.scoring.known(p, f)), match: out.match.filter((s) => !won('match', s)), prompt: out.prompt.filter((s) => !won('prompt', s)) };
+      if (open.hunt.length + open.match.length + open.prompt.length) return open;
+    }
     return out;
   }
   const count = (filters) => { const p = pool(filters); return p.hunt.length + p.match.length + p.prompt.length; };

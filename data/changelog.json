@@ -1,9 +1,10 @@
 {
-  "version": "1.8.38",
-  "date": "2026-12-15",
-  "intro": "No white box left behind when a phone's keyboard closes.",
+  "version": "1.8.39",
+  "date": "2026-12-16",
+  "intro": "A simpler game mode setup: no puzzle count, and the tick box now means only puzzles you have not completed.",
   "game": [
-    { "title": "No white box after the keyboard", "text": "On a phone, the page is now pinned to the whole screen, so closing the keyboard (in the Google app, for one) no longer leaves a white box where the keyboard was." }],
+    { "title": "No puzzle count", "text": "The game mode setup screens no longer say how many puzzles match right now." },
+    { "title": "Only puzzles you have not completed", "text": "The tick box in Free Play, Feature Hunt, Scenario Match and Prompt Pick now keeps to puzzles you have not completed yet. Ones in Brush Up can still come up, but never ahead of puzzles you have not met, and a Brush Up puzzle you get right comes off the list as before. When nothing is left to complete, everything is on offer again." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -103,6 +104,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.38", "date": "2026-12-15", "notes": ["No white box left behind when a phone keyboard closes."] },
     { "version": "1.8.37", "date": "2026-12-15", "notes": ["On a phone, the page now scrolls under the top bar instead of behind it."] },
     { "version": "1.8.36", "date": "2026-12-15", "notes": ["A sturdier top bar on phones, and the bottom bar spotted going away while you type."] },
     { "version": "1.8.35", "date": "2026-12-15", "notes": ["Two phone fixes: the top bar stays at the top, and the bottom bar goes away while you type."] },
