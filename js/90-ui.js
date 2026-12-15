@@ -166,7 +166,7 @@
   const infoOf = (e) => (e.target && e.target.closest ? e.target.closest('.info-wrap') : null);
   document.addEventListener('mouseover', (e) => { const w = infoOf(e); if (w) placeInfo(w); });
   document.addEventListener('focusin', (e) => { const w = infoOf(e); if (w) placeInfo(w); });
-  /* On a phone, a text box with the focus and the keyboard up gives the page the is-typing-kbd class (the bottom bar is put away, see css/base.css) until the focus leaves every text box or the keyboard goes. The keyboard is seen as the visible part of the screen shrinking (the browser's own toolbars sliding take far less room than a keyboard); a browser that cannot say counts focus alone. The top bar follows the visible part of the screen, so it stays at the top while the keyboard or the browser's toolbars move the page (--vv-top). `ui.keyboard` is for the tests: true or false stands in for what the screen says. */
+  /* On a phone, a text box with the focus and the keyboard up gives the page the is-typing-kbd class (the bottom bar is put away, see css/base.css) until the focus leaves every text box or the keyboard goes. The keyboard is seen as the visible part of the screen getting shorter than it has been (the browser's own toolbars sliding take far less room than a keyboard; the visible height is used on its own because a phone that scrolls the page up to show the box moves the visible area down by about as much as the keyboard took); a browser that cannot say counts focus alone. `ui.keyboard` is for the tests: true or false stands in for what the screen says. */
   {
     const root = document.documentElement, TEXTY = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="password"], [contenteditable=""], [contenteditable="true"]';
     const typing = (el) => !!el && !!el.matches && el.matches(TEXTY) && !el.readOnly && !el.disabled;
@@ -176,17 +176,16 @@
       if (typeof ui.keyboard === 'boolean') return ui.keyboard;
       if (!vv) return true;
       if (window.innerWidth !== wide) { wide = window.innerWidth; tallest = 0; }
-      tallest = Math.max(tallest, vv.height + vv.offsetTop, window.innerHeight);
-      return tallest - (vv.height + vv.offsetTop) > 150;
+      /* what the screen measures with nothing being typed (and the window, which a keyboard does not shrink on an iPhone) is what a keyboard takes room from */
+      tallest = Math.max(tallest, vv.height, typing(document.activeElement) ? window.innerHeight : 0);
+      return tallest - vv.height > 150;
     };
     const sync = () => { root.classList.toggle('is-typing-kbd', typing(document.activeElement) && keyboardUp()); };
     ui.syncTyping = sync;
-    document.addEventListener('focusin', () => { sync(); setTimeout(sync, 350); });
+    document.addEventListener('focusin', () => { sync(); setTimeout(sync, 150); setTimeout(sync, 500); });
     document.addEventListener('focusout', () => { setTimeout(sync, 80); });
-    if (vv) {
-      const pin = () => { root.style.setProperty('--vv-top', Math.max(0, Math.round(vv.offsetTop)) + 'px'); sync(); };
-      vv.addEventListener('scroll', pin); vv.addEventListener('resize', pin); pin();
-    }
+    if (vv) { vv.addEventListener('scroll', sync); vv.addEventListener('resize', sync); }
+    window.addEventListener('scroll', () => { if (root.classList.contains('is-typing-kbd')) sync(); }, { passive: true });
   }
   /* Esc hides the bubble without moving focus or the pointer (WCAG 1.4.13); it comes back next time you hover or focus */
   document.addEventListener('keydown', (e) => {
