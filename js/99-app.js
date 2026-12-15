@@ -32,9 +32,9 @@
   document.addEventListener('fd:access', (e) => {
     const p = ui.current().path;
     if (!(p === '/' || /^\/(library|book|packs|profile)(\/|$)/.test(p))) return;
-    const y = window.scrollY, src = e && e.detail && e.detail.source;
+    const y = ui.scrollY(), src = e && e.detail && e.detail.source;
     ui.render().then(() => {
-      window.scrollTo(0, y);
+      ui.scrollTo(y, 'auto');
       const b = src === 'library' ? document.getElementById('bk-access') : null;
       if (b) b.focus({ preventScroll: true });
     });

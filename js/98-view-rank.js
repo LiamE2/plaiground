@@ -122,7 +122,7 @@
     function measure() {
       const cs = cards();
       cs.forEach((c) => { c.style.transition = 'none'; c.style.transform = ''; });
-      const base = list.getBoundingClientRect().top + window.scrollY, rects = cs.map((c) => ({ top: base + c.offsetTop, h: c.offsetHeight }));
+      const base = list.getBoundingClientRect().top + ui.scrollY(), rects = cs.map((c) => ({ top: base + c.offsetTop, h: c.offsetHeight }));
       cs.forEach((c) => { c.style.transition = ''; });
       return { cs, rects };
     }
@@ -131,7 +131,7 @@
        first and the last place (with its middle it never could: held at the top, its middle sat below the middle of a taller first card). */
     function layout() {
       const d = drag, n = d.rects.length, r = d.rects[d.idx], first = d.rects[0], last = d.rects[n - 1];
-      const dy = (d.y - d.y0) + (window.scrollY - d.sy);
+      const dy = (d.y - d.y0) + (ui.scrollY() - d.sy);
       const off = Math.max(first.top - r.top, Math.min(last.top + last.h - (r.top + r.h), dy));
       const top = r.top + off, bottom = top + r.h;
       let t = d.idx;
@@ -146,7 +146,7 @@
       if (!drag || !drag.active) return;
       const vh = window.innerHeight, y = drag.y, edge = 72;
       const v = y < edge ? -Math.ceil((edge - y) / 5) : y > vh - edge ? Math.ceil((y - (vh - edge)) / 5) : 0;
-      if (v) { window.scrollBy(0, Math.max(-18, Math.min(18, v))); layout(); }
+      if (v) { ui.scrollBy(Math.max(-18, Math.min(18, v))); layout(); }
       raf = requestAnimationFrame(tick);
     }
     function begin() {
@@ -171,7 +171,7 @@
       if (!c || !list.contains(c) || e.target.closest('.pk-moves')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType === 'touch' && !e.target.closest('.pk-handle')) return; /* a finger on the text scrolls the page */
-      const { cs, rects } = measure(), sy = window.scrollY, idx = cs.indexOf(c);
+      const { cs, rects } = measure(), sy = ui.scrollY(), idx = cs.indexOf(c);
       drag = { c, id: e.pointerId, cs, rects, idx, target: idx, y0: e.clientY, y: e.clientY, sy, active: false, gap: rects.length > 1 ? rects[1].top - rects[0].top - rects[0].h : 0 };
       try { c.setPointerCapture(e.pointerId); } catch (_) { /* a pointer that is already gone */ }
       if (e.pointerType === 'mouse') e.preventDefault();

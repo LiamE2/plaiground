@@ -67,7 +67,7 @@
     const box = unite(targetsOf(s)), hdr = document.querySelector('.site-header'), dlgTop = run.dlg.getBoundingClientRect().top;
     const topEdge = (hdr ? hdr.getBoundingClientRect().bottom : 0) + 16, bottomEdge = Math.max(topEdge + 80, dlgTop - 16), h = box.bottom - box.top;
     const want = h >= bottomEdge - topEdge ? topEdge : topEdge + (bottomEdge - topEdge - h) / 2;
-    window.scrollBy({ top: Math.round(box.top - want), behavior: 'auto' });
+    ui.scrollBy(Math.round(box.top - want));
   }
   /* the page can still be settling after a move (fonts, images, a smooth scroll), so the spot is placed again a few times */
   const clearTimers = () => { (run.timers || []).forEach(clearTimeout); run.timers = []; };

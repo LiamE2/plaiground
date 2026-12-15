@@ -1270,12 +1270,12 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(FD.store.profile().stats.lost === 1, 'store: loss recorded');
   await sleep(900);
   FD.store.setSetting('motion', 'reduce');
-  q('#recap-host .recap-sum').click(); await sleep(300); W().scrollTo({ top: 99999, behavior: 'instant' }); await sleep(400);
-  ok(W().scrollY > 40, 'scroll: the page is scrolled down to the bottom of the finished screen (hints and guesses open)', String(W().scrollY));
+  q('#recap-host .recap-sum').click(); await sleep(300); FD.ui.scrollTo(99999, 'instant'); await sleep(400);
+  ok(FD.ui.scrollY() > 40, 'scroll: the page is scrolled down to the bottom of the finished screen (hints and guesses open)', String(FD.ui.scrollY()));
   q('[data-action="rounds-next"]').click(); await sleep(500);
   ok(!!q('.rounds-summary') && !!q('.pl-recap') && !q('.pl-recap .pl-recap-q') && /About/.test(q('.pl-recap-foot').textContent), 'free: See my results after a Feature Hunt shows the same results page as Scenario Match and Prompt Pick (points, rank, the features worth remembering with About)');
   q('[data-action="rounds-again"]').click();
-  ok(await waitFor(() => W().scrollY < 40, 4000) && !!q('#guess-input'), 'free: Play again scrolls back to the top, where the new question is', String(W().scrollY));
+  ok(await waitFor(() => FD.ui.scrollY() < 40, 4000) && !!q('#guess-input'), 'free: Play again scrolls back to the top, where the new question is', String(FD.ui.scrollY()));
   FD.store.setSetting('motion', 'system');
   /* a Free Play win scores the hint points alone: the Speed Bonus belongs to the Daily Challenge */
   {
@@ -2168,7 +2168,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ptr(dh, 'pointerdown', y0); ptr(dh, 'pointermove', y0 - (dr.top - topY) - 40); await sleep(60);
       ptr(dh, 'pointerup', y0 - (dr.top - topY) - 40); await sleep(150);
       const after = rkOrder(), at = after.indexOf(dOi);
-      ok(at <= 1 && after.filter((x) => x !== dOi).join() === before.filter((x) => x !== dOi).join() && !q('.pk-card.is-drag') && !q('#pk-list').classList.contains('is-sorting') && q('#pk-live').textContent === 'Prompt 4 moved to position ' + (at + 1) + ' of 4' && qa('.pk-pos b').map((b) => b.textContent).join('') === '1234' && run().live.join() === after.join(), 'prompt pick: dragging the last card up to the top drops it near the top, the others keep their order, and the new order is announced and saved', after.join() + ' (was ' + before.join() + ') | ' + q('#pk-live').textContent + ' DBG ' + [W().scrollY, topY, dr.top, y0, W().innerHeight, qa('#pk-list > li.pk-card').map((c) => Math.round(c.getBoundingClientRect().top)).join('/')].join(','));
+      ok(at <= 1 && after.filter((x) => x !== dOi).join() === before.filter((x) => x !== dOi).join() && !q('.pk-card.is-drag') && !q('#pk-list').classList.contains('is-sorting') && q('#pk-live').textContent === 'Prompt 4 moved to position ' + (at + 1) + ' of 4' && qa('.pk-pos b').map((b) => b.textContent).join('') === '1234' && run().live.join() === after.join(), 'prompt pick: dragging the last card up to the top drops it near the top, the others keep their order, and the new order is announced and saved', after.join() + ' (was ' + before.join() + ') | ' + q('#pk-live').textContent + ' DBG ' + [FD.ui.scrollY(), topY, dr.top, y0, W().innerHeight, qa('#pk-list > li.pk-card').map((c) => Math.round(c.getBoundingClientRect().top)).join('/')].join(','));
     }
     ok(run().points === 0 && xpNow() === xp0 && !hist().length && !q('#pk-head'), 'prompt pick: moving cards (buttons, keys or dragging) never counts as an answer');
     /* check the order: the strongest first but the 3rd and 4th swapped = 60 points */
@@ -4394,8 +4394,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
     ok(bkPage() === 2, 'book pages: Previous page goes back to page 2');
     {
       /* changing page leaves the screen where it is */
-      const root = D().scrollingElement || D().documentElement, wy = () => W().scrollY;
-      W().scrollTo({ top: 260, behavior: 'instant' }); await sleep(300);
+      const root = D().scrollingElement || D().documentElement, wy = () => FD.ui.scrollY();
+      FD.ui.scrollTo(260, 'instant'); await sleep(300);
       const y0 = wy();
       ok(y0 > 100, 'book pages: the Library page can be scrolled (test set-up)', 'scrollY ' + y0);
       await clickPage(3); await sleep(500);
@@ -4405,7 +4405,7 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       arrows()[1].click(); await sleep(500);
       const y3 = wy();
       ok(bkPage() === 3 && Math.abs(y1 - y0) <= 1 && Math.abs(y2 - y0) <= 1 && Math.abs(y3 - y0) <= 1, 'book pages: choosing a page number or an arrow does not scroll the screen', y0 + ' -> ' + y1 + ' -> ' + y2 + ' -> ' + y3 + ' (page ' + bkPage() + ')');
-      W().scrollTo({ top: 0, behavior: 'instant' }); await sleep(100);
+      FD.ui.scrollTo(0, 'instant'); await sleep(100);
       await clickPage(2);
     }
     await clickPage(nPages);
@@ -5733,8 +5733,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['A sturdier top bar on phones', 'The bottom bar goes while you type'], histExp = '1.8.35:1,1.8.34:1,1.8.33:1,1.8.32:1,1.8.31:1,1.8.30:1,1.8.29:1,1.8.28:1,1.8.27:1,1.8.26:1';
-      ok(FD.config.version === '1.8.36' && FD.changelog.data.version === '1.8.36' && FD.changelog.data.date === '2026-12-15' && clTitles.length === 2 && new Set(clTitles).size === 2 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 2 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.36' && !cd.querySelector('.cl-intro') && /^A sturdier top bar on phones/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.36 (15 December 2026) lists its two game updates (the introduction is no longer shown), and 1.8.35 (1 note), 1.8.34 (1 note), 1.8.33 (1 note), 1.8.32 (1 note), 1.8.31 (1 note), 1.8.30 (1 note), 1.8.29 (1 note), 1.8.28 (1 note), 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['Nothing behind the top bar'], histExp = '1.8.36:1,1.8.35:1,1.8.34:1,1.8.33:1,1.8.32:1,1.8.31:1,1.8.30:1,1.8.29:1,1.8.28:1,1.8.27:1';
+      ok(FD.config.version === '1.8.37' && FD.changelog.data.version === '1.8.37' && FD.changelog.data.date === '2026-12-15' && clTitles.length === 1 && new Set(clTitles).size === 1 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 1 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.37' && !cd.querySelector('.cl-intro') && /^On a phone, the page now scrolls under the top bar/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.37 (15 December 2026) lists its one game update (the introduction is no longer shown), and 1.8.36 (1 note), 1.8.35 (1 note), 1.8.34 (1 note), 1.8.33 (1 note), 1.8.32 (1 note), 1.8.31 (1 note), 1.8.30 (1 note), 1.8.29 (1 note), 1.8.28 (1 note), 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const gameSec = cd.querySelector('section:has(#cl-game)'), msSec = cd.querySelector('section:has(#cl-ms)'), verOld = cd.querySelector('details.cl-history');
@@ -7864,10 +7864,8 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
   /* =============================================================== mobile top bar */
   section('mobile top bar');
   await boot('#/', { width: 390 });
-  ok(cs(q('.site-header')).position === 'sticky' && cs(q('.site-header')).top === '0px' && cs(D().body).paddingTop === '0px', 'mobile: the top bar sticks to the top of the screen (part of the page, not fixed, so a phone\u2019s browser cannot move it off the top)');
+  ok(cs(q('.site-header')).position === 'relative' && cs(D().body).overflowY === 'hidden' && cs(D().documentElement).overflowY === 'hidden' && cs(q('#scroller')).overflowY === 'auto' && q('#scroller').parentElement === D().body && q('.site-header').nextElementSibling === q('#scroller') && Math.round(q('.site-header').getBoundingClientRect().top) === 0 && Math.round(q('#scroller').getBoundingClientRect().top) === Math.round(q('.site-header').getBoundingClientRect().bottom), 'mobile: the top bar is at the top of the screen and the content scrolls in the box under it (the page itself does not scroll), so the content can never pass behind the bar or the phone\u2019s status bar');
   {
-    const ext = cs(q('.site-header'), '::before'), hb = q('.site-header').getBoundingClientRect();
-    ok(ext.position === 'absolute' && ext.backgroundColor === 'rgb(255, 255, 255)' && parseFloat(ext.height) >= 300, 'mobile: a white extension above the top bar keeps the page from showing through if the bar is ever moved off the very top', ext.position + ' ' + ext.height + ' ' + ext.backgroundColor);
     await go('#/play/declarative-agents', 500);
     const tb = q('input[type="text"], input:not([type])');
     FD.ui.keyboard = false; FD.ui.syncTyping();
@@ -7882,11 +7880,11 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
     await go('#/', 300);
   }
   await go('#/library'); await sleep(400);
-  W().scrollTo({ top: 700, behavior: 'instant' }); await sleep(500);
-  ok(W().scrollY > 200 && Math.round(q('.site-header').getBoundingClientRect().top) === 0, 'mobile: the top bar stays put while the page scrolls', 'scrollY ' + W().scrollY + ', top ' + q('.site-header').getBoundingClientRect().top);
+  FD.ui.scrollTo(700, 'instant'); await sleep(500);
+  ok(FD.ui.scrollY() > 200 && Math.round(q('.site-header').getBoundingClientRect().top) === 0, 'mobile: the top bar stays put while the page scrolls', 'scrollY ' + FD.ui.scrollY() + ', top ' + q('.site-header').getBoundingClientRect().top);
   await go('#/daily'); await sleep(500);
-  W().scrollTo({ top: 500, behavior: 'instant' }); await sleep(400);
-  ok(W().scrollY > 100 && Math.round(q('.site-header').getBoundingClientRect().top) === 0, 'mobile: ...and on the game screen too', 'scrollY ' + W().scrollY);
+  FD.ui.scrollTo(500, 'instant'); await sleep(400);
+  ok(FD.ui.scrollY() > 100 && Math.round(q('.site-header').getBoundingClientRect().top) === 0, 'mobile: ...and on the game screen too', 'scrollY ' + FD.ui.scrollY());
   await boot('#/', { width: 1280 });
   ok(cs(q('.site-header')).position === 'sticky', 'desktop: the header keeps its sticky layout');
   /* the main menu stays along the top for as long as it fits (about half a laptop screen), and only then moves to the bottom bar */
@@ -7899,7 +7897,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
   }
   ok(navMoved.length === 0, 'header: with the streak bubble gone the main menu stays along the top down to 921px wide (about half a laptop screen), with nothing overlapping or running off', navMoved.join(', '));
   frame.style.width = '900px'; await sleep(160);
-  ok(cs(q('.nav')).display === 'none' && cs(q('.bottom-nav')).display !== 'none' && cs(q('.site-header')).position === 'sticky', 'header: narrower than that the menu moves to the bottom bar, and the top bar sticks to the top');
+  ok(cs(q('.nav')).display === 'none' && cs(q('.bottom-nav')).display !== 'none' && cs(q('.site-header')).position === 'relative', 'header: narrower than that the menu moves to the bottom bar, and the top bar sits at the top with the content scrolling under it');
   frame.style.width = '1280px'; await sleep(140);
 
   /* =============================================================== hero, footer and mode selector */
@@ -8033,7 +8031,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
   for (const mw of [390, 600, 768, 946, 1280, 1600]) {
     frame.style.width = mw + 'px';
     const tops = [], h1s = [];
-    for (const r of ['#/free', '#/hunt', '#/match', '#/prompts', '#/packs']) { await go(r, 280); tops.push(Math.round(q('.seg').getBoundingClientRect().top + W().scrollY)); h1s.push(qa('h1').map((h) => h.textContent.trim()).join('|')); }
+    for (const r of ['#/free', '#/hunt', '#/match', '#/prompts', '#/packs']) { await go(r, 280); tops.push(Math.round(q('.seg').getBoundingClientRect().top + FD.ui.scrollY())); h1s.push(qa('h1').map((h) => h.textContent.trim()).join('|')); }
     segRows.push([mw, new Set(tops).size === 1, tops.join('/')]);
     headings.push(h1s.join(',') === 'Free Play,Feature Hunt,Scenario Match,Prompt Pick,Packs');
   }
@@ -8048,7 +8046,7 @@ for (let i = 0; i < 6; i++) await clickBtn('next');
       for (const r of ['#/free', '#/hunt', '#/match', '#/prompts', '#/packs']) {
         await go(r, 280);
         const l = q('.mh.is-on .lede').getBoundingClientRect(), s = q('.seg').getBoundingClientRect();
-        gaps.push(Math.round((s.top - l.bottom) * 10) / 10); h1Tops.push(Math.round(q('.mh.is-on h1').getBoundingClientRect().top + W().scrollY)); segTops.push(Math.round(s.top + W().scrollY));
+        gaps.push(Math.round((s.top - l.bottom) * 10) / 10); h1Tops.push(Math.round(q('.mh.is-on h1').getBoundingClientRect().top + FD.ui.scrollY())); segTops.push(Math.round(s.top + FD.ui.scrollY()));
       }
       gapRows.push({ mw, gaps, same: Math.max(...gaps) - Math.min(...gaps) < 1, small: Math.min(...gaps) <= 30 && Math.max(...gaps) <= (mw <= 420 ? 60 : 30), still: new Set(h1Tops).size === 1 && new Set(segTops).size === 1 });
     }

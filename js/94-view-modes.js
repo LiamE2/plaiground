@@ -36,7 +36,7 @@
   ui.kindChip = (kind) => { const m = FD.puzzles.META[kind]; return m ? html`<span class="chip c-${m.color}">${FD.icon(m.icon, { size: 14 })}${m.name}</span>` : ''; };
 
   /* a new puzzle always starts with the question in view */
-  ui.scrollTop = () => window.scrollTo({ top: 0, behavior: FD.u.reduceMotion() ? 'auto' : 'smooth' });
+  ui.scrollTop = () => ui.scrollTo(0, FD.u.reduceMotion() ? 'auto' : 'smooth');
 
   /* which game modes a Free Play can pull puzzles from: three tick-pills, and at least one stays ticked */
   function kindPills(name, selected) {

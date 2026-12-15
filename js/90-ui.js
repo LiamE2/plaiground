@@ -166,6 +166,11 @@
   const infoOf = (e) => (e.target && e.target.closest ? e.target.closest('.info-wrap') : null);
   document.addEventListener('mouseover', (e) => { const w = infoOf(e); if (w) placeInfo(w); });
   document.addEventListener('focusin', (e) => { const w = infoOf(e); if (w) placeInfo(w); });
+  /* What scrolls: on a phone (the same width the bottom bar appears at, see css/base.css) the content under the top bar scrolls inside #scroller and the page itself does not; everywhere else it is the page. Everything that scrolls the screen or asks how far it has scrolled goes through these. */
+  ui.scrollEl = () => (window.matchMedia && window.matchMedia('(max-width: 920px)').matches ? document.getElementById('scroller') : null);
+  ui.scrollY = () => { const s = ui.scrollEl(); return s ? s.scrollTop : window.scrollY; };
+  ui.scrollTo = (top, behavior) => { const s = ui.scrollEl(); if (s) s.scrollTo({ top, behavior: behavior || 'auto' }); else window.scrollTo({ top, behavior: behavior || 'auto' }); };
+  ui.scrollBy = (dy) => { const s = ui.scrollEl(); if (s) s.scrollBy(0, dy); else window.scrollBy(0, dy); };
   /* On a phone, a text box with the focus and the keyboard up gives the page the is-typing-kbd class (the bottom bar is put away, see css/base.css) until the focus leaves every text box or the keyboard goes. The keyboard is seen as the visible part of the screen getting shorter than it has been (the browser's own toolbars sliding take far less room than a keyboard; the visible height is used on its own because a phone that scrolls the page up to show the box moves the visible area down by about as much as the keyboard took); a browser that cannot say counts focus alone. `ui.keyboard` is for the tests: true or false stands in for what the screen says. */
   {
     const root = document.documentElement, TEXTY = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="password"], [contenteditable=""], [contenteditable="true"]';
@@ -394,7 +399,7 @@
     ui.refreshLocks();
     const h1 = main.querySelector('h1');
     if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
-    window.scrollTo(0, 0);
+    ui.scrollTo(0, 'auto');
     announce((t || 'Home') + ' page');
   }
   ui.render = render;
