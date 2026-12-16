@@ -387,17 +387,20 @@
     </div>`);
     const form = $('#pl-form', main);
     if (!form) return;
+    ui.priSet($('#pl-pri', form), prefPrioritise(kind), P.hasOpen(filter0));
     const range = $('#pl-rounds', main), pathRoot = $('#pl-path', main), featRoot = $('#pl-feat', main);
     let want = prefRounds(kind); /* the number of rounds you asked for: a narrow choice can hold the game below it without forgetting it */
     const paths = () => ui.msel.values(pathRoot);
     const filter = () => P.cleanFilter(isPrompt ? { pathway: paths(), feature: ui.msel.values(featRoot) } : { pathway: paths() });
-    const extra = () => ({ prioritise: $('#pl-pri', form).checked });
+    const extra = () => ({ prioritise: ui.priOn($('#pl-pri', form)) });
     /* the choices as the game will use them: with the tick on, only what is not completed yet counts */
     const counted = (f) => Object.assign({}, f, extra());
     const label = (n) => { const t = roundsText(n); $('#pl-out', main).textContent = t; range.setAttribute('aria-valuetext', t); };
     /* the choices change what is on offer: the slider can't go past the number of matching scenarios, and the count says how many there are */
     const sync = () => {
-      const f = filter(), top = P.maxRounds(counted(f)), val = Math.min(want, top);
+      const f = filter();
+      ui.priSync($('#pl-pri', form), P.hasOpen(f));
+      const top = P.maxRounds(counted(f)), val = Math.min(want, top);
       range.max = String(top); range.value = String(val); range.disabled = top <= rd.min;
       ui.rangeFill(range); label(val);
       $('#pl-scale-max', main).textContent = roundsText(top);

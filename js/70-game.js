@@ -99,6 +99,11 @@
   /* ---------- Feature Hunt / Free Play picker ---------- */
   const freeplay = {
     /* filters: { pathway (one id, or a list of them), tag } */
+    /* whether any feature the filter allows has a Feature Hunt that is not solved yet (when none has, the "only" tick box is greyed out) */
+    hasOpen(filters = {}) {
+      const p = FD.store.profile();
+      return FD.data.pool({ pathway: filters.pathway, tag: filters.tag }).some((f) => !FD.scoring.known(p, f));
+    },
     pool(filters = {}) {
       const all = FD.data.pool({ pathway: filters.pathway, tag: filters.tag });
       /* with `prioritise` on (the default) only the features whose Feature Hunt is not solved yet are on offer: the ones never met, and the ones in Brush Up. When every one has been solved, everything is. */

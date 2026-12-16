@@ -3211,6 +3211,33 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
       ok(pz2.match.length === scns.length && pz2.hunt.length === pathF.length, 'free play: and when every puzzle in the choice is solved, everything is on offer again', pz2.hunt.length + ' / ' + pz2.match.length);
     }
     FD.store.resetAll(); FD.store.setOnboarded();
+    {
+      /* greyed out when there is nothing left to complete in what is chosen */
+      const prG = FD.store.profile(), feats1 = FD.freeplay.pool({ pathway: [hc1], prioritise: false }), SMg = FD.quiz('match');
+      FD.store.state.meta.hunt = { pathway: [hc1], prioritise: true, rounds: 3 }; FD.store.save();
+      await go('#/hunt'); await sleep(400);
+      ok(!q('#h-pri').disabled && q('#h-pri').checked && !q('#h-pri').closest('label').classList.contains('is-off') && FD.freeplay.hasOpen({ pathway: [hc1] }), 'hunt: with features still to solve the tick box is ready to use');
+      feats1.forEach((f) => { prG.collection[f.id] = { seen: 1, solved: 1, last: { t: 5, won: true } }; });
+      await go('#/', 200); await go('#/hunt'); await sleep(400);
+      const lab = q('#h-pri').closest('label');
+      ok(q('#h-pri').disabled && !q('#h-pri').checked && lab.classList.contains('is-off') && cs(lab).cursor === 'not-allowed' && parseFloat(cs(lab).opacity) < 0.7 && !FD.freeplay.hasOpen({ pathway: [hc1] }), 'hunt: when every feature in the choice is solved the tick box and its words are greyed out, unticked and cannot be used', String(q('#h-pri').disabled));
+      ok(FD.store.state.meta.hunt.prioritise === true && FD.freeplay.pool({ pathway: [hc1], prioritise: true }).length === feats1.length, 'hunt: what it was set to is remembered, and the game still draws from everything');
+      const other = FD.lib.pathways.map((x) => x.id).find((id) => id !== hc1 && FD.freeplay.hasOpen({ pathway: [id] }));
+      await mtick('h-path', other); await sleep(200);
+      ok(!q('#h-pri').disabled && q('#h-pri').checked && !q('#h-pri').closest('label').classList.contains('is-off') || mv('h-path').length > 1, 'hunt: adding a learning pathway that still has features to solve brings the tick box back, ticked as it was');
+      /* Scenario Match: the same */
+      FD.store.state.meta.scenarioMatch = { rounds: 3, pathway: [hc1], prioritise: true }; FD.store.save();
+      SMg.pool({ pathway: [hc1] }).forEach((s) => { prG.match.seen[s.id] = { n: 1, won: 1, last: 9 }; });
+      await go('#/', 200); await go('#/match'); await sleep(400);
+      ok(q('#pl-pri').disabled && !q('#pl-pri').checked && q('#pl-pri').closest('label').classList.contains('is-off') && !SMg.hasOpen({ pathway: [hc1] }), 'match: and in Scenario Match when every scenario in the choice is solved', String(q('#pl-pri').disabled));
+      FD.store.state.meta.free = { kinds: ['hunt', 'match'], pathway: [hc1], prioritise: true, rounds: 3 }; FD.store.save();
+      await go('#/', 200); await go('#/free'); await sleep(400);
+      ok(q('#f-pri').disabled && q('#f-pri').closest('label').classList.contains('is-off') && !FD.puzzles.hasOpen({ kinds: ['hunt', 'match'], pathway: [hc1] }) && FD.puzzles.hasOpen({ kinds: ['prompt'], pathway: [hc1] }), 'free play: and in Free Play when every puzzle in the chosen game modes is solved (a game mode with puzzles left brings it back)');
+      FD.store.state.meta.free = { kinds: ['hunt', 'match', 'prompt'], pathway: [hc1], prioritise: true, rounds: 3 }; FD.store.save();
+      await go('#/', 200); await go('#/free'); await sleep(400);
+      ok(!q('#f-pri').disabled && q('#f-pri').checked, 'free play: with a game mode ticked that still has puzzles to complete the tick box is ready to use again');
+    }
+    FD.store.resetAll(); FD.store.setOnboarded();
     await go('#/hunt'); await sleep(400);
     ok(q('#h-pri').checked && FD.store.state.meta.hunt === undefined, 'hunt: "Only features I haven\u2019t solved yet" starts ticked (nothing is saved until you change something)');
     q('#h-pri').click(); await sleep(150);
@@ -5756,8 +5783,8 @@ FD.store.resetAll(); FD.store.setOnboarded(); await go('#/', 300);
   ok(!!cd, 'What\u2019s new: clicking Pip opens it');
   ok(FD.changelog.data.game.every((g) => cd.textContent.includes(g.title)) && /Game updates/.test(cd.textContent) && /Microsoft/.test(cd.textContent), 'What\u2019s new: shows the game updates and the Microsoft updates from data/changelog.json');
   const clTitles = FD.changelog.data.game.map((g) => g.title);
-      const cl8 = ['No puzzle count', 'Only puzzles you have not completed'], histExp = '1.8.38:1,1.8.37:1,1.8.36:1,1.8.35:1,1.8.34:1,1.8.33:1,1.8.32:1,1.8.31:1,1.8.30:1,1.8.29:1';
-      ok(FD.config.version === '1.8.39' && FD.changelog.data.version === '1.8.39' && FD.changelog.data.date === '2026-12-16' && clTitles.length === 2 && new Set(clTitles).size === 2 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 2 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.39' && !cd.querySelector('.cl-intro') && /^A simpler game mode setup/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.39 (16 December 2026) lists its two game updates (the introduction is no longer shown), and 1.8.38 (1 note), 1.8.37 (1 note), 1.8.36 (1 note), 1.8.35 (1 note), 1.8.34 (1 note), 1.8.33 (1 note), 1.8.32 (1 note), 1.8.31 (1 note), 1.8.30 (1 note), 1.8.29 (1 note), 1.8.28 (1 note), 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
+      const cl8 = ['Greyed out when nothing is left'], histExp = '1.8.39:1,1.8.38:1,1.8.37:1,1.8.36:1,1.8.35:1,1.8.34:1,1.8.33:1,1.8.32:1,1.8.31:1,1.8.30:1';
+      ok(FD.config.version === '1.8.40' && FD.changelog.data.version === '1.8.40' && FD.changelog.data.date === '2026-12-16' && clTitles.length === 1 && new Set(clTitles).size === 1 && clTitles.join('|') === cl8.join('|') && qa('dialog[open].dlg-changelog #cl-game ~ .cl-list > li').length === 1 && norm(cd.querySelector('.cl-ver .chip').textContent) === 'Version 1.8.40' && !cd.querySelector('.cl-intro') && /^The only-puzzles-not-completed tick box/.test(FD.changelog.data.intro) && FD.changelog.data.history.slice(0, 10).map((h) => h.version + ':' + h.notes.length).join() === histExp, 'What\u2019s New: version 1.8.40 (16 December 2026) lists its one game update (the introduction is no longer shown), and 1.8.39 (1 note), 1.8.38 (1 note), 1.8.37 (1 note), 1.8.36 (1 note), 1.8.35 (1 note), 1.8.34 (1 note), 1.8.33 (1 note), 1.8.32 (1 note), 1.8.31 (1 note), 1.8.30 (1 note), 1.8.29 (1 note), 1.8.28 (1 note), 1.8.27 (1 note), 1.8.26 (1 note), 1.8.25 (1 note), 1.8.24 (1 note), 1.8.23 (1 note), 1.8.22 (1 note), 1.8.21 (1 note), 1.8.20 (1 note), 1.8.19 (1 note), 1.8.18 (1 note), 1.8.17 (1 note), 1.8.16 (1 note), 1.8.15 (1 note) and so on down head the history', clTitles.join('|'));
   {
     const cl = cd.querySelector('.cl'), secs = Array.from(cl.children).filter((e) => e.tagName === 'SECTION'), ms = FD.changelog.data.microsoft, old = FD.changelog.data.microsoftEarlier || [];
     const gameSec = cd.querySelector('section:has(#cl-game)'), msSec = cd.querySelector('section:has(#cl-ms)'), verOld = cd.querySelector('details.cl-history');

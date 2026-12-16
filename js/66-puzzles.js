@@ -42,6 +42,12 @@
     return out;
   }
   const count = (filters) => { const p = pool(filters); return p.hunt.length + p.match.length + p.prompt.length; };
+  /* whether any puzzle the filter allows is not completed yet (when none is, the "only" tick box is greyed out) */
+  function hasOpen(filters = {}) {
+    const p = FD.store.profile(), all = pool(Object.assign({}, filters, { prioritise: false }));
+    const won = (k, s) => { const e = ((p[k === 'match' ? 'match' : 'prompts'] || {}).seen || {})[s.id]; return !!(e && e.won > 0); };
+    return all.hunt.some((f) => !FD.scoring.known(p, f)) || all.match.some((s) => !won('match', s)) || all.prompt.some((s) => !won('prompt', s));
+  }
 
   /* a key for "already used in this session": kind + id, so a feature id can never be mistaken for a scenario id */
   const keyOf = (kind, id) => kind + ':' + id;
@@ -74,5 +80,5 @@
     return { kind, feature: FD.lib.byId[scn.feature], scn };
   }
 
-  FD.puzzles = { KINDS, META, isKind, engine, kindsOf, pool, count, pick, keyOf, name: (k) => (META[k] ? META[k].name : '') };
+  FD.puzzles = { KINDS, META, isKind, engine, kindsOf, pool, count, hasOpen, pick, keyOf, name: (k) => (META[k] ? META[k].name : '') };
 })();

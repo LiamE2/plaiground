@@ -57,7 +57,17 @@
   ui.kindPills = kindPills; ui.keepOneKind = keepOneKind; ui.readKinds = readKinds; ui.pathSpec = pathSpec;
   const plural = FD.u.plural;
 
-  /* ---------- the setup screens of the two games of rounds ---------- */
+  /* the "Only ... I haven't completed yet" tick box: when nothing the choices leave is still to complete there is nothing for it to hold back, so it is greyed out and cannot be changed (it shows unticked, and remembers what it was set to for when there is something to complete again) */
+  ui.priSet = (input, want, has) => { if (!input) return; input.dataset.want = want ? '1' : '0'; ui.priSync(input, has); };
+  ui.priSync = (input, has) => {
+    if (!input) return;
+    if (!has && !input.disabled) { input.dataset.want = input.checked ? '1' : '0'; input.checked = false; input.disabled = true; }
+    else if (!has) input.checked = false;
+    else if (input.disabled) { input.disabled = false; input.checked = input.dataset.want !== '0'; }
+    const lab = input.closest('label'); if (lab) lab.classList.toggle('is-off', !has);
+  };
+  ui.priOn = (input) => (input.disabled ? input.dataset.want !== '0' : input.checked);
+  /* the setup screens of the two games of rounds */
   const roundsText = (n) => plural(n, 'round');
   /* the Rounds slider: 1 to 10, and never more than the number of puzzles the choices leave */
   const roundsField = (id, mode, top, value) => {
@@ -154,16 +164,19 @@
       <form class="card setup" id="hunt-form">
         ${ui.msel.html(pathSpec('h-path', f.pathway))}
         ${roundsField('h', 'hunt', top0, rounds0)}
-        <label class="check"><input type="checkbox" id="h-pri"${attrs({ checked: f.prioritise })}>        <span>Only features I haven\u2019t solved yet</span></label>
-                <p class="sr-only" id="h-count" aria-live="polite">${featuresText(count)}</p>
+        <label class="check"><input type="checkbox" id="h-pri"${attrs({ checked: f.prioritise })}><span>Only features I haven\u2019t solved yet</span></label>
+        <p class="sr-only" id="h-count" aria-live="polite">${featuresText(count)}</p>
         <div class="btn-row"><button class="btn btn-primary" type="submit">${FD.icon('search', { size: 20 })}Start Feature Hunt</button>${FD.howto.button('hunt')}</div>
       </form>
     </div>`);
     const form = $('#hunt-form', main), range = $('#h-rounds', main);
+    ui.priSet($('#h-pri', form), f.prioritise, FD.freeplay.hasOpen({ pathway: f.pathway }));
     let want = f.rounds; /* the number of rounds asked for: a narrow choice can hold the game below it without forgetting it */
     ui.rangeFill(range);
     const read = () => {
-      hunt.filters = { pathway: ui.msel.values($('#h-path', form)), prioritise: $('#h-pri', form).checked, rounds: want };
+      const pathway = ui.msel.values($('#h-path', form));
+      ui.priSync($('#h-pri', form), FD.freeplay.hasOpen({ pathway }));
+      hunt.filters = { pathway, prioritise: ui.priOn($('#h-pri', form)), rounds: want };
       syncRounds(main, 'h', 'hunt', hunt.filters, want);
       $('#h-count', main).textContent = featuresText(FD.freeplay.pool(hunt.filters).length);
       saveHuntFilters(hunt.filters);
@@ -241,17 +254,20 @@
         <fieldset class="field"><legend>Game modes</legend>${kindPills('kinds', f.kinds)}</fieldset>
         ${ui.msel.html(pathSpec('f-path', f.pathway))}
         ${roundsField('f', 'free', top0, rounds0)}
-        <label class="check"><input type="checkbox" id="f-pri"${attrs({ checked: f.prioritise })}>        <span>Only puzzles I haven\u2019t completed yet</span></label>
-                <p class="sr-only" id="f-count" aria-live="polite">${matchesText(count)}</p>
+        <label class="check"><input type="checkbox" id="f-pri"${attrs({ checked: f.prioritise })}><span>Only puzzles I haven\u2019t completed yet</span></label>
+        <p class="sr-only" id="f-count" aria-live="polite">${matchesText(count)}</p>
         <div class="btn-row"><button class="btn btn-primary" type="submit" id="f-go">${FD.icon('shuffle', { size: 20 })}Surprise me</button>${FD.howto.button('free')}</div>
       </form>
     </div>`);
     const form = $('#free-form', main), range = $('#f-rounds', main);
+    ui.priSet($('#f-pri', form), f.prioritise, FD.puzzles.hasOpen({ kinds: f.kinds, pathway: f.pathway }));
     let want = f.rounds; /* the number of rounds asked for: a narrow choice can hold the game below it without forgetting it */
     keepOneKind(form, 'kinds');
     ui.rangeFill(range);
     const read = () => {
-      free.filters = { kinds: readKinds(form, 'kinds'), pathway: ui.msel.values($('#f-path', form)), prioritise: $('#f-pri', form).checked, rounds: want };
+      const kinds = readKinds(form, 'kinds'), pathway = ui.msel.values($('#f-path', form));
+      ui.priSync($('#f-pri', form), FD.puzzles.hasOpen({ kinds, pathway }));
+      free.filters = { kinds, pathway, prioritise: ui.priOn($('#f-pri', form)), rounds: want };
       syncRounds(main, 'f', 'free', free.filters, want);
       $('#f-count', main).textContent = matchesText(FD.puzzles.count(free.filters));
       saveFreeFilters(free.filters);

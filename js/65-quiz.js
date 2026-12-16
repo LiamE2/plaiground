@@ -232,6 +232,12 @@
       const open = pool.filter((s) => !(seen[s.id] && seen[s.id].won > 0));
       return open.length ? open : pool;
     };
+    /* whether any scenario the filter allows is not completed yet (when none is, the "only" tick box has nothing to hold back and is greyed out) */
+    q.hasOpen = function (filter) {
+      let prof = null; try { prof = FD.store.profile(); } catch (e) { prof = null; }
+      const seen = (statsOf(prof) || {}).seen || {};
+      return q.pool(filter).some((s) => !(seen[s.id] && seen[s.id].won > 0));
+    };
     /* what the setup dropdowns offer: only pathways and features that have at least one scenario, in the library's own order */
     q.pathways = () => FD.lib.pathways.map((p) => p.id).filter((id) => q.pool({ pathway: [id] }).length);
     /* the features inside the given pathways (one or several) that have scenarios */
