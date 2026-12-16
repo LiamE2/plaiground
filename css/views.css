@@ -367,7 +367,6 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .jr-step { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; gap: .5rem; padding-top: var(--here); text-align: center; }
 .jr-node { display: grid; place-items: center; width: var(--node); height: var(--node); border: 3px solid var(--c); border-radius: 50%; background: #fff; color: var(--navy); }
 .jr-step.is-passed .jr-node, .jr-step.is-now .jr-node { background: var(--c); color: var(--c-ink); }
-.jr-step.is-now .jr-node { box-shadow: 0 0 0 5px var(--c-tint); }
 .jr-step.is-todo .jr-node { border-color: var(--navy-50); color: var(--navy-50); }
 .jr-name { padding: 0 .3rem; font: 700 .86rem/1.2 var(--font-head); color: var(--navy); overflow-wrap: anywhere; }
 /* a pathway's icon and name are one button: hovering, focusing or tapping it opens the bubble that says what the pathway is about (the .info-wrap bubble) */
@@ -376,7 +375,7 @@ button.more-link { width: 100%; border: 0; cursor: pointer; text-align: left; }
 .jr-tip:hover .jr-name, .info-wrap.is-open .jr-tip .jr-name { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
 /* after the last stage the bar just ends: an empty place the size of a stage, which the bar runs to */
 .jr-tail { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; gap: .5rem; padding-top: var(--here); text-align: center; }
-.jr-tail.is-ended .jr-node { color: #fff; border-color: transparent; box-shadow: 0 0 0 5px rgba(156, 61, 179, .16); }
+.jr-tail.is-ended .jr-node { color: #fff; border-color: transparent; }
 .jr-tail.is-todo .jr-node { border-color: var(--navy-50); color: var(--navy-50); }
 .jr-tail.is-todo .jr-name { color: var(--navy-50); }
 .jr-div { flex: none; width: 2px; border-radius: 2px; background: var(--navy-50); }

@@ -1,9 +1,9 @@
 {
-  "version": "1.8.40",
+  "version": "1.8.41",
   "date": "2026-12-16",
-  "intro": "The only-puzzles-not-completed tick box greys out when there is nothing left to complete.",
+  "intro": "No grey ring round the pathway bubbles on the learning pathway.",
   "game": [
-    { "title": "Greyed out when nothing is left", "text": "In Free Play, Feature Hunt, Scenario Match and Prompt Pick, the tick box for puzzles you have not completed is now greyed out and cannot be used when everything in your choice is already completed. It comes back, as you had it, when you choose something with puzzles still to complete." }],
+    { "title": "No ring round the pathway bubbles", "text": "The pathway you are on, and the Learning pathway complete bubble, no longer have a grey ring round them on the learning pathway bar." }],
   "microsoft": [
     { "name": "Agent node for workflows", "feature": "copilot-studio", "description": "Add an agent node to a Copilot Studio workflow so an agent can reason over data, call tools and return an answer in one step. That means fewer manual handoffs and smarter automated processes.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
     { "name": "Customer Service plugin for Copilot Cowork", "feature": "copilot-cowork", "description": "Once an admin turns it on, this plugin helps service teams prioritise cases, check urgency, draft replies and manage escalations from Copilot Cowork.", "when": "December 2026", "month": "2026-12", "link": "https://learn.microsoft.com/en-us/microsoft-365/copilot/release-notes#december-01-2026" },
@@ -103,6 +103,7 @@
   ],
   "microsoftEmpty": "No new Microsoft updates for now",
   "history": [
+    { "version": "1.8.40", "date": "2026-12-16", "notes": ["The only-puzzles-not-completed tick box greys out when there is nothing left to complete."] },
     { "version": "1.8.39", "date": "2026-12-16", "notes": ["A simpler game mode setup: no puzzle count, and the tick box now means only puzzles you have not completed."] },
     { "version": "1.8.38", "date": "2026-12-15", "notes": ["No white box left behind when a phone keyboard closes."] },
     { "version": "1.8.37", "date": "2026-12-15", "notes": ["On a phone, the page now scrolls under the top bar instead of behind it."] },
